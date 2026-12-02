@@ -190,6 +190,7 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 <button class="yb" id="nw">+ Novo endereço</button>
 <button class="ba" id="vw">Ver mapa</button>
 <button class="ba" id="lb">Etiquetas</button>
+<button class="ba" id="im">Importar</button>
 <button class="ba" id="ex">Exportar</button>
 <button class="ba" id="pr">Imprimir</button>
 <button class="ba" id="co" title="Escolher as cores das situações" aria-label="Cores das situações" style="padding:8px 12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
@@ -206,7 +207,7 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 </div>
 <div id="v-pn"></div><div id="v-tar" style="display:none"></div><div id="v-esc" style="display:none"></div><div id="v-com" style="display:none"></div><div id="v-rec" style="display:none"></div><div id="v-conv" style="display:none"></div><div id="v-inv" style="display:none"></div><div id="v-pag" style="display:none"></div><div id="v-eq" style="display:none"></div>
 </div>
-<div class="mu noprint" id="rod" style="text-align:center;margin:14px 0 24px;font-size:12px">NC Inventário · feito por Nai e Claude</div>
+<div class="mu noprint" id="rod" style="text-align:center;margin:14px 0 24px;font-size:12px">NC Inventário</div>
 <div id="md"><div class="fm" id="fm"></div></div>
 <div id="md2"><div id="fm2"></div></div>
 <div id="pl"></div>
@@ -357,7 +358,7 @@ const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").valu
 if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const a=t.dataset.a;
-if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();
+if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
@@ -377,6 +378,24 @@ const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","des
 const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp].map(c).join(","));
 window.saveFile("enderecos-"+D.nome.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+area.toLowerCase()+".csv",[h.join(",")].concat(l).join("\n"))};
 let pdT;
+const nrm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+function parseLinhas(txt){const out=[];String(txt||"").replace(/\r/g,"").split("\n").forEach(l=>{if(!l.trim())return;const d=l.includes("\t")?"\t":(l.split(";").length>l.split(",").length?";":",");const c=[];let cur="",qq=false;for(let i=0;i<l.length;i++){const ch=l[i];if(qq){if(ch=='"'){if(l[i+1]=='"'){cur+='"';i++}else qq=false}else cur+=ch}else if(ch=='"')qq=true;else if(ch==d){c.push(cur);cur=""}else cur+=ch}c.push(cur);out.push(c.map(s=>s.trim()))});return out}
+function linhaEnd(c){let a,b,i=2;const m=/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i.exec(c[0]||"");
+if(m){a=+m[1];b=+m[2];i=1}else{a=parseInt(c[0],10);b=parseInt(c[1],10);if(isNaN(b)){b=a;if(c[1]&&isNaN(parseInt(c[1],10)))i=1}}
+if(isNaN(a)||isNaN(b))return null;if(b<a){const t=a;a=b;b=t}if(b-a>2000)return null;
+const tp=nrm(c[i+1]),tt=T.find(t=>nrm(t[0])==tp)||T.find(t=>tp&&(nrm(t[0]).startsWith(tp)||tp.startsWith(nrm(t[0]))));
+const ct=nrm(c[i+3]);
+return{a,b,desc:c[i]||"",tipo:tt?tt[0]:"Setor",sit:nrm(c[i+2]).startsWith("cancel")?"cancelado":"ativo",cont:ct.startsWith("contado")?"contado":ct.includes("contagem")?"contagem":"pendente",canc:c[i+4]||"",resp:c[i+5]||""}}
+function impPrev(){const p=$("imp-p");if(!p)return;const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);const n=L.reduce((s,x)=>s+x.b-x.a+1,0);p.textContent=L.length?L.length+" faixa(s) reconhecida(s) · "+n+" endereço(s)":"Nenhuma linha reconhecida ainda."}
+function formImp(){$("fm").dataset.id="";
+$("fm").innerHTML=`<h2>Importar endereços – ${area}</h2><div class="mu">Cole as linhas copiadas do Excel ou abra um arquivo CSV. Colunas, nesta ordem: <b>Módulo de</b>, <b>Até</b>, <b>Descrição</b>, <b>Tipo</b>, Situação, Contagem, Cancelados, Responsável. Só as 4 primeiras são necessárias. O arquivo do botão Exportar também serve.</div><label>Arquivo (CSV)</label><input id="imf" type="file" accept=".csv,.txt,text/csv,text/plain"><label>Ou cole aqui</label><textarea id="imt" rows="7" style="width:100%" placeholder="20&#9;28&#9;Corredor 1 – molhos e massas&#9;Corredor"></textarea><div class="mu" id="imp-p" style="margin-top:6px">Nenhuma linha reconhecida ainda.</div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx)"><input id="imr" type="checkbox" style="width:auto"> Apagar os endereços atuais de ${area} antes de importar</label><div class="fa"><button class="yb" data-a="imp">Importar</button><button data-a="cx">Cancelar</button></div>`;
+$("md").classList.add("on");$("imt").addEventListener("input",impPrev);
+$("imf").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(er){t=new TextDecoder("windows-1252").decode(buf)}$("imt").value=t.replace(/^\ufeff/,"");impPrev()})}
+function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);if(!L.length){$("imt").style.borderColor="#ef4444";return}
+if($("imr").checked){if(!confirm("Apagar os endereços atuais de "+area+" e trocar pelos importados?"))return;D.r.filter(x=>x.area==area).forEach(x=>DEL.push("projects/"+D.id+"/ranges/"+x.id));D.r=D.r.filter(x=>x.area!=area)}
+L.forEach(v=>D.r.push(Object.assign({id:uid(),area:area},v)));save();close();RA();ERR("");
+const n=L.reduce((s,x)=>s+x.b-x.a+1,0);const e=$("er");e.style.background="#14532d";e.style.color="#bbf7d0";e.textContent=L.length+" faixa(s) importada(s), "+n+" endereço(s).";e.style.display="block";setTimeout(()=>{e.style.display="none";e.style.background="#450a0a";e.style.color="#fca5a5"},4000)}
+$("im").onclick=formImp;
 function formP(ed){
 $("fm").dataset.id="";$("fm").dataset.pe=ed?"1":"";
 $("fm").innerHTML=`<h2>${ed?"Editar inventário":"Novo inventário"}</h2><label>Nome da loja</label><input id="p1" value="${ed?esc(D.nome):""}" placeholder="Ex.: Serrano"><label>Data do inventário</label><input id="p2" type="date" value="${ed?D.data:today()}">${ed||!D?"":'<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input id="p3" type="checkbox" style="width:auto"> Copiar as faixas do inventário atual como base</label><div class="mu" style="font-size:12px;margin-top:4px">Sem marcar, o endereçamento começa em branco.</div>'}<div class="fa"><button class="yb" data-a="pv">Salvar</button><button data-a="cx">Cancelar</button></div>`;
@@ -485,7 +504,7 @@ const Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
 let dl=null,dbm=null,us=null,me={id:null,name:""},canW=true,isOwner=false,canEd=false;
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[]};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
 const FUNCOES=["Inventariante","Líder","Coordenação","Administração"];
 const AV=["🧑","👩","👨","🦸","🧙","🐱","🐶","🦊","🐼","🦁","🐯","🐸","🌟","🔥","⚡","🍀"];
@@ -520,7 +539,7 @@ const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
-Q("#tabs").innerHTML=TABS.map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:""}</button>`).join("")+
+Q("#tabs").innerHTML=TABS.map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&canEd&&G.pedidos.length)?`<i class="dot"></i>`:""}</button>`).join("")+
 `<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab" data-act="fechar" title="Fechar ou reabrir o inventário">${fechado()?"🔓 Reabrir":"🔒 Fechar inventário"}</button>`:""}`}
 function unread(){return false}
 function showTab(t){tab=t;
@@ -696,6 +715,7 @@ if(a=="desp"){for(const p of S)await updDoc(base()+"people/"+p.id,{pago:""});ui.
 function probModal(id){const p=P.people.find(x=>x.id==id);if(!p)return;modal(`<h2>Sinalizar problema</h2><div class="mu">${esc(p.nome)}</div><label>Motivo</label><select id="pm"><option>PIX inválido</option><option>CPF divergente</option><option>Valor divergente</option><option>Horário divergente</option><option>Outro</option></select><label>Observação (opcional)</label><input id="pno" maxlength="200"><div class="fa"><button class="yb" data-m="prob" data-pid="${id}">Sinalizar</button><button data-m="x">Cancelar</button></div>`)}
 function drawEq(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick)}
+const nm0=Q("#nmail")?Q("#nmail").value:"";
 const t=Date.now(),on=x=>t-(x.seen||0)<120000;
 const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
@@ -703,9 +723,17 @@ v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><
 <div class="tb2"><span>${esc(me.name||"Você")}</span><select id="fn" aria-label="Minha função">${FUNCOES.map(f=>`<option${(mine.funcao||"Inventariante")==f?" selected":""}>${f}</option>`).join("")}</select><span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length?L.map(x=>`<div class="mem"><span class="mav">${esc(x.av||"🧑")}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${canEd&&x.id!=me.id?`<select data-fm="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${FUNCOES.map(f=>`<option${(x.funcao||"Inventariante")==f?" selected":""}>${f}</option>`).join("")}</select>`:""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
-<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app e entrar com a conta Google.</div></div>`}
+<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
+function admBox(nm0){if(!canEd)return"";
+return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
+<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
-async function eqClick(e){if(e.target.closest("[data-sair]")){if(confirm("Sair da conta neste aparelho?")&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a&&me.id){await beat({av:a.dataset.av});return}}
+async function eqClick(e){
+const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a).")}return}
+const rp=e.target.closest("[data-rp]");if(rp){if(confirm("Recusar este pedido?"))await delDoc("pedidos/"+rp.dataset.rp);return}
+const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
+const rm=e.target.closest("[data-rm]");if(rm){if(confirm("Tirar o acesso de "+rm.dataset.rm+"?"))await delDoc("acesso/"+rm.dataset.rm);return}
+if(e.target.closest("[data-sair]")){if(confirm("Sair da conta neste aparelho?")&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a&&me.id){await beat({av:a.dataset.av});return}}
 document.addEventListener("change",async e=>{if(e.target.id=="fn"&&me.id){await beat({funcao:e.target.value});return}
 const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&canEd)await updDoc("team/"+f.dataset.fm,{funcao:f.value})});
 async function beat(extra){if(!dbm||!me.id)return;const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({nome:me.name||(cur&&cur.nome)||"Pessoa",seen:Date.now()},extra||{});
@@ -850,7 +878,7 @@ try{us=window.claude&&window.claude.use?await window.claude.use("user"):null}cat
 try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=canEd||isOwner;
-if(dbm){gsubs.push(colSub("team","team",G));gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(dbm){gsubs.push(colSub("team","team",G));gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(canEd){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
 showTab(tab);
 })();

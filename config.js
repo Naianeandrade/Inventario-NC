@@ -10,6 +10,7 @@ window.NC_CONFIG = {
     appId: "1:761785879656:web:5dcd945272bc1385fa7fdd"
   },
   admins: [
-    "naianeandrade1720@gmail.com"
+    "naianeandrade1720@gmail.com",
+    "carlacastro_empresa@hotmail.com"
   ]
 };

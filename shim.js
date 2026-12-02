@@ -73,9 +73,47 @@
       el("ncLoginMsg").textContent = "Não foi possível entrar: " + (e && e.message || c);
     });
   }
+  /* ---------- autorização: só entra quem a administração liberou ---------- */
+  var resolveAcc; var accReady = new Promise(function (r) { resolveAcc = r; });
+  var espera = null;
+  function mostraEspera(u, semNet) {
+    if (!espera) {
+      espera = document.createElement("div");
+      espera.style.cssText = "position:fixed;inset:0;z-index:60;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px";
+      document.body.appendChild(espera);
+    }
+    espera.innerHTML = '<div style="max-width:380px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' +
+      '<img src="icon-192.png" alt="NC Inventário" width="110" height="110" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400">' +
+      '<h1 style="font-size:22px;margin:18px 0 8px">' + (semNet ? "Conecte na internet" : "Aguardando autorização") + '</h1>' +
+      '<div style="color:#9ca3af;line-height:1.5">' + (semNet ? "No primeiro acesso é preciso internet para conferir sua autorização." :
+        "Seu pedido de acesso foi enviado para a administração. Assim que for aprovado, o app abre sozinho.") + '</div>' +
+      '<div style="margin:16px 0;padding:10px;border:1px solid #3f3f46;border-radius:10px;color:#d1d5db;font-size:13px">' +
+      String(u.displayName || "").replace(/</g, "&lt;") + '<br><span style="color:#9ca3af">' + String(u.email || "").replace(/</g, "&lt;") + '</span></div>' +
+      '<button id="ncTroca" style="padding:10px 16px;border-radius:10px;border:1.5px solid #3f3f46;background:transparent;color:#f3f4f6;cursor:pointer">Entrar com outra conta</button></div>';
+    espera.style.display = "flex";
+    el("ncTroca").onclick = function () { window.NC_SAIR(); };
+  }
+  function checaAcesso(u) {
+    var em = String(u.email || "").toLowerCase(), chave = "nc-ok-" + u.uid, liberou = false;
+    function libera() { if (espera) espera.style.display = "none"; if (!liberou) { liberou = true; resolveAcc(); } }
+    if (ehAdmin(u)) return libera();
+    try { if (localStorage.getItem(chave)) libera(); } catch (e) {}
+    var pediu = false;
+    fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
+      if (s.exists) { try { localStorage.setItem(chave, "1"); } catch (e) {} libera(); return; }
+      if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
+      try { localStorage.removeItem(chave); } catch (e) {}
+      mostraEspera(u, false);
+      if (!pediu) { pediu = true; fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, em: new Date().toISOString() }).catch(function () {}); }
+    }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
+  }
+
   auth.getRedirectResult().catch(function (e) { mostraLogin("Não foi possível entrar: " + (e && e.message || "")); });
   auth.onAuthStateChanged(function (u) {
-    if (u) { if (tela) tela.style.display = "none"; resolveUser(u); }
+    if (u) {
+      if (tela) tela.style.display = "none"; resolveUser(u);
+      if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
+    }
     else {
       if (document.body) mostraLogin();
       else document.addEventListener("DOMContentLoaded", function () { mostraLogin(); });
@@ -121,7 +159,7 @@
   };
   window.claude = {
     use: function (k) {
-      return persist.then(function () { return userReady; }).then(function () {
+      return persist.then(function () { return userReady; }).then(function () { return accReady; }).then(function () {
         if (k === "db") return DB;
         if (k === "user") return USER;
         return null;
