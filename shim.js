@@ -44,33 +44,111 @@
 
   /* ---------- login ---------- */
   var resolveUser; var userReady = new Promise(function (r) { resolveUser = r; });
-  var tela = null;
-  function mostraLogin(msg) {
+  var tela = null, modo = "entrar", fotoNova = "";
+  function escH(t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  var CSSI = "width:100%;padding:12px;font-size:16px;border-radius:10px;border:1.5px solid #3f3f46;background:#131316;color:#f3f4f6;margin-top:10px;box-sizing:border-box";
+  var CSSB = "width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;border:0;background:#f5b400;color:#111;cursor:pointer;margin-top:14px";
+  var CSSL = "background:none;border:0;color:#f5b400;cursor:pointer;font-size:14px;padding:6px";
+  function erroAuth(e) {
+    var c = (e && e.code) || "";
+    var M = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "Não existe conta com esse e-mail. Toque em Criar conta.",
+      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+      "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos e tente de novo.", "auth/network-request-failed": "Sem internet. Conecte para entrar.",
+      "auth/operation-not-allowed": "Entrar com e-mail e senha ainda não foi ativado no Firebase." };
+    return M[c] || ("Não foi possível: " + ((e && e.message) || c));
+  }
+  function encolheFoto(file) {
+    return createImageBitmap(file).then(function (bmp) {
+      var t = 256, k = Math.max(t / bmp.width, t / bmp.height), c = document.createElement("canvas"); c.width = t; c.height = t;
+      var w = bmp.width * k, h = bmp.height * k; c.getContext("2d").drawImage(bmp, (t - w) / 2, (t - h) / 2, w, h);
+      return c.toDataURL("image/jpeg", 0.8);
+    });
+  }
+  window.NC_ENCOLHE_FOTO = encolheFoto;
+  function mostraLogin(msg, m) {
+    if (m) modo = m;
     if (!tela) {
       tela = document.createElement("div");
-      tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px";
-      tela.innerHTML = '<div style="max-width:360px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' +
-        '<img src="icon-192.png" alt="NC Inventário" width="120" height="120" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400">' +
-        '<h1 style="font-size:24px;margin:18px 0 6px">Controle de Inventário</h1>' +
-        '<div style="color:#9ca3af;margin-bottom:22px">Entre com sua conta Google para acessar.</div>' +
-        '<button id="ncEntrar" style="width:100%;padding:14px;font-size:16px;font-weight:700;border-radius:12px;border:0;background:#f5b400;color:#111;cursor:pointer">Entrar com Google</button>' +
-        '<div id="ncLoginMsg" style="color:#fca5a5;margin-top:14px;font-size:13px"></div>' +
-        '<div style="color:#6b7280;margin-top:18px;font-size:12px">Só precisa de internet no primeiro acesso.</div></div>';
+      tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
       document.body.appendChild(tela);
-      el("ncEntrar").onclick = entrar;
     }
+    var cab = '<img src="icon-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
+    var h;
+    if (modo === "criar") {
+      h = cab + '<div style="color:#9ca3af">Criar conta</div>' +
+        '<label style="display:block;margin:14px auto 0;width:96px;height:96px;border-radius:50%;border:2px dashed #f5b400;cursor:pointer;overflow:hidden;position:relative;background:#131316">' +
+        (fotoNova ? '<img src="' + fotoNova + '" alt="Foto" style="width:100%;height:100%;object-fit:cover">' : '<span style="position:absolute;inset:0;display:grid;place-items:center;color:#f5b400;font-size:13px;line-height:1.3">📷<br>Foto</span>') +
+        '<input id="ncFoto" type="file" accept="image/*" capture="user" style="display:none"></label>' +
+        '<input id="ncNome" placeholder="Seu nome completo" autocomplete="name" style="' + CSSI + '">' +
+        '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
+        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password" style="' + CSSI + '">' +
+        '<input id="ncSenha2" type="password" placeholder="Repita a senha" autocomplete="new-password" style="' + CSSI + '">' +
+        '<button id="ncCriar" style="' + CSSB + '">Criar conta</button>' +
+        '<div style="margin-top:10px"><button id="ncVoltar" style="' + CSSL + '">Já tenho conta · Entrar</button></div>';
+    } else if (modo === "esqueci") {
+      h = cab + '<div style="color:#9ca3af;margin-bottom:6px">Digite seu e-mail e enviaremos um link para criar uma senha nova.</div>' +
+        '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
+        '<button id="ncReset" style="' + CSSB + '">Enviar link</button>' +
+        '<div style="margin-top:10px"><button id="ncVoltar" style="' + CSSL + '">Voltar</button></div>';
+    } else {
+      h = cab + '<div style="color:#9ca3af">Entre com seu e-mail e senha</div>' +
+        '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
+        '<input id="ncSenha" type="password" placeholder="Senha" autocomplete="current-password" style="' + CSSI + '">' +
+        '<button id="ncEntrarS" style="' + CSSB + '">Entrar</button>' +
+        '<div style="display:flex;justify-content:space-between;margin-top:8px"><button id="ncEsq" style="' + CSSL + '">Esqueci a senha</button><button id="ncNova" style="' + CSSL + '">Criar conta</button></div>' +
+        '<div style="display:flex;align-items:center;gap:10px;color:#6b7280;margin:14px 0 4px;font-size:12px"><span style="flex:1;height:1px;background:#27272a"></span>ou<span style="flex:1;height:1px;background:#27272a"></span></div>' +
+        '<button id="ncEntrar" style="' + CSSB + ';background:transparent;color:#f3f4f6;border:1.5px solid #3f3f46;margin-top:6px">Entrar com Google</button>';
+    }
+    tela.innerHTML = '<div style="max-width:360px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' + h +
+      '<div id="ncLoginMsg" style="color:#fca5a5;margin-top:12px;font-size:13px">' + escH(msg) + '</div>' +
+      '<div style="color:#6b7280;margin-top:14px;font-size:12px">Só precisa de internet no primeiro acesso.</div></div>';
     tela.style.display = "flex";
-    el("ncLoginMsg").textContent = msg || "";
+    var on = function (id, f) { var x = el(id); if (x) x.onclick = f; };
+    on("ncEntrar", entrar);
+    on("ncNova", function () { mostraLogin("", "criar"); });
+    on("ncEsq", function () { mostraLogin("", "esqueci"); });
+    on("ncVoltar", function () { mostraLogin("", "entrar"); });
+    on("ncEntrarS", function () {
+      var em = el("ncEmail").value.trim(), se = el("ncSenha").value;
+      if (!em || !se) return msgL("Digite e-mail e senha.");
+      msgL("Entrando…", true);
+      auth.signInWithEmailAndPassword(em, se).catch(function (e) { msgL(erroAuth(e)); });
+    });
+    on("ncCriar", function () {
+      var nome = el("ncNome").value.trim(), em = el("ncEmail").value.trim(), se = el("ncSenha").value, se2 = el("ncSenha2").value;
+      if (!nome) return msgL("Digite seu nome.");
+      if (!em) return msgL("Digite seu e-mail.");
+      if (se.length < 6) return msgL("A senha precisa ter pelo menos 6 caracteres.");
+      if (se !== se2) return msgL("As duas senhas não são iguais.");
+      if (!navigator.onLine) return msgL("Conecte na internet para criar a conta.");
+      try { if (fotoNova) localStorage.setItem("nc-foto-pend", fotoNova); } catch (e) {}
+      msgL("Criando conta…", true);
+      auth.createUserWithEmailAndPassword(em, se).then(function (cr) {
+        return cr.user.updateProfile({ displayName: nome }).then(function () { return cr.user.reload(); }).then(function () { location.reload(); });
+      }).catch(function (e) { msgL(erroAuth(e)); });
+    });
+    on("ncReset", function () {
+      var em = el("ncEmail").value.trim(); if (!em) return msgL("Digite seu e-mail.");
+      auth.sendPasswordResetEmail(em).then(function () { msgL("Pronto! Veja seu e-mail (e a caixa de spam) para criar a senha nova.", true); }).catch(function (e) { msgL(erroAuth(e)); });
+    });
+    var fi = el("ncFoto");
+    if (fi) fi.onchange = function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      var keep = { n: el("ncNome").value, e: el("ncEmail").value };
+      encolheFoto(f).then(function (d) { fotoNova = d; mostraLogin("", "criar"); el("ncNome").value = keep.n; el("ncEmail").value = keep.e; })
+        .catch(function () { msgL("Não consegui usar essa foto."); });
+    };
   }
+  function msgL(t, ok) { var m = el("ncLoginMsg"); if (m) { m.textContent = t; m.style.color = ok ? "#86efac" : "#fca5a5"; } }
   function entrar() {
-    if (!navigator.onLine) { el("ncLoginMsg").textContent = "Conecte na internet para entrar pela primeira vez."; return; }
+    if (!navigator.onLine) { msgL("Conecte na internet para entrar pela primeira vez."); return; }
     var p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
     auth.signInWithPopup(p).catch(function (e) {
       var c = e && e.code || "";
       if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") return auth.signInWithRedirect(p);
       if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
-      el("ncLoginMsg").textContent = "Não foi possível entrar: " + (e && e.message || c);
+      msgL(erroAuth(e));
     });
   }
   /* ---------- autorização: só entra quem a administração liberou ---------- */
@@ -96,15 +174,20 @@
   function checaAcesso(u) {
     var em = String(u.email || "").toLowerCase(), chave = "nc-ok-" + u.uid, liberou = false;
     function libera() { if (espera) espera.style.display = "none"; if (!liberou) { liberou = true; resolveAcc(); } }
-    if (ehAdmin(u)) return libera();
-    try { if (localStorage.getItem(chave)) libera(); } catch (e) {}
+    if (ehAdmin(u)) { window.NC_NIVEL = 4; return libera(); }
+    try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
     var pediu = false;
     fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
-      if (s.exists) { try { localStorage.setItem(chave, "1"); } catch (e) {} libera(); return; }
+      if (s.exists) {
+        var nv = Math.min(3, Math.max(1, +((s.data() || {}).nivel) || 1));
+        try { localStorage.setItem(chave, String(nv)); } catch (e) {}
+        if (liberou && window.NC_NIVEL !== nv) { location.reload(); return; }
+        window.NC_NIVEL = nv; libera(); return;
+      }
       if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
       try { localStorage.removeItem(chave); } catch (e) {}
       mostraEspera(u, false);
-      if (!pediu) { pediu = true; fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, em: new Date().toISOString() }).catch(function () {}); }
+      if (!pediu) { pediu = true; var fp = ""; try { fp = localStorage.getItem("nc-foto-pend") || ""; } catch (e) {} fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, foto: fp, em: new Date().toISOString() }).catch(function () {}); }
     }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
   }
 
@@ -135,8 +218,9 @@
     var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
     mostraErro(m);
   }
+  function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function (cb, er) { return q.onSnapshot(cb, er); } }; }
   var DB = {
-    collection: function (p) { return { onSnapshot: function (cb, er) { return fs.collection(p).onSnapshot(cb, er); } }; },
+    collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
       var r = fs.doc(p);
       return {
@@ -152,10 +236,11 @@
   };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
-    me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "" }; }); },
+    me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
     isOwner: function () { return userReady.then(ehAdmin); },
     canEdit: function () { return userReady.then(ehAdmin); },
-    can: function () { return Promise.resolve(true); }
+    can: function () { return Promise.resolve(true); },
+    nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };
   window.claude = {
     use: function (k) {

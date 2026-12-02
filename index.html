@@ -140,6 +140,7 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 .tw2{overflow:auto;max-height:60vh}.tw2 table{width:100%;border-collapse:collapse}.tw2 th,.tw2 td{padding:8px 10px;text-align:left;border-bottom:1px solid #27272a;white-space:nowrap}.tw2 th{position:sticky;top:0;background:var(--z2);z-index:1}
 .tw2 tbody tr:nth-child(even){background:var(--z1)}.tw2 tbody tr:nth-child(odd){background:var(--z2)}
 .rb.st-pend{background:#78350f;color:#fde68a}.rb.st-pago,.rb.ok{background:var(--c-contado);color:var(--t-contado)}.rb.st-prob{background:var(--c-pendente);color:var(--t-pendente)}.rb.st-sem,.rb.off{background:#3f3f46;color:#e4e4e7}
+.rb.st-falta{background:#3f3f46;color:#a1a1aa}.cd.st-falta{border-color:#52525b}
 .cd.st-pend{border-color:#b45309}.cd.st-pago{border-color:var(--c-contado)}.cd.st-prob{border-color:var(--c-pendente)}
 .h2{margin:0 0 10px;font-size:16px;color:var(--y)}
 .avs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.av{font-size:22px;padding:4px 8px;border-radius:10px}.av.on{border-color:var(--y);background:#2b2410}
@@ -164,6 +165,12 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 .cm{border:1px solid #3f3f46;border-radius:12px;background:var(--z2);padding:10px 12px;margin-bottom:10px}.cm.imp{border-color:#b45309}.cm.novo{box-shadow:0 0 0 2px var(--y)}.cmh{font-size:16px}.cma{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .rcc{display:flex;gap:10px;align-items:center;border:1px solid #3f3f46;border-radius:12px;background:var(--z2);padding:10px 12px;margin-bottom:8px}.rct{font-size:30px}.rcb{flex:1;min-width:0;overflow-wrap:anywhere}
 .chips{align-items:center}
+.stk{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin-top:6px}.stk img{width:110px;height:110px;border-radius:18px;box-shadow:0 0 0 2px var(--y)}.stk span{background:var(--y);color:#111;font-weight:800;border-radius:99px;padding:2px 10px;font-size:13px;margin-top:-16px;box-shadow:0 2px 0 #000}
+.pkr{border:1px solid #3f3f46;border-radius:12px;background:var(--z1);margin-top:6px;padding:6px}.pkt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #27272a;padding-bottom:6px;margin-bottom:6px}.pkt button{font-size:18px;padding:4px 10px;border-radius:8px}.pkt button.on{background:#2b2410;border-color:var(--y)}
+.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;max-height:210px;overflow:auto}.pkg button{font-size:24px;border:0;background:none;padding:4px;border-radius:8px}.pkg button:hover{background:#26262c}
+.pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:260px;overflow:auto}.pks button{border:0;background:none;padding:4px;border-radius:10px}.pks .stk{margin:0}.pks .stk img{width:76px;height:76px}
+.rxn{width:16px;height:16px;border-radius:4px;vertical-align:-3px}
+#md3{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:70;align-items:center;justify-content:center;padding:14px}#md3.on{display:flex}#md3 .fm{max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#md3 .ico{font-size:34px;line-height:1;margin-bottom:6px}
 #net{display:none;position:sticky;top:0;z-index:8;background:#3a2d06;border:1px solid #f5b400;color:#fde68a;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:13px}
 #net.on{display:block}
 </style>
@@ -183,6 +190,7 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 </div>
 <div id="tabs" class="tabs noprint"></div>
 <div id="v-end" style="display:none">
+<div id="fch" class="nb fe noprint" style="display:none">🔒 Inventário fechado: só consulta. Para alterar, a coordenação precisa reabrir.</div>
 <div class="tb">
 <input id="q" placeholder="Buscar módulo, corredor ou descrição…">
 <select id="ft"></select>
@@ -229,6 +237,11 @@ const o=O("Loja","Módulo 139 – Consumo|ok\nMódulos 134, 135 e 136 – Estoqu
 return{r:L.concat(E),o:o}}
 function today(){return new Date().toLocaleDateString("sv-SE")}
 function fd(s){return String(s||"").split("-").reverse().join("/")}
+function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getElementById("md3");if(!m){m=document.createElement("div");m.id="md3";document.body.appendChild(m)}
+m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.ico?`<div class="ico">${o.ico}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
+m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
+m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
+let FECH=false;const NVL=()=>window.NC_NIVEL||4,PODE=n=>NVL()>=n&&!FECH;
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
 const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
@@ -255,10 +268,11 @@ function subCur(){
 unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
 if(!db){subId=D?D.id:null;saveCur();return}
 if(subId){const pre="projects/"+subId+"/";[...REM.keys()].forEach(k=>{if(k.indexOf(pre)==0)REM.delete(k)})}
-subId=D?D.id:null;kidsReady=false;saveCur();
+subId=D?D.id:null;kidsReady=false;FECH=false;saveCur();
 if(!D)return;const id=D.id,eh=()=>ERR("Não foi possível carregar os endereços. Verifique a internet e se você tem acesso a este painel.");
 unsubs.push(db.collection("projects/"+id+"/ranges").onSnapshot(sn=>{if(subId!=id)return;if(!sn.metadata.fromCache||!sn.empty)kidsReady=true;onCol("projects/"+id+"/ranges",sn)},eh));
-unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh))}
+unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh));
+unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}))}
 function onCol(pre,sn){
 const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
@@ -286,7 +300,7 @@ if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(o
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
 else if(op.t=="upd"){const o=REM.get(op.path)||{};o.ov=Object.assign({},o.ov,op.data.ov);REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);q.ov=Object.assign({},q.ov,op.data.ov);BASE.set(op.path,jc(q))}}
 else{REM.delete(op.path);BASE.delete(op.path)}}
-function save(){dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
+function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
 async function flush(){
 tm=null;if(busy){again=true;return}busy=true;let bad=false;
 try{do{again=false;const ops=diff();for(let i=0;i<ops.length;i+=6)await Promise.all(ops.slice(i,i+6).map(apply))}while(again)}
@@ -300,6 +314,7 @@ function okFlash(){const b=document.getElementById("sa");if(!b)return;b.innerHTM
 function gate(){
 gateOn=true;const f=document.getElementById("fm");f.dataset.id="";
 if(!ready)f.innerHTML=`<h2>Carregando inventários…</h2><div class="mu">${tmo?"Ainda sem resposta do servidor. Verifique a internet e abra o app de novo.":"Aguarde um instante."}</div>`;
+else if(NVL()<3)f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">A coordenação ainda não criou o inventário. Assim que for criado, ele aparece aqui sozinho.</div>`;
 else f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">Crie o primeiro inventário da loja. Cada loja é um endereçamento novo.</div><div class="fa"><button class="yb" data-a="g1">+ Novo inventário</button><button data-a="g2">Carregar exemplo (Serrano teste)</button></div>`;
 document.getElementById("md").classList.add("on")}
 function loadExample(){const s0=seed(),p={id:uid(),nome:"Serrano (teste)",data:today(),r:s0.r,o:s0.o};ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();save();close();RA()}
@@ -314,7 +329,7 @@ if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b
 return true}
 function RT(){
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td><select class="cs ${x.cont}" data-f="cont" aria-label="Contagem">${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select><div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td><select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select><div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -336,10 +351,12 @@ $("h2").textContent=D.nome}
 const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
 $("ot").textContent="Observações / regras";
+const oed=PODE(2);
 $("obs").innerHTML=[oarea].map(ar=>{const l=D.o.filter(x=>x.area==ar);
-return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?l.map(x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação">${IC[x.k]}</button><input data-f="t" value="${esc(x.t)}"><button class="x" data-a="od" aria-label="Remover">✕</button></div>`).join(""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div></div>`}).join("")}
+return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?l.map(x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação"${oed?"":" disabled"}>${IC[x.k]}</button><input data-f="t" value="${esc(x.t)}"${oed?"":" readonly"}>${oed?`<button class="x" data-a="od" aria-label="Remover">✕</button>`:"<span></span>"}</div>`).join(""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("")}
 function RP(){$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}</option>`).join("")}
-function RA(){if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
+function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",FECH)}
+function RA(){perm();if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
 function RAs(){if(!ready||!D){RA();return}const a=document.activeElement;if(a&&a.closest&&a.closest("#obs")){RP();RT();RS();RM()}else RA()}
 $("lgd").innerHTML=T.map(t=>`<i style="background:${t[1]}"></i><div><b>${t[0]}</b> <span class="mu">– ${t[2]}</span></div>`).join("");
 $("ft").innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${t[0]}</option>`).join("");
@@ -347,7 +364,7 @@ const opt=(l,v)=>l.map(k=>`<option value="${k[0]}"${k[0]==v?" selected":""}>${k[
 function form(x){
 const n=!x;x=x||{a:D.r.filter(r=>r.area==area).reduce((s,r)=>Math.max(s,r.b),0)+1,b:"",desc:"",tipo:T[0][0],sit:"ativo",cont:"pendente",canc:"",resp:""};
 $("fm").dataset.id=n?"":x.id;
-$("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><select id="f4">${T.map(t=>`<option${t[0]==x.tipo?" selected":""}>${t[0]}</option>`).join("")}</select></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51)</label><input id="f8" value="${esc(x.canc)}"><div class="fa"><button class="yb" data-a="sv">Salvar</button><button data-a="cx">Cancelar</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
+$("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><select id="f4">${T.map(t=>`<option${t[0]==x.tipo?" selected":""}>${t[0]}</option>`).join("")}</select></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51). Dica: no mapa, toque no número e use "Cancelar só este".</label><input id="f8" value="${esc(x.canc)}"><div class="fa">${PODE(2)?'<button class="yb" data-a="sv">Salvar</button>':""}<button data-a="cx">${PODE(2)?"Cancelar":"Fechar"}</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n||!PODE(3)?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
 $("md").classList.add("on")}
 const close=()=>{if(!D)return;$("md").classList.remove("on")};
 function sv(){
@@ -358,14 +375,14 @@ const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").valu
 if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const a=t.dataset.a;
-if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="imp")doImport();
+if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
-$("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
-$("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont")return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
-$("obs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;if(b.dataset.a=="oadd"){oadd(b.dataset.ar);return}const id=b.closest("[data-id]").dataset.id;
+$("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
+$("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH)return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
+$("obs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||!PODE(2))return;if(b.dataset.a=="oadd"){oadd(b.dataset.ar);return}const id=b.closest("[data-id]").dataset.id;
 if(b.dataset.a=="k"){const o=D.o.filter(x=>x.id==id)[0];o.k=NX[o.k]}else{DEL.push("projects/"+D.id+"/obs/"+id);D.o=D.o.filter(x=>x.id!=id)}save();RO()});
-$("obs").addEventListener("input",e=>{const r=e.target.closest("[data-id]");if(r){D.o.filter(x=>x.id==r.dataset.id)[0].t=e.target.value;save()}});
+$("obs").addEventListener("input",e=>{const r=e.target.closest("[data-id]");if(r&&PODE(2)){D.o.filter(x=>x.id==r.dataset.id)[0].t=e.target.value;save()}});
 $("obs").addEventListener("change",e=>{if(e.target.id=="osel"){oarea=e.target.value;RO()}});
 function oadd(ar){const i=document.querySelector('input[data-oa="'+ar+'"]');if(!i)return;const v=i.value.trim();if(!v)return;D.o.push({id:uid(),area:ar,t:v,k:"alerta"});i.value="";save();RO()}
 $("obs").addEventListener("keydown",e=>{const t=e.target;if(e.key=="Enter"&&t.dataset&&t.dataset.oa)oadd(t.dataset.oa)});
@@ -391,8 +408,8 @@ function formImp(){$("fm").dataset.id="";
 $("fm").innerHTML=`<h2>Importar endereços – ${area}</h2><div class="mu">Cole as linhas copiadas do Excel ou abra um arquivo CSV. Colunas, nesta ordem: <b>Módulo de</b>, <b>Até</b>, <b>Descrição</b>, <b>Tipo</b>, Situação, Contagem, Cancelados, Responsável. Só as 4 primeiras são necessárias. O arquivo do botão Exportar também serve.</div><label>Arquivo (CSV)</label><input id="imf" type="file" accept=".csv,.txt,text/csv,text/plain"><label>Ou cole aqui</label><textarea id="imt" rows="7" style="width:100%" placeholder="20&#9;28&#9;Corredor 1 – molhos e massas&#9;Corredor"></textarea><div class="mu" id="imp-p" style="margin-top:6px">Nenhuma linha reconhecida ainda.</div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx)"><input id="imr" type="checkbox" style="width:auto"> Apagar os endereços atuais de ${area} antes de importar</label><div class="fa"><button class="yb" data-a="imp">Importar</button><button data-a="cx">Cancelar</button></div>`;
 $("md").classList.add("on");$("imt").addEventListener("input",impPrev);
 $("imf").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(er){t=new TextDecoder("windows-1252").decode(buf)}$("imt").value=t.replace(/^\ufeff/,"");impPrev()})}
-function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);if(!L.length){$("imt").style.borderColor="#ef4444";return}
-if($("imr").checked){if(!confirm("Apagar os endereços atuais de "+area+" e trocar pelos importados?"))return;D.r.filter(x=>x.area==area).forEach(x=>DEL.push("projects/"+D.id+"/ranges/"+x.id));D.r=D.r.filter(x=>x.area!=area)}
+async function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);if(!L.length){$("imt").style.borderColor="#ef4444";return}
+if($("imr").checked){if(!await perguntar("Todos os endereços atuais de "+area+" serão apagados e trocados pelos "+L.length+" da importação.",{titulo:"Trocar os endereços?",ok:"Apagar e importar",perigo:true,ico:"⚠️"}))return;D.r.filter(x=>x.area==area).forEach(x=>DEL.push("projects/"+D.id+"/ranges/"+x.id));D.r=D.r.filter(x=>x.area!=area)}
 L.forEach(v=>D.r.push(Object.assign({id:uid(),area:area},v)));save();close();RA();ERR("");
 const n=L.reduce((s,x)=>s+x.b-x.a+1,0);const e=$("er");e.style.background="#14532d";e.style.color="#bbf7d0";e.textContent=L.length+" faixa(s) importada(s), "+n+" endereço(s).";e.style.display="block";setTimeout(()=>{e.style.display="none";e.style.background="#450a0a";e.style.color="#fca5a5"},4000)}
 $("im").onclick=formImp;
@@ -408,7 +425,7 @@ else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
-$("pd").onclick=()=>{const b=$("pd");if(b.dataset.c!="1"){b.dataset.c="1";b.textContent="Confirmar exclusão";pdT=setTimeout(()=>{b.dataset.c="";b.textContent="Excluir"},4000);return}
+$("pd").onclick=()=>{if(NVL()<4)return;const b=$("pd");if(b.dataset.c!="1"){b.dataset.c="1";b.textContent="Confirmar exclusão";pdT=setTimeout(()=>{b.dataset.c="";b.textContent="Excluir"},4000);return}
 clearTimeout(pdT);b.dataset.c="";b.textContent="Excluir";REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
 D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
 let lbRows=[];
@@ -436,16 +453,16 @@ if(!on)return;
 const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
-mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}</div><div>${esc(sel.x.desc)}</div><div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div><div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px"><button data-m="e">Editar faixa</button><button data-m="l">Etiqueta</button></div></div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
+mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}</div><div>${esc(sel.x.desc)}</div>${FECH?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div></div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
 $("mp").addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t)return;const m=t.dataset.m;
 if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
 if(m=="mall"){ML().vis.filter(e=>e.s!="cancelado").forEach(e=>msel.add(e.x.id+":"+e.n));RM();return}
 if(m=="mclr"){msel.clear();RM();return}
 if(m=="ma"){applyMulti(t.dataset.v);return}
-if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();pickAddr();return}
+if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();if(!FECH)pickAddr();return}
 const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;
-if(m=="c"){const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
+if(m=="c"){if(FECH)return;const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
 const nx=L.slice(i+1).filter(q=>q.s!="cancelado")[0];if(t.dataset.v=="contado"&&nx){selX=nx.x.id;selN=nx.n}RS();RT();RM()}
 else if(m=="e")form(x);
 else if(m=="l")askLabels([Object.assign({},x,{a:selN,b:selN,canc:"",sit:"ativo"})])});
@@ -470,7 +487,7 @@ const tg=g&&g.dataset.go=="obs"?$("obs"):(view=="mapa"?$("mp"):document.querySel
 document.addEventListener("input",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k||!CK[k])return;CORES[k]=e.target.value;aplCores()});
 document.addEventListener("change",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k||!CK[k])return;salvaCores()});
 function selKeys(){const ok=new Set(ML().L.filter(e=>e.s!="cancelado").map(e=>e.x.id+":"+e.n));return[...msel].filter(k=>ok.has(k))}
-function mBar(){if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
+function mBar(){if(FECH)return"";if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
 const n=selKeys().length;
 return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button></div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Pendente"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>`}
 function applyMulti(v){const ks=selKeys();if(!ks.length)return;
@@ -478,10 +495,10 @@ ks.forEach(k=>{const i=k.lastIndexOf(":"),id=k.slice(0,i),n=k.slice(i+1),x=D.r.f
 msel.clear();save();RS();RT();RM()}
 let cdX=null,cdN=0;
 function cancDialog(id,n){const x=D.r.filter(r=>r.id==id)[0];if(!x)return;cdX=id;cdN=n;const f=$("fm");f.dataset.id="";
-f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="rb" style="margin-top:12px;background:#3f3f46;color:#e4e4e7">Cancelado</div><div class="mu" style="margin-top:8px">Este endereço não entra na contagem. Para voltar a contar, reative.</div><div class="fa"><button class="yb" data-a="ra">Reativar endereço</button><button data-a="cx">Fechar</button></div>`;
+f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="rb" style="margin-top:12px;background:#3f3f46;color:#e4e4e7">Cancelado</div><div class="mu" style="margin-top:8px">Este endereço não entra na contagem. Para voltar a contar, reative.</div><div class="fa">${PODE(2)?'<button class="yb" data-a="ra">Reativar endereço</button>':""}<button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
 function pickAddr(){const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;const cur=eff(x,selN),f=$("fm");f.dataset.id="";
-f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="pk">${[["pendente","Pendente"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}">${k[1]}</button>`).join("")}</div><div class="fa"><button data-a="cx">Fechar</button></div>`;
+f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="pk">${[["pendente","Pendente"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}">${k[1]}</button>`).join("")}</div><div class="fa">${PODE(2)?`<button class="dg" data-a="cn1">Cancelar só o ${pad(selN)}</button>`:""}<span class="sp"></span><button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
 $("co").onclick=()=>{const f=$("fm");f.dataset.id="";
 f.innerHTML=`<h2>Cores das situações</h2><div class="mu">Toque na cor para escolher. Vale só neste aparelho.</div>${[["pendente","Pendente"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="color" data-k="${k[0]}" value="${CORES[k[0]]}" style="width:56px;height:36px;padding:2px"><span class="tp" style="background:var(--c-${k[0]});color:var(--t-${k[0]})">${k[1]}</span></div>`).join("")}<div class="fa"><button class="yb" data-a="cx">Pronto</button><button data-a="rc">Restaurar cores</button></div>`;
@@ -501,7 +518,9 @@ RA();
 <script>
 (async()=>{
 const Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
-let dl=null,dbm=null,us=null,me={id:null,name:""},canW=true,isOwner=false,canEd=false;
+let dl=null,dbm=null,us=null,me={id:null,name:"",email:""},canW=true,isOwner=false,canEd=false,isAdm=false;
+const NV2=()=>window.NC_NIVEL||4,pode2=()=>podeEd()&&NV2()>=2,PAP=["","Inventariante","Líder","Coordenação","Administração"];
+const tabOk=k=>!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
 const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
@@ -509,6 +528,18 @@ const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec
 const FUNCOES=["Inventariante","Líder","Coordenação","Administração"];
 const AV=["🧑","👩","👨","🦸","🧙","🐱","🐶","🦊","🐼","🦁","🐯","🐸","🌟","🔥","⚡","🍀"];
 const EMO=["👍","❤️","😂","😮","😢","🙏","👏","🔥","✅","⚠️","☕","📦","🎉","💪","👀","🙌"];
+const EMOC=[["😀","Carinhas","😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈💀💩🤡👻👽🤖"],
+["👍","Gestos","👍👎👌🤌✌️🤞🤟🤘🤙👈👉👆👇☝️✋🤚🖐️🖖👋🤝🙏✍️💪👏🙌👐🤲🫶❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝"],
+["🧑","Pessoas","👶🧒👦👧🧑👱👨🧔👩🧓👴👵🙋🙆🙅🤷🤦💁🙇👷💂🕵️👩‍💼👨‍💼🧑‍🔧🧑‍🏭🏃🚶💃🕺👯🧘"],
+["📦","Coisas","📦📋📝✏️🖊️📌📍📎✂️🗂️📁📊📈📉🧾💰💵💳🏷️🔖🛒🧺🏪🏬🚚🚛📱💻⌨️🖨️📷🎤🎧⏰⌚📅🗓️🔑🔒🔓🔦💡🔋🧯🧹🧴🧼☕🍕🍔🍟🌭🥪🍎🍌🍉🥤🍺🎂🍰🍫🎉🎊🎁🏆🥇🥈🥉⚽"],
+["✅","Símbolos","✅☑️✔️❌❎⚠️🚫⛔🔴🟠🟡🟢🔵🟣⚫⚪⭐🌟✨⚡🔥💯🆗🆕🆙🔝❓❗‼️⁉️➕➖✖️➗🔁🔄⏩⏪⏸️⏹️▶️📢📣🔔🔕💤"]];
+const emoList=s=>[...new Intl.Segmenter("pt",{granularity:"grapheme"}).segment(s)].map(x=>x.segment);
+const STK={nc:"",ok:"OK!",bt:"Bom trabalho!",pb:"Parabéns!",at:"Atenção!",bd:"Bom dia!",vl:"Valeu!",ct:"Contado ✓",pz:"Pausa ☕"};
+const stkHtml=k=>`<div class="stk"><img src="icon-192.png" alt="Figurinha NC">${STK[k]?`<span>${esc(STK[k])}</span>`:""}</div>`;
+const rxLab=e=>e=="nc"?'<img class="rxn" src="icon-192.png" alt="NC">':esc(e);
+function pickerHtml(modo,cat){const c=cat||"0";const tabs=EMOC.map((x,i)=>`<button type="button" class="${c==String(i)?"on":""}" data-pcat="${i}" title="${x[1]}">${x[0]}</button>`).join("")+`<button type="button" class="${c=="s"?"on":""}" data-pcat="s" title="Figurinhas NC"><img class="rxn" src="icon-192.png" alt="NC" style="width:20px;height:20px"></button>`;
+const body=c=="s"?(modo=="react"?`<div class="pkg"><button type="button" data-pe2="nc">${rxLab("nc")}</button></div>`:`<div class="pks">${Object.keys(STK).map(k=>`<button type="button" data-stk="${k}">${stkHtml(k)}</button>`).join("")}</div>`):`<div class="pkg">${emoList(EMOC[+c][2]).map(e=>`<button type="button" data-pe2="${e}">${e}</button>`).join("")}</div>`;
+return `<div class="pkt">${tabs}</div>${body}`}
 const COLS=["#f5b400","#60a5fa","#34d399","#f472b6","#a78bfa","#fb923c","#22d3ee","#f87171"];
 const pad2=n=>n<10?"0"+n:""+n;
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
@@ -526,8 +557,10 @@ const lojaNome=()=>D?D.nome:"";
 const fechado=()=>!!(P.meta&&P.meta.fechado);
 const podeEd=()=>canW&&!fechado();
 const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
-const avOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.av?t.av:"🧑"};
-function toast(m){const e=$("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
+const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
+const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width:${px||34}px;height:${px||34}px;border-radius:50%;object-fit:cover;display:block">`:esc(t&&t.av?t.av:"🧑");
+const avOf=id=>avHtml(G.team.find(x=>x.id==id));
+function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
 const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
@@ -539,17 +572,17 @@ const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
-Q("#tabs").innerHTML=TABS.map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&canEd&&G.pedidos.length)?`<i class="dot"></i>`:""}</button>`).join("")+
+Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&isAdm&&G.pedidos.length)?`<i class="dot"></i>`:""}</button>`).join("")+
 `<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab" data-act="fechar" title="Fechar ou reabrir o inventário">${fechado()?"🔓 Reabrir":"🔒 Fechar inventário"}</button>`:""}`}
 function unread(){return false}
-function showTab(t){tab=t;
+function showTab(t){if(!tabOk(t))t="pn";tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
 ["pn","tar","esc","com","rec","conv","inv","pag","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});
 drawTabs();draw()}
 Q("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){showTab(b.dataset.tab);return}
 if(e.target.closest("[data-act=fechar]"))toggleFechar()});
 async function toggleFechar(){
-if(!confirm(fechado()?"Reabrir este inventário para alterações?":"Fechar este inventário? Ninguém poderá alterar conversas, inventariantes e pagamentos até reabrir."))return;
+if(!await perguntar(fechado()?"A equipe volta a poder marcar contagens e alterar endereços, inventariantes, pagamentos e conversas.":"Ninguém poderá alterar endereços, contagens, inventariantes, pagamentos e conversas até a coordenação reabrir. Tudo continua visível para consulta.",fechado()?{titulo:"Reabrir "+lojaNome()+"?",ok:"🔓 Reabrir",ico:"🔓"}:{titulo:"Fechar "+lojaNome()+"?",ok:"🔒 Fechar inventário",perigo:true,ico:"🔒"}))return;
 await setDoc(base()+"meta/estado",{fechado:!fechado(),em:now(),por:me.id||""})}
 let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();drawTabs()})}
 function banner(){return(!dbm?`<div class="nb">Estas abas precisam do banco de dados da equipe. Configure o arquivo config.js.</div>`:"")+(!pid&&dbm?`<div class="nb">Escolha ou crie um inventário (loja) lá em cima.</div>`:"")+(fechado()?`<div class="nb fe">🔒 Inventário fechado: só consulta.</div>`:"")+(canW?"":`<div class="nb">Você só pode ver. Peça acesso para participar.</div>`)}
@@ -560,26 +593,26 @@ const v=Q("#v-conv");
 if(!v.dataset.built){v.dataset.built="1";v.innerHTML=`<div id="cb"></div><div class="chips" id="cchips"></div><div class="feed" id="feed"></div>
 <form id="comp" class="comp"><div id="rdraft" class="rdraft" hidden></div><div id="pdraft" class="pdraft" hidden></div>
 <textarea id="ctx" rows="2" maxlength="2000" placeholder="Escreva uma mensagem…"></textarea>
-<div class="crow"><select id="ckind" aria-label="Tipo"><option value="msg">Mensagem</option><option value="fb">Feedback</option></select>
-<button type="button" id="cemo" class="ib" title="Emoji">😀</button><label class="ib" title="Foto">📷<input type="file" id="cph" accept="image/*" hidden></label><button type="button" id="cmic" class="ib" title="Gravar áudio">🎙️</button>
-<span class="sp"></span><button class="yb" type="submit">Enviar</button></div><div id="cpick" class="cpick" hidden></div></form>`;wireComp()}
+<div class="crow"><select id="ckind" aria-label="Tipo"><option value="msg">Mensagem</option><option value="fb">Feedback</option></select><select id="cpara" aria-label="Feedback para" style="display:none"></select>
+<button type="button" id="cemo" class="ib" title="Emojis e figurinhas">😀</button><label class="ib" title="Tirar foto">📷<input type="file" id="cph" accept="image/*" capture="environment" hidden></label><label class="ib" title="Foto da galeria">🖼️<input type="file" id="cgl" accept="image/*" hidden></label><button type="button" id="cmic" class="ib" title="Gravar áudio">🎙️</button>
+<span class="sp"></span><button class="yb" type="submit">Enviar</button></div><div id="cpick" class="pkr" hidden></div></form>`;wireComp()}
 Q("#cb").innerHTML=banner();
 Q("#cchips").innerHTML=[["conv","Conversas"],["fb","Feedbacks"]].map(c=>`<button class="chp${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}</button>`).join("");
 Q("#comp").style.display=pid&&dbm&&podeEd()?"":"none";
 const f=Q("#feed"),near=f.scrollHeight-f.scrollTop-f.clientHeight<140;
-const list=P.posts.filter(p=>ui.cv=="fb"?p.kind=="fb":true).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
+const list=P.posts.filter(p=>NV2()>=2||p.kind!="fb"||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":true).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
 f.innerHTML=list.length?list.map(postHtml).join(""):`<div class="empty">${ui.cv=="fb"?"Nenhum feedback ainda.":"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
 if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}}
-function rxHtml(p){const r=p.rx||{};const out=Object.keys(r).map(e=>{const ids=Object.keys(r[e]||{}).filter(k=>r[e][k]);return ids.length?`<button class="rx${ids.includes(me.id)?" me":""}" data-rx="${esc(e)}" data-p="${p.id}">${esc(e)} ${ids.length}</button>`:""}).join("");return out}
+function rxHtml(p){const r=p.rx||{};const out=Object.keys(r).map(e=>{const ids=Object.keys(r[e]||{}).filter(k=>r[e][k]);return ids.length?`<button class="rx${ids.includes(me.id)?" me":""}" data-rx="${esc(e)}" data-p="${p.id}">${rxLab(e)} ${ids.length}</button>`:""}).join("");return out}
 function postHtml(p){
 const mine=p.by==me.id,col=colorOf(p.by),nm=nameOf(p.by)||p.nm||"Equipe";
 const rp=p.reply?P.posts.find(x=>x.id==p.reply):null;
-const body=`${rp?`<div class="quote"><b>${esc(nameOf(rp.by)||rp.nm||"")}</b> ${esc((rp.text||(rp.img?"📷 Foto":rp.aud?"🎙️ Áudio":"")).slice(0,90))}</div>`:""}
-${p.text?`<div class="ptx">${esc(p.text)}</div>`:""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
+const body=`${rp?`<div class="quote"><b>${esc(nameOf(rp.by)||rp.nm||"")}</b> ${esc((rp.text||(rp.img?"📷 Foto":rp.aud?"🎙️ Áudio":rp.stk?"Figurinha":"")).slice(0,90))}</div>`:""}
+${p.text?`<div class="ptx">${esc(p.text)}</div>`:""}${p.stk&&p.stk in STK?stkHtml(p.stk):""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x" data-react="${p.id}">😀</button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x" data-delp="${p.id}">Excluir</button>`:""}`:"";
-return `<div class="post${mine?" mine":""}" style="--pc:${col}"><div class="pav">${esc(avOf(p.by))}</div><div class="pbub"><div class="pmeta"><b style="color:${col}">${esc(nm)}</b><span>${dhm(p.at)}</span></div>${fb}${body}${res}<div class="prx">${rxHtml(p)}</div><div class="pact">${acts}</div></div></div>`}
+return `<div class="post${mine?" mine":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}<div class="prx">${rxHtml(p)}</div><div class="pact">${acts}</div></div></div>`}
 function wireComp(){
 const f=Q("#comp");
 Q("#cchips").addEventListener("click",e=>{const b=e.target.closest("[data-cv]");if(b){ui.cv=b.dataset.cv;drawConv()}});
@@ -589,22 +622,28 @@ if(!text&&!ui.pend)return toast("Escreva algo ou anexe foto/áudio.");
 if(kind=="fb"&&!text)return toast("Escreva o feedback.");
 const id=uid(),o={kind,by:me.id||"",nm:me.name||"",at:now(),text:text};
 if(ui.reply)o.reply=ui.reply;if(ui.pend){if(ui.pend.t=="img")o.img=ui.pend.d;else o.aud=ui.pend.d}
-if(kind=="fb")o.st="aberto";
+if(kind=="fb"){o.st="aberto";o.para=Q("#cpara").value||""}
 Q("#ctx").value="";ui.reply="";ui.pend=null;drawDraft();ui.stick=true;
 await setDoc(base()+"posts/"+id,o)};
+Q("#ckind").addEventListener("change",()=>{const fb=Q("#ckind").value=="fb",s=Q("#cpara");s.style.display=fb?"":"none";if(fb)s.innerHTML=`<option value="">Para: Coordenação</option>`+G.team.filter(t=>t.id!=me.id).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(t=>`<option value="${t.id}">Para: ${esc(t.nome||"Pessoa")}</option>`).join("")});
 Q("#ctx").addEventListener("keydown",e=>{if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();f.requestSubmit()}});
-Q("#cemo").onclick=()=>{const p=Q("#cpick");p.hidden=!p.hidden;p.innerHTML=EMO.map(x=>`<button type="button" data-e="${x}">${x}</button>`).join("")};
-Q("#cpick").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){const t=Q("#ctx");t.value+=b.dataset.e;t.focus()}});
+Q("#cemo").onclick=()=>{const p=Q("#cpick");p.hidden=!p.hidden;if(!p.hidden)p.innerHTML=pickerHtml("txt",ui.pcat)};
+Q("#cpick").addEventListener("click",async e=>{const c=e.target.closest("[data-pcat]");if(c){ui.pcat=c.dataset.pcat;Q("#cpick").innerHTML=pickerHtml("txt",ui.pcat);return}
+const b=e.target.closest("[data-pe2]");if(b){const t=Q("#ctx");t.value+=b.dataset.pe2;return}
+const s=e.target.closest("[data-stk]");if(s&&podeEd()&&pid){const o={kind:"msg",by:me.id||"",nm:me.name||"",at:now(),text:"",stk:s.dataset.stk};if(ui.reply)o.reply=ui.reply;ui.reply="";drawDraft();Q("#cpick").hidden=true;ui.stick=true;await setDoc(base()+"posts/"+uid(),o)}});
+const usaFoto=async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
+try{const d=await shrink(file);ui.pend={t:"img",d};drawDraft()}catch(err){toast("Não consegui usar essa foto.")}};
+Q("#cgl").onchange=usaFoto;
 Q("#cph").onchange=async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
 try{const d=await shrink(file);ui.pend={t:"img",d};drawDraft()}catch(err){toast("Não consegui usar essa foto.")}};
 Q("#cmic").onclick=toggleRec;
 Q("#v-conv").addEventListener("click",async e=>{
 const rep=e.target.closest("[data-reply]");if(rep){ui.reply=rep.dataset.reply;drawDraft();Q("#ctx").focus();return}
-const dp=e.target.closest("[data-delp]");if(dp){if(confirm("Excluir esta mensagem?"))delDoc(base()+"posts/"+dp.dataset.delp);return}
+const dp=e.target.closest("[data-delp]");if(dp){if(await perguntar("A mensagem some para todo mundo.",{titulo:"Excluir mensagem?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc(base()+"posts/"+dp.dataset.delp);return}
 const rx=e.target.closest("[data-rx]");if(rx){react(rx.dataset.p,rx.dataset.rx);return}
 const rc=e.target.closest("[data-react]");if(rc){pickReact(rc.dataset.react);return}
 const rs=e.target.closest("[data-resolve]");if(rs){resolveFb(rs.dataset.resolve);return}
-const z=e.target.closest("[data-zoom]");if(z){const p=P.posts.find(x=>x.id==z.dataset.zoom);if(p&&imgOk(p.img))modal(`<img src="${p.img}" style="width:100%;border-radius:10px" alt="Foto"><div class="fa"><button data-m="x">Fechar</button></div>`)}})}
+const z=e.target.closest("[data-zoom]");if(z){const p=P.posts.find(x=>x.id==z.dataset.zoom);if(p&&imgOk(p.img))modal(`<img src="${p.img}" style="width:100%;border-radius:10px" alt="Foto">${podeEd()?`<div class="cpick2" style="justify-content:center">${EMO.slice(0,8).map(x=>`<button type="button" data-ex="${x}" data-pid="${p.id}">${x}</button>`).join("")}<button type="button" data-ex="nc" data-pid="${p.id}">${rxLab("nc")}</button><button type="button" data-react2="${p.id}">➕</button></div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}})}
 function drawDraft(){
 const r=Q("#rdraft"),p=Q("#pdraft");
 const rp=ui.reply?P.posts.find(x=>x.id==ui.reply):null;
@@ -614,7 +653,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-cancelr]")){ui.
 async function react(id,emoji){if(!podeEd()||!me.id)return;const p=P.posts.find(x=>x.id==id);if(!p)return;
 const on=!!(p.rx&&p.rx[emoji]&&p.rx[emoji][me.id]);
 await updDoc(base()+"posts/"+id,{rx:{[emoji]:{[me.id]:!on}}})}
-function pickReact(id){modal(`<h2>Reagir</h2><div class="cpick2">${EMO.map(x=>`<button type="button" data-ex="${x}" data-pid="${id}">${x}</button>`).join("")}</div><div class="fa"><button data-m="x">Fechar</button></div>`)}
+function pickReact(id,cat){ui.rpid=id;modal(`<h2>Reagir</h2><div class="cpick2">${EMO.slice(0,8).map(x=>`<button type="button" data-ex="${x}" data-pid="${id}">${x}</button>`).join("")}<button type="button" data-ex="nc" data-pid="${id}">${rxLab("nc")}</button></div><div class="pkr" id="rpk">${pickerHtml("react",cat||"0")}</div><div class="fa"><button data-m="x">Fechar</button></div>`)}
 function resolveFb(id){const p=P.posts.find(x=>x.id==id);if(!p)return;
 if(p.st=="resolvido"){updDoc(base()+"posts/"+id,{st:"aberto",nota:""});return}
 modal(`<h2>Resolver feedback</h2><label>O que foi feito? (opcional)</label><input id="rsn" maxlength="300"><div class="fa"><button class="yb" data-m="res" data-pid="${id}">Marcar resolvido</button><button data-m="x">Cancelar</button></div>`)}
@@ -630,31 +669,58 @@ let opt={audioBitsPerSecond:24000};const m=["audio/webm;codecs=opus","audio/mp4"
 const r=new MediaRecorder(st,opt);ui.rec=r;ui.recT=Date.now();
 r.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
 r.onstop=()=>{clearInterval(ui.recTimer);st.getTracks().forEach(t=>t.stop());ui.rec=null;Q("#cmic").textContent="🎙️";Q("#cmic").classList.remove("rec");
-const b=new Blob(ch,{type:r.mimeType||"audio/webm"});const fr=new FileReader();fr.onload=()=>{const d=String(fr.result);if(d.length>230000)return toast("Áudio muito longo. Grave até uns 40 segundos.");ui.pend={t:"aud",d};drawDraft()};fr.readAsDataURL(b)};
+if(ui.recCancel){ui.recCancel=false;return}
+const b=new Blob(ch,{type:r.mimeType||"audio/webm"});if(b.size<800)return toast("Áudio muito curto.");const fr=new FileReader();fr.onload=async()=>{const d=String(fr.result).replace(/^data:([^;,]+);[^,]*?base64,/,"data:$1;base64,");if(d.length>230000)return toast("Áudio muito longo. Grave até uns 40 segundos.");
+if(!podeEd()||!pid)return;const o={kind:"msg",by:me.id||"",nm:me.name||"",at:now(),text:"",aud:d};if(ui.reply)o.reply=ui.reply;ui.reply="";drawDraft();ui.stick=true;await setDoc(base()+"posts/"+uid(),o);toast("Áudio enviado ✓")};fr.readAsDataURL(b)};
 r.start();Q("#cmic").classList.add("rec");
-ui.recTimer=setInterval(()=>{const s=Math.round((Date.now()-ui.recT)/1000);Q("#cmic").textContent="⏹ "+s+"s";if(s>=40)r.stop()},500)
+toast("Gravando… toque em ⏹ para parar e enviar.");
+ui.recTimer=setInterval(()=>{const s=Math.round((Date.now()-ui.recT)/1000);Q("#cmic").textContent="⏹ "+s+"s · enviar";if(s>=40)r.stop()},500)
 }catch(e){toast("Permita o microfone para gravar.")}}
 const peopleSorted=()=>P.people.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
 function workMin(p){if(!p.ent||!p.sai)return null;return Math.max(0,Math.round((new Date(p.sai)-new Date(p.ent))/60000))}
 const issueOf=id=>P.issues.find(i=>i.id==id&&!i.resolvido);
 function drawInv(){
-const v=Q("#v-inv");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",invClick);v.addEventListener("input",e=>{if(e.target.id=="qinv"){ui.qinv=e.target.value;drawInvList()}})}
+const v=Q("#v-inv");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",invClick);v.addEventListener("input",e=>{if(e.target.id=="qinv"){ui.qinv=e.target.value;drawInvList()}if(e.target.id=="qger"){ui.qger=e.target.value;drawGerList()}})}
 const ppl=P.people,tot=ppl.length,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,semSai=ppl.filter(p=>p.ent&&!p.sai).length,ex=ppl.filter(p=>p.extra).length;
 const dref=(D&&D.data)||new Date().toLocaleDateString("sv-SE"),md=dref.slice(5);
 const bd=ppl.filter(p=>p.nasc&&p.nasc.slice(5)==md&&p.alerta!==false);
 const dis=podeEd()?"":" disabled";
-v.innerHTML=banner()+(bd.length?`<div class="nb bd">🎂 Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
+if(ui.invv=="geral")return drawGeral(v);
+v.innerHTML=banner()+invChips()+(bd.length?`<div class="nb bd">🎂 Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
 `<div class="kp">${[["Total",tot,""],["Com entrada",ent,"ent"],["Com saída",sai,"sai"],["Sem saída",semSai,"semsai"],["Sem entrada",tot-ent,"sement"],["Hora extra",ex,"extra"]].map(k=>`<button class="cd${ui.finv==k[2]&&k[2]?" on":""}" data-fi="${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div>
-<div class="tb2"><input id="qinv" placeholder="Buscar nome ou CPF…" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Da lista geral</button></div>
+<div class="tb2"><input id="qinv" placeholder="Buscar nome ou CPF…" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do cadastro geral</button></div>
 <div class="tb2"><span class="mu" id="selc"></span><button class="ba" data-i="ent"${dis}>✓ Confirmar entrada</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba" data-i="exp">Exportar</button></div>
-<div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Trabalhado</th><th>Extra</th></tr></thead><tbody id="invb"></tbody></table></div>`;
+<div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th></tr></thead><tbody id="invb"></tbody></table></div>`;
 drawInvList()}
 function invVisible(){const q=norm(ui.qinv);return peopleSorted().filter(p=>{if(q&&!norm(p.nome).includes(q)&&!cpfD(p.cpf).includes(cpfD(q)||"@@"))return false;
 const f=ui.finv;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="semsai")return p.ent&&!p.sai;if(f=="sement")return !p.ent;if(f=="extra")return !!p.extra;return true})}
 function drawInvList(){const b=Q("#invb");if(!b)return;const L=invVisible();
-b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td></tr>`).join(""):`<tr><td colspan="7" class="empty">${P.people.length?"Nenhum resultado.":"Nenhum inventariante cadastrado nesta loja."}</td></tr>`;
+b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td></tr>`).join(""):`<tr><td colspan="8" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do cadastro geral\" ou \"+ Cadastrar\"."}</td></tr>`;
 const s=Q("#selc");if(s)s.textContent=ui.sel.size?ui.sel.size+" selecionados":"Marque as pessoas para confirmar entrada, saída ou hora extra."}
-function invClick(e){
+function invChips(){return `<div class="chips"><button class="chp${ui.invv!="geral"?" on":""}" data-iv="loja">Escalados neste inventário (${P.people.length})</button><button class="chp${ui.invv=="geral"?" on":""}" data-iv="geral">Cadastro geral (${G.pessoas.length})</button>${NV2()<3?`<span class="mu" style="font-size:12px">Cadastro novo e edição: coordenação</span>`:""}</div>`}
+function drawGeral(v){const dis=NV2()>=3&&canW?"":" disabled";
+v.innerHTML=banner()+invChips()+`<div class="tb2"><input id="qger" placeholder="Buscar nome ou CPF no cadastro geral…" value="${esc(ui.qger||"")}"><button class="yb" data-g2="new"${dis}>+ Cadastrar</button><button class="ba" data-g2="paste"${dis}>Colar do Excel</button><button class="ba" data-g2="exp">Exportar</button></div>
+<div class="mu" style="margin-bottom:8px">Todas as pessoas cadastradas, de todas as lojas. Toque em <b>Escalar</b> para colocar a pessoa no inventário aberto (${esc(lojaNome()||"nenhum")}).</div>
+<div class="box tw2"><table><thead><tr><th>Nome</th><th>CPF</th><th>PIX</th><th>Nascimento</th><th></th></tr></thead><tbody id="gerb"></tbody></table></div>`;drawGerList()}
+function drawGerList(){const b=Q("#gerb");if(!b)return;const q=norm(ui.qger||""),have=new Set(P.people.map(p=>p.id));
+const L=G.pessoas.filter(p=>!q||norm(p.nome).includes(q)||cpfD(p.cpf).includes(cpfD(q)||"@@")).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
+b.innerHTML=L.length?L.map(p=>`<tr><td>${esc(p.nome)}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td class="mu">${esc(p.pix||"—")}</td><td class="mu">${nasT(p.nasc)}</td><td>${have.has(p.id)?`<span class="rb ok">Escalado</span>`:`<button class="yb" data-esc="${p.id}"${pid&&podeEd()?"":" disabled"}>Escalar</button>`} ${NV2()>=3?`<button class="x" data-ged="${p.id}">Editar</button>`:""}${isAdm?` <button class="x" data-gdel="${p.id}">Excluir</button>`:""}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">${G.pessoas.length?"Nenhum resultado.":"Cadastro geral vazio. Toque em + Cadastrar ou Colar do Excel."}</td></tr>`}
+function editGeral(id){const p=G.pessoas.find(x=>x.id==id)||{};
+modal(`<h2>${id?"Editar":"Cadastrar"} no cadastro geral</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
+async function saveGeral(id){const nome=Q("#gnome").value.trim(),cpf=id||cpfD(Q("#gcpf").value),pix=Q("#gpix").value.trim(),nasc=Q("#gnas").value||"",alerta=Q("#gal").checked;
+if(!nome)return toast("Informe o nome.");if(!cpfOk(cpf))return toast("CPF inválido. Confira os 11 números.");
+if(!id&&G.pessoas.some(p=>p.id==cpf))return toast("Esse CPF já está no cadastro geral.");
+const o={nome,cpf,pix,nasc,alerta};await setDoc("pessoas/"+cpf,o);
+if(pid&&P.people.some(p=>p.id==cpf))await updDoc(base()+"people/"+cpf,{nome,pix,nasc,alerta});mclose();toast("Cadastro salvo.")}
+async function invClick(e){
+const iv=e.target.closest("[data-iv]");if(iv){ui.invv=iv.dataset.iv;drawInv();return}
+const g2=e.target.closest("[data-g2]");if(g2){const a=g2.dataset.g2;if(a!="exp"&&NV2()<3)return;if(a=="new")return editGeral("");if(a=="paste"){ui.pasteG=true;return pasteModal()}
+return saveFile("cadastro-geral-inventariantes.csv",csv([["Nome","CPF","PIX","Nascimento"]].concat(G.pessoas.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc)]))))}
+const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
+const ge=e.target.closest("[data-ged]");if(ge)return editGeral(ge.dataset.ged);
+const gd=e.target.closest("[data-gdel]");if(gd&&isAdm){const g=G.pessoas.find(p=>p.id==gd.dataset.gdel);if(g&&await perguntar("Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+g.nome+" do cadastro geral?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc("pessoas/"+g.id);return}
+const pe=e.target.closest("[data-pe]");if(pe){if(pode2()){updDoc(base()+"people/"+pe.dataset.pe,{ent:now()});const p=P.people.find(x=>x.id==pe.dataset.pe);toast("Entrada de "+(p?p.nome:"")+" às "+hm(now())+".")}return}
+const ps=e.target.closest("[data-ps]");if(ps){if(pode2()){updDoc(base()+"people/"+ps.dataset.ps,{sai:now()});const p=P.people.find(x=>x.id==ps.dataset.ps);toast("Saída de "+(p?p.nome:"")+" às "+hm(now())+".")}return}
 const fi=e.target.closest("[data-fi]");if(fi){ui.finv=ui.finv==fi.dataset.fi?"":fi.dataset.fi;drawInv();return}
 const all=e.target.closest("[data-all]");if(all){const L=invVisible();if(all.checked)L.forEach(p=>ui.sel.add(p.id));else L.forEach(p=>ui.sel.delete(p.id));drawInvList();return}
 const ck=e.target.closest("[data-ck]");if(ck){if(ck.checked)ui.sel.add(ck.dataset.ck);else ui.sel.delete(ck.dataset.ck);const s=Q("#selc");s.textContent=ui.sel.size?ui.sel.size+" selecionados":"";return}
@@ -663,7 +729,7 @@ const tr=e.target.closest("tr[data-pid]");if(tr&&!e.target.closest("input")&&pod
 function selected(){return [...ui.sel].map(id=>P.people.find(p=>p.id==id)).filter(Boolean)}
 async function invAct(a){
 if(a=="new")return editPerson("");
-if(a=="paste")return pasteModal();
+if(a=="paste"){ui.pasteG=false;return pasteModal()}
 if(a=="glob")return globModal();
 if(a=="exp"){const rows=[["Nome","CPF","PIX","Nascimento","Entrada","Saída","Trabalhado","Hora extra"]].concat(peopleSorted().map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc),dhm(p.ent),dhm(p.sai),p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):""]));return saveFile("inventariantes-"+slug(lojaNome())+".csv",csv(rows))}
 const S=selected();if(!S.length)return toast("Marque pelo menos uma pessoa.");
@@ -682,31 +748,31 @@ if(!id&&P.people.some(p=>p.id==cpf))return toast("Esse CPF já está cadastrado 
 const o={nome,cpf,pix,nasc:nasc||"",alerta};
 if(id){const e=Q("#fent").value,s=Q("#ps").value;o.ent=e?new Date(e).toISOString():"";o.sai=s?new Date(s).toISOString():"";if(o.sai&&!o.ent)return toast("Saída precisa de entrada.");if(o.sai&&o.sai<o.ent)return toast("A saída não pode ser antes da entrada.");await updDoc(base()+"people/"+id,o)}
 else await setDoc(base()+"people/"+cpf,Object.assign(o,{ent:"",sai:"",extra:0,pago:""}));
-await setDoc("pessoas/"+cpf,{nome,cpf,pix,nasc:nasc||"",alerta});mclose()}
+if(NV2()>=3)await setDoc("pessoas/"+cpf,{nome,cpf,pix,nasc:nasc||"",alerta});mclose()}
 function pasteModal(){modal(`<h2>Colar do Excel</h2><div class="mu">Cole as linhas com as colunas: Nome, CPF, PIX, Nascimento (dd/mm/aaaa). Pode copiar direto da planilha.</div><textarea id="pt" rows="8" style="width:100%;margin-top:8px"></textarea><div class="fa"><button class="yb" data-m="paste">Importar</button><button data-m="x">Cancelar</button></div>`)}
 async function doPaste(){const lines=Q("#pt").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let ok=0,dup=0,bad=[];
 for(const l of lines){const c=l.split(/\t|;/).map(x=>x.trim());const cpf=cpfD(c[1]);if(!cpfOk(cpf)){if(ok||dup||bad.length||cpfD(c[1]).length==11)bad.push(c[0]||l.slice(0,20));continue}
-if(P.people.some(p=>p.id==cpf)){dup++;continue}
+if(ui.pasteG?G.pessoas.some(p=>p.id==cpf):P.people.some(p=>p.id==cpf)){dup++;continue}
 let nasc="";const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(c[3]||"");if(m)nasc=m[3]+"-"+pad2(+m[2])+"-"+pad2(+m[1]);
-const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}));await setDoc("pessoas/"+cpf,o);ok++}
+const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(!ui.pasteG)await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}));if(NV2()>=3)await setDoc("pessoas/"+cpf,o);ok++}
 mclose();toast(ok+" importados"+(dup?", "+dup+" já existiam":"")+(bad.length?", "+bad.length+" com CPF inválido":"")+".")}
 function globModal(){const have=new Set(P.people.map(p=>p.id));const L=G.pessoas.filter(p=>!have.has(p.id)).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
-modal(`<h2>Lista geral</h2><div class="mu">Pessoas já cadastradas em outras lojas.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob">Adicionar marcados</button><button data-m="x">Cancelar</button></div>`)}
-function stPag(p){if(issueOf(p.id))return"prob";if(p.pago)return"pago";if(p.sai)return"pend";return"sem"}
+modal(`<h2>Escalar do cadastro geral</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
+function stPag(p){if(issueOf(p.id))return"prob";if(p.pago)return"pago";if(p.sai)return"pend";if(!p.ent)return"falta";return"sem"}
 function drawPag(){
 const v=Q("#v-pag");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",pagClick)}
-const ppl=P.people,c={pend:0,pago:0,prob:0,sem:0};ppl.forEach(p=>c[stPag(p)]++);
+const ppl=P.people,c={pend:0,pago:0,prob:0,sem:0,falta:0};ppl.forEach(p=>c[stPag(p)]++);
 const L=peopleSorted().filter(p=>!ui.fpag||stPag(p)==ui.fpag);const dis=podeEd()?"":" disabled";
-const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Sem saída"};
-v.innerHTML=banner()+`<div class="kp">${["pend","pago","prob","sem"].map(k=>`<button class="cd st-${k}${ui.fpag==k?" on":""}" data-fp="${k}"><b>${c[k]}</b><span>${NM[k]}</span></button>`).join("")}</div>
+const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"};
+v.innerHTML=banner()+`<div class="mu" style="margin-bottom:8px">Aparecem só as pessoas escaladas no inventário ${esc(lojaNome())}. Para incluir alguém, escale na aba Inventariantes.</div><div class="kp">${["pend","pago","prob","sem","falta"].map(k=>`<button class="cd st-${k}${ui.fpag==k?" on":""}" data-fp="${k}"><b>${c[k]}</b><span>${NM[k]}</span></button>`).join("")}</div>
 <div class="tb2"><span class="mu" id="pselc">${ui.psel&&ui.psel.size?ui.psel.size+" selecionados":"Marque quem foi pago."}</span><button class="yb" data-p="pagar"${dis}>Marcar pago</button><button class="ba" data-p="desp"${dis}>Desfazer pago</button><button class="ba" data-p="exp">Exportar</button></div>
-<div class="box tw2"><table><thead><tr><th style="width:34px"></th><th>Nome</th><th>PIX</th><th>Trabalhado</th><th>Extra</th><th>Situação</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const s=stPag(p),i=issueOf(p.id);return `<tr><td><input type="checkbox" data-pk="${p.id}"${ui.psel&&ui.psel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}</td><td class="mu">${esc(p.pix||"—")}</td><td>${p.sai?dur(workMin(p)):"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td><span class="rb st-${s}">${s=="pago"?"Pago "+nasShort(p.pago):s=="prob"?"Problema: "+esc(i.motivo):NM[s]}</span>${i&&i.nota?`<div class="mu">${esc(i.nota)}</div>`:""}</td><td>${podeEd()?(i?`<button class="x" data-p="resolver" data-pid="${p.id}">Resolver</button>`:`<button class="x" data-p="prob" data-pid="${p.id}">Sinalizar problema</button>`):""}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">${ppl.length?"Nada nesta situação.":"Cadastre os inventariantes na aba Inventariantes."}</td></tr>`}</tbody></table></div>`}
+<div class="box tw2"><table><thead><tr><th style="width:34px"></th><th>Nome</th><th>PIX</th><th>Trabalhado</th><th>Extra</th><th>Situação</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const s=stPag(p),i=issueOf(p.id);return `<tr><td><input type="checkbox" data-pk="${p.id}"${ui.psel&&ui.psel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}</td><td class="mu">${esc(p.pix||"—")}</td><td>${p.sai?dur(workMin(p)):"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td><span class="rb st-${s}">${s=="pago"?"Pago "+nasShort(p.pago):s=="prob"?"Problema: "+esc(i.motivo):NM[s]}</span>${i&&i.nota?`<div class="mu">${esc(i.nota)}</div>`:""}</td><td>${podeEd()?(i?`<button class="x" data-p="resolver" data-pid="${p.id}">Resolver</button>`:`<button class="x" data-p="prob" data-pid="${p.id}">Sinalizar problema</button>`):""}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">${ppl.length?"Nada nesta situação.":"Ninguém escalado neste inventário. Escale na aba Inventariantes."}</td></tr>`}</tbody></table></div>`}
 const nasShort=i=>i?new Date(i).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):"";
 async function pagClick(e){
 const fp=e.target.closest("[data-fp]");if(fp){ui.fpag=ui.fpag==fp.dataset.fp?"":fp.dataset.fp;drawPag();return}
 const pk=e.target.closest("[data-pk]");if(pk){ui.psel=ui.psel||new Set();if(pk.checked)ui.psel.add(pk.dataset.pk);else ui.psel.delete(pk.dataset.pk);Q("#pselc").textContent=ui.psel.size?ui.psel.size+" selecionados":"Marque quem foi pago.";return}
 const b=e.target.closest("[data-p]");if(!b)return;const a=b.dataset.p;
-if(a=="exp"){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Sem saída"};return saveFile("pagamentos-"+slug(lojaNome())+".csv",csv([["Nome","CPF","PIX","Trabalhado","Hora extra","Situação","Problema"]].concat(peopleSorted().map(p=>{const i=issueOf(p.id);return[p.nome,cpfT(p.cpf),p.pix,p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):"",NM[stPag(p)],i?i.motivo+(i.nota?" – "+i.nota:""):""]}))))}
+if(a=="exp"){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"};return saveFile("pagamentos-"+slug(lojaNome())+".csv",csv([["Nome","CPF","PIX","Trabalhado","Hora extra","Situação","Problema"]].concat(peopleSorted().map(p=>{const i=issueOf(p.id);return[p.nome,cpfT(p.cpf),p.pix,p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):"",NM[stPag(p)],i?i.motivo+(i.nota?" – "+i.nota:""):""]}))))}
 if(a=="prob")return probModal(b.dataset.pid);
 if(a=="resolver"){const i=issueOf(b.dataset.pid);if(i)await updDoc(base()+"issues/"+i.id,{resolvido:now()});return}
 const S=[...(ui.psel||[])].map(id=>P.people.find(p=>p.id==id)).filter(Boolean);if(!S.length)return toast("Marque pelo menos uma pessoa.");
@@ -718,26 +784,38 @@ const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("
 const nm0=Q("#nmail")?Q("#nmail").value:"";
 const t=Date.now(),on=x=>t-(x.seen||0)<120000;
 const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
+const orig={av:mine.av||"🧑",nome:mine.nome||me.name||"",foto:mine.foto||""},pf=ui.prof||orig,suj=pf.av!=orig.av||pf.nome!=orig.nome||(pf.foto||"")!=(orig.foto||"");
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
-<div class="avs">${AV.map(a=>`<button class="av${(mine.av||"🧑")==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>
-<div class="tb2"><span>${esc(me.name||"Você")}</span><select id="fn" aria-label="Minha função">${FUNCOES.map(f=>`<option${(mine.funcao||"Inventariante")==f?" selected":""}>${f}</option>`).join("")}</select><span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--y);display:grid;place-items:center;font-size:40px;background:var(--z2)">${avHtml(pf,84)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="ba" style="border:1.5px solid #fff;border-radius:10px;padding:8px 12px;cursor:pointer">📷 Tirar foto<input type="file" accept="image/*" capture="user" data-pfoto="1" hidden></label><label class="ba" style="border:1.5px solid #fff;border-radius:10px;padding:8px 12px;cursor:pointer">🖼️ Da galeria<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba" data-pfx="1">Remover foto</button>`:""}</div></div>
+<div class="mu" style="font-size:12px;margin-bottom:6px">${pf.foto?"Sem foto, aparece o desenho escolhido abaixo:":"Ou escolha um desenho:"}</div>
+<div class="avs">${AV.map(a=>`<button class="av${pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>
+<div class="tb2"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><span class="rb ok" style="margin:0">${PAP[NV2()]}</span></div><div class="mu" style="font-size:12px;margin-bottom:8px">A função define o que você pode fazer no app e só a administração muda.</div>
+<div class="tb2"><button class="yb" data-psave="1">Salvar alterações</button>${suj?`<span class="mu" style="color:#fde68a">Alterações não salvas</span>`:""}<span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
-${L.length?L.map(x=>`<div class="mem"><span class="mav">${esc(x.av||"🧑")}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${canEd&&x.id!=me.id?`<select data-fm="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${FUNCOES.map(f=>`<option${(x.funcao||"Inventariante")==f?" selected":""}>${f}</option>`).join("")}</select>`:""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
+${L.length?L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${isAdm&&x.id!=me.id?papSel(x):""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
-function admBox(nm0){if(!canEd)return"";
-return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
-<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
+function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
+function papSel(x){if(x.fixo)return `<span class="mu">Administração (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${[1,2,3].map(n=>`<option value="${n}"${(a.nivel||1)==n?" selected":""}>${PAP[n]}</option>`).join("")}</select>`}
+const papOpts=(v)=>[1,2,3].map(n=>`<option value="${n}"${(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
+function admBox(nm0){if(!isAdm)return"";
+return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><span class="mav">${avHtml(p,48)}</span><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><select data-apn="${esc(p.id)}" aria-label="Função">${papOpts(1)}</select><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
+<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${PAP[a.nivel||1]}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
-const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a).")}return}
-const rp=e.target.closest("[data-rp]");if(rp){if(confirm("Recusar este pedido?"))await delDoc("pedidos/"+rp.dataset.rp);return}
-const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
-const rm=e.target.closest("[data-rm]");if(rm){if(confirm("Tirar o acesso de "+rm.dataset.rm+"?"))await delDoc("acesso/"+rm.dataset.rm);return}
-if(e.target.closest("[data-sair]")){if(confirm("Sair da conta neste aparelho?")&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a&&me.id){await beat({av:a.dataset.av});return}}
-document.addEventListener("change",async e=>{if(e.target.id=="fn"&&me.id){await beat({funcao:e.target.value});return}
-const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&canEd)await updDoc("team/"+f.dataset.fm,{funcao:f.value})});
-async function beat(extra){if(!dbm||!me.id)return;const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({nome:me.name||(cur&&cur.nome)||"Pessoa",seen:Date.now()},extra||{});
-try{if(cur)await dbm.doc("team/"+me.id).update(o);else await dbm.doc("team/"+me.id).set(Object.assign({av:"🧑",funcao:"Inventariante"},o))}catch(e){}}
+const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const nv=+(Q('[data-apn="'+p.id+'"]')||{}).value||1;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+PAP[nv]+".")}return}
+const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
+const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:+Q("#nmnv").value||1,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
+const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
+if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a){ui.prof=Object.assign({},profAtual(),{av:a.dataset.av});drawEq();return}
+if(e.target.closest("[data-pfx]")){ui.prof=Object.assign({},profAtual(),{foto:""});drawEq();return}
+if(e.target.closest("[data-psave]")){if(!me.id)return;const pf=profAtual(),nome=(pf.nome||"").trim()||me.name||"Pessoa";await beat({av:pf.av,nome,foto:pf.foto||""});ui.prof=null;toast("Perfil salvo ✓");drawEq();return}}
+document.addEventListener("change",async e=>{if(!e.target.dataset||!e.target.dataset.pfoto)return;const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+try{const d=await window.NC_ENCOLHE_FOTO(f);ui.prof=Object.assign({},profAtual(),{foto:d});drawEq();toast("Foto escolhida. Toque em Salvar alterações.")}catch(er){toast("Não consegui usar essa foto.")}});
+function profAtual(){const m=G.team.find(x=>x.id==me.id)||{};const o={av:m.av||"🧑",nome:m.nome||me.name||"",foto:m.foto||""};if(ui.prof)return ui.prof;const n=Q("#pnome");return Object.assign(o,n?{nome:n.value}:{})}
+document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.prof=Object.assign({},profAtual(),{nome:e.target.value})}});
+document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const nv=+f.value;await updDoc("acesso/"+f.dataset.fm,{nivel:nv});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:PAP[nv]});toast("Função alterada para "+PAP[nv]+".")}});
+async function beat(extra){if(!dbm||!me.id)return;const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
+try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}await dbm.doc("team/"+me.id).set(Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:NV2()>=4,nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o));try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 const dBR=s=>s?s.split("-").reverse().join("/"):"—";
 const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
@@ -765,28 +843,28 @@ const act=tot-canc,pc=act?Math.round(ok/act*100):0;
 const ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,apagar=ppl.filter(p=>stPag(p)=="pend").length,prob=ppl.filter(p=>stPag(p)=="prob").length,fb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length;
 inv=`<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Inventário atual · ${esc(D.nome)}</h2>
 <div class="pbr"><i style="width:${pc}%"></i></div><div class="mu" style="margin:4px 0 10px">${ok} de ${act} endereços contados · ${pc}%</div>
-<div class="kp"><button class="cd" data-go="end"><b>${tot}</b><span>Endereços</span></button><button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button><button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button><button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
+<div class="kp"><button class="cd" data-go="end"><b>${tot}</b><span>Endereços</span></button>${NV2()>=2?`<button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
 v.innerHTML=banner()+`<div class="kp"><button class="cd" data-go="tar"><b>${minhas.length}</b><span>Minhas tarefas</span></button><button class="cd${atr.length?" alerta":""}" data-go="tar"><b>${atr.length}</b><span>Atrasadas</span></button><button class="cd${comNaoLidos().length?" alerta":""}" data-go="com"><b>${comNaoLidos().length}</b><span>Comunicados novos</span></button><button class="cd" data-go="esc"><b>${esc7.length}</b><span>Turnos hoje</span></button><button class="cd" data-go="rec"><b>${recM.length}</b><span>Reconhecimentos no mês</span></button></div>
 <div class="g2c"><div class="box" style="padding:12px"><h2 class="h2">Escala de hoje</h2>${esc7.length?esc7.map(s=>`<div class="li"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}</span></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
 <div class="box" style="padding:12px"><h2 class="h2">Comunicados</h2>${G.comunicados.slice().sort(ordCom).slice(0,3).map(c=>`<div class="li"><b>${c.imp?"❗ ":""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
-<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Reconhecimentos recentes</h2>${G.rec.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li">${esc(r.selo||"⭐")} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`+inv}
+<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Reconhecimentos recentes</h2>${G.rec.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li">${selo(r.selo)} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`+inv}
 function tarFiltradas(){const f=ui.ftar||"abertas",h=hoje();
-return G.tarefas.filter(t=>f=="minhas"?t.resp==me.id&&t.st!="feito":f=="atrasadas"?tarAtraso(t):f=="feitas"?t.st=="feito":t.st!="feito").sort((a,b)=>{const pr={alta:0,"média":1,baixa:2};return(a.prazo||"9999")<(b.prazo||"9999")?-1:(a.prazo||"9999")>(b.prazo||"9999")?1:pr[a.prio]-pr[b.prio]})}
+return G.tarefas.filter(t=>NV2()>=2||t.resp==me.id).filter(t=>f=="minhas"?t.resp==me.id&&t.st!="feito":f=="atrasadas"?tarAtraso(t):f=="feitas"?t.st=="feito":t.st!="feito").sort((a,b)=>{const pr={alta:0,"média":1,baixa:2};return(a.prazo||"9999")<(b.prazo||"9999")?-1:(a.prazo||"9999")>(b.prazo||"9999")?1:pr[a.prio]-pr[b.prio]})}
 function drawTar(){
 const v=Q("#v-tar");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",tarClick)}
 const f=ui.ftar||"abertas",L=tarFiltradas(),dis=podeEd()?"":" disabled";
-v.innerHTML=banner()+`<div class="tb2"><div class="chips" style="margin:0">${[["abertas","Abertas"],["minhas","Minhas"],["atrasadas","Atrasadas"],["feitas","Feitas"]].map(c=>`<button class="chp${f==c[0]?" on":""}" data-ft="${c[0]}">${c[1]}</button>`).join("")}</div><span class="sp"></span><button class="yb" data-t="new"${canW?"":" disabled"}>+ Nova tarefa</button></div>
-${L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu">${esc(pessoaTxt(t))}${t.loja?" · "+esc(lojaNm(t.loja)):""} · prazo ${dBR(t.prazo)}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}<button class="x" data-te="${t.id}">Editar</button>`:""}</div></div>`).join(""):vazio("Nenhuma tarefa aqui.")}`}
+v.innerHTML=banner()+`<div class="tb2"><div class="chips" style="margin:0">${[["abertas","Abertas"],["minhas","Minhas"],["atrasadas","Atrasadas"],["feitas","Feitas"]].map(c=>`<button class="chp${f==c[0]?" on":""}" data-ft="${c[0]}">${c[1]}</button>`).join("")}</div><span class="sp"></span>${NV2()>=2?`<button class="yb" data-t="new"${canW?"":" disabled"}>+ Nova tarefa</button>`:""}</div>
+${L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu">${esc(pessoaTxt(t))}${t.loja?" · "+esc(lojaNm(t.loja)):""} · prazo ${dBR(t.prazo)}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="x" data-te="${t.id}">Editar</button>`:""}`:""}</div></div>`).join(""):vazio("Nenhuma tarefa aqui.")}`}
 async function tarClick(e){
 const ft=e.target.closest("[data-ft]");if(ft){ui.ftar=ft.dataset.ft;drawTar();return}
 const ts=e.target.closest("[data-ts]");if(ts){const[id,st]=ts.dataset.ts.split(":");await updDoc("tarefas/"+id,{st,feitoEm:st=="feito"?now():""});return}
-if(e.target.closest("[data-t=new]"))return tarModal("");
+if(e.target.closest("[data-t=new]")&&NV2()>=2)return tarModal("");
 const te=e.target.closest("[data-te]");if(te)tarModal(te.dataset.te)}
 function tarModal(id){const t=G.tarefas.find(x=>x.id==id)||{};
 modal(`<h2>${id?"Editar":"Nova"} tarefa</h2><label>Título</label><input id="tt" maxlength="120" value="${esc(t.titulo||"")}"><label>Detalhes (opcional)</label><textarea id="td" rows="3" maxlength="500">${esc(t.desc||"")}</textarea>
 <div class="g2"><div><label>Responsável</label><select id="tr"><option value="">Sem responsável</option>${teamOpt(t.resp)}</select></div><div><label>Prazo</label><input id="tp" type="date" value="${esc(t.prazo||"")}"></div></div>
 <div class="g2"><div><label>Prioridade</label><select id="tq">${["baixa","média","alta"].map(p=>`<option${(t.prio||"média")==p?" selected":""}>${p}</option>`).join("")}</select></div><div><label>Loja (opcional)</label><select id="tl"><option value="">—</option>${lojasOpt(t.loja)}</select></div></div>
-<div class="fa">${id&&(t.by==me.id||canEd)?`<button class="dg" data-m="tdel" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="tsave" data-pid="${id}">Salvar</button></div>`)}
+<div class="fa">${id&&((t.by==me.id&&NV2()>=2)||canEd)?`<button class="dg" data-m="tdel" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="tsave" data-pid="${id}">Salvar</button></div>`)}
 async function tarSave(id){const titulo=Q("#tt").value.trim();if(!titulo)return toast("Dê um título para a tarefa.");
 const resp=Q("#tr").value,o={titulo,desc:Q("#td").value.trim(),resp,respNm:nameOf(resp),prazo:Q("#tp").value,prio:Q("#tq").value,loja:Q("#tl").value};
 if(id)await updDoc("tarefas/"+id,o);else await setDoc("tarefas/"+uid(),Object.assign(o,{st:"a fazer",by:me.id||"",at:now(),feitoEm:""}));mclose()}
@@ -796,7 +874,7 @@ ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n))
 const so=ui.minhaEsc;
 v.innerHTML=banner()+`<div class="tb2"><button class="ba" data-ew="-7">◀</button><b>${dBR(dias[0]).slice(0,5)} a ${dBR(dias[6]).slice(0,5)}</b><button class="ba" data-ew="7">▶</button><button class="ba" data-ew="0">Hoje</button><button class="chp${so?" on":""}" data-em="1">Só a minha</button><span class="sp"></span>${canEd?`<button class="yb" data-e="new">+ Turno</button>`:""}</div>
 ${dias.map(d=>{const L=G.escala.filter(s=>s.data==d&&(!so||s.uid==me.id)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);const dd=new Date(d+"T12:00:00").getDay();
-return `<div class="dia${d==hoje()?" hj":""}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${L.length?L.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||nameOf(s.uid)||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}${s.obs?" · "+esc(s.obs):""}</span>${canEd?`<button class="x" data-ee="${s.id}">Editar</button>`:""}</div>`).join(""):`<div class="mu" style="padding:4px 0">Sem turnos.</div>`}</div>`}).join("")}${canEd?"":`<div class="mu">Só quem é administrador monta a escala.</div>`}`}
+return `<div class="dia${d==hoje()?" hj":""}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${L.length?L.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||nameOf(s.uid)||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}${s.obs?" · "+esc(s.obs):""}</span>${canEd?`<button class="x" data-ee="${s.id}">Editar</button>`:""}</div>`).join(""):`<div class="mu" style="padding:4px 0">Sem turnos.</div>`}</div>`}).join("")}${canEd?"":`<div class="mu">Só a coordenação e a administração montam a escala.</div>`}`}
 function escClick(e){
 const w=e.target.closest("[data-ew]");if(w){const n=+w.dataset.ew;ui.wk=n?addDias(ui.wk||segunda(hoje()),n):segunda(hoje());drawEsc();return}
 if(e.target.closest("[data-em]")){ui.minhaEsc=!ui.minhaEsc;drawEsc();return}
@@ -812,7 +890,7 @@ async function escSave(id){const nome=Q("#en").value.trim(),data=Q("#ed").value,
 if(!nome||!data||!ini)return toast("Informe pessoa, data e horário de início.");if(fim&&fim<=ini)return toast("O fim precisa ser depois do início.");
 const t=G.team.find(x=>norm(x.nome)==norm(nome)),uidp=t?t.id:"";
 const clash=G.escala.find(s=>s.id!=id&&s.data==data&&norm(s.nome)==norm(nome)&&(s.ini||"")<(fim||"23:59")&&(s.fim||"23:59")>ini);
-if(clash&&!confirm(nome+" já tem turno nesse horário ("+clash.ini+" – "+(clash.fim||"")+"). Salvar mesmo assim?"))return;
+if(clash&&!await perguntar(nome+" já tem turno das "+clash.ini+" às "+(clash.fim||"?")+" nesse dia.",{titulo:"Horário repetido",ok:"Salvar mesmo assim",ico:"⏰"}))return;
 const o={nome,uid:uidp,data,ini,fim,loja:Q("#el2").value,obs:Q("#eo").value.trim()};
 if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assign(o,{by:me.id||"",at:now()}));mclose()}
 const ordCom=(a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||((a.at||"")<(b.at||"")?1:-1);
@@ -827,10 +905,13 @@ async function comClick(e){
 if(e.target.closest("[data-c=new]"))return modal(`<h2>Novo comunicado</h2><label>Título</label><input id="ct" maxlength="120"><label>Texto</label><textarea id="cx" rows="5" maxlength="1500"></textarea><label class="ck"><input id="ci" type="checkbox"> Importante</label><label class="ck"><input id="cf" type="checkbox"> Fixar no topo</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="csave">Publicar</button></div>`);
 const l=e.target.closest("[data-cl]");if(l){await updDoc("comunicados/"+l.dataset.cl,{lidos:{[me.id]:true}});return}
 const p=e.target.closest("[data-cp]");if(p){const c=G.comunicados.find(x=>x.id==p.dataset.cp);if(c)await updDoc("comunicados/"+c.id,{fixado:!c.fixado});return}
-const d=e.target.closest("[data-cd]");if(d&&confirm("Excluir este comunicado?"))await delDoc("comunicados/"+d.dataset.cd)}
+const d=e.target.closest("[data-cd]");if(d&&await perguntar("O comunicado some para toda a equipe.",{titulo:"Excluir comunicado?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("comunicados/"+d.dataset.cd)}
 async function comSave(){const titulo=Q("#ct").value.trim(),texto=Q("#cx").value.trim();if(!titulo||!texto)return toast("Escreva título e texto.");
 await setDoc("comunicados/"+uid(),{titulo,texto,imp:Q("#ci").checked,fixado:Q("#cf").checked,by:me.id||"",byNm:me.name||"",at:now(),lidos:{[me.id||"x"]:true}});mclose()}
 const SELOS=["⭐ Destaque","🤝 Trabalho em equipe","⚡ Agilidade","🎯 Precisão","💪 Atitude","🌟 Superou a meta"];
+const SCOR={"⭐ Destaque":"#f5b400","🤝 Trabalho em equipe":"#60a5fa","⚡ Agilidade":"#a78bfa","🎯 Precisão":"#34d399","💪 Atitude":"#fb923c","🌟 Superou a meta":"#f472b6"};
+const scor=s=>SCOR[s]||"#f5b400";
+const selo=s=>`<span class="rb" style="margin:0;background:${scor(s)};color:#111">${esc(s||"⭐ Destaque")}</span>`;
 function drawRec(){
 const v=Q("#v-rec");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",recClick)}
 const mes=hoje().slice(0,7),cont={};G.rec.filter(r=>(r.at||"").slice(0,7)==mes).forEach(r=>{cont[r.para]=(cont[r.para]||0)+1});
@@ -838,27 +919,32 @@ const rank=Object.keys(cont).sort((a,b)=>cont[b]-cont[a]).slice(0,5),med=["🥇"
 v.innerHTML=banner()+`<div class="tb2"><span class="sp"></span><button class="yb" data-r="new"${canW?"":" disabled"}>+ Reconhecer alguém</button></div>
 <div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Mais reconhecidos do mês</h2>${rank.length?rank.map((id,i)=>`<div class="li">${med[i]} <b>${esc(nameOf(id)||(G.rec.find(r=>r.para==id)||{}).paraNm||"")}</b> <span class="mu">${cont[id]} reconhecimento(s)</span></div>`).join(""):vazio("Ainda sem reconhecimentos neste mês.")}</div>
 ${G.rec.length?G.rec.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).map(r=>{const lk=Object.keys(r.likes||{}).filter(k=>r.likes[k]),eu=lk.includes(me.id);
-return `<div class="rcc"><div class="rct">${esc((r.selo||"⭐").split(" ")[0])}</div><div class="rcb"><b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">${esc((r.selo||"").split(" ").slice(1).join(" "))}</span><div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio("Nenhum reconhecimento ainda.")}`}
+return `<div class="rcc" style="border-left:5px solid ${scor(r.selo)};border-radius:0 12px 12px 0"><div class="rct">${esc((r.selo||"⭐").split(" ")[0])}</div><div class="rcb"><b>${esc(nameOf(r.para)||r.paraNm||"")}</b> ${selo(r.selo)}<div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio("Nenhum reconhecimento ainda.")}`}
 async function recClick(e){
 if(e.target.closest("[data-r=new]")){if(G.team.filter(t=>t.id!=me.id).length==0)return toast("Ainda não há outras pessoas na equipe para reconhecer.");
-return modal(`<h2>Reconhecer alguém</h2><label>Quem?</label><select id="rp">${teamOpt("",true)}</select><label>Selo</label><select id="rs">${SELOS.map(s=>`<option>${s}</option>`).join("")}</select><label>Mensagem</label><textarea id="rm" rows="3" maxlength="300" placeholder="Conte o que a pessoa fez de bom"></textarea><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="rsave">Enviar</button></div>`)}
+return modal(`<h2>Reconhecer alguém</h2><label>Quem?</label><select id="rp">${teamOpt("",true)}</select><label>Selo</label><input type="hidden" id="rs" value="${SELOS[0]}"><div class="chips" id="rsel">${SELOS.map((s,i)=>`<button type="button" class="chp" data-selo="${esc(s)}" style="border-color:${scor(s)};${i==0?`background:${scor(s)};color:#111`:`color:${scor(s)}`}">${esc(s)}</button>`).join("")}</div><label>Mensagem</label><textarea id="rm" rows="3" maxlength="300" placeholder="Conte o que a pessoa fez de bom"></textarea><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="rsave">Enviar</button></div>`)}
 const l=e.target.closest("[data-rl]");if(l){const r=G.rec.find(x=>x.id==l.dataset.rl);if(r&&me.id)await updDoc("reconhecimentos/"+r.id,{likes:{[me.id]:!(r.likes&&r.likes[me.id])}});return}
-const d=e.target.closest("[data-rd]");if(d&&confirm("Excluir este reconhecimento?"))await delDoc("reconhecimentos/"+d.dataset.rd)}
+const d=e.target.closest("[data-rd]");if(d&&await perguntar("Esse reconhecimento será apagado.",{titulo:"Excluir reconhecimento?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("reconhecimentos/"+d.dataset.rd)}
 async function recSave(){const para=Q("#rp").value,msg=Q("#rm").value.trim();if(!para||!msg)return toast("Escolha a pessoa e escreva a mensagem.");
 await setDoc("reconhecimentos/"+uid(),{para,paraNm:nameOf(para),de:me.id||"",deNm:me.name||"",selo:Q("#rs").value,msg,at:now(),likes:{}});mclose()}
 Q("#fm2").addEventListener("click",async e=>{
 const ex=e.target.closest("[data-ex]");if(ex){await react(ex.dataset.pid,ex.dataset.ex);mclose();return}
+const sl=e.target.closest("[data-selo]");if(sl){Q("#rs").value=sl.dataset.selo;QA("#rsel [data-selo]").forEach(b=>{const on=b===sl,c=scor(b.dataset.selo);b.style.background=on?c:"transparent";b.style.color=on?"#111":c});return}
+const r2=e.target.closest("[data-react2]");if(r2){pickReact(r2.dataset.react2);return}
+const pc=e.target.closest("#rpk [data-pcat]");if(pc){Q("#rpk").innerHTML=pickerHtml("react",pc.dataset.pcat);return}
+const pe2=e.target.closest("#rpk [data-pe2]");if(pe2&&ui.rpid){await react(ui.rpid,pe2.dataset.pe2);mclose();return}
 const b=e.target.closest("[data-m]");if(!b)return;const m=b.dataset.m;
 if(m=="x")return mclose();
 if(m=="tsave")return tarSave(b.dataset.pid);
-if(m=="tdel"){if(confirm("Excluir esta tarefa?")){await delDoc("tarefas/"+b.dataset.pid);mclose()}return}
+if(m=="tdel"){if(await perguntar("A tarefa será apagada para todos.",{titulo:"Excluir tarefa?",ok:"Excluir",perigo:true,ico:"🗑️"})){await delDoc("tarefas/"+b.dataset.pid);mclose()}return}
 if(m=="esave")return escSave(b.dataset.pid);
-if(m=="edel"){if(confirm("Excluir este turno?")){await delDoc("escala/"+b.dataset.pid);mclose()}return}
+if(m=="edel"){if(await perguntar("O turno sai da escala.",{titulo:"Excluir turno?",ok:"Excluir",perigo:true,ico:"🗑️"})){await delDoc("escala/"+b.dataset.pid);mclose()}return}
 if(m=="csave")return comSave();
 if(m=="rsave")return recSave();
 if(m=="res"){await updDoc(base()+"posts/"+b.dataset.pid,{st:"resolvido",nota:Q("#rsn").value.trim()});return mclose()}
 if(m=="savep")return savePerson(b.dataset.pid);
-if(m=="delp"){if(confirm("Excluir este inventariante desta loja?")){await delDoc(base()+"people/"+b.dataset.pid);const i=issueOf(b.dataset.pid);if(i)await delDoc(base()+"issues/"+i.id);mclose()}return}
+if(m=="saveg")return saveGeral(b.dataset.pid);
+if(m=="delp"){if(await perguntar("A pessoa sai deste inventário, mas continua no cadastro geral.",{titulo:"Tirar do inventário?",ok:"Tirar",perigo:true,ico:"👤"})){await delDoc(base()+"people/"+b.dataset.pid);const i=issueOf(b.dataset.pid);if(i)await delDoc(base()+"issues/"+i.id);mclose()}return}
 if(m=="paste")return doPaste();
 if(m=="glob"){let n=0;for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}}mclose();return toast(n+" adicionado(s).")}
 if(m=="extra"){const v=parseDur(Q("#exm").value);if(isNaN(v)||v>10080)return toast("Tempo inválido. Use minutos (90) ou 1:30.");for(const p of selected())await updDoc(base()+"people/"+p.id,{extra:v});ui.sel.clear();return mclose()}
@@ -868,17 +954,19 @@ Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
-subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false}));
-subs.push(colSub("projects/"+id+"/people","people",P));
-subs.push(colSub("projects/"+id+"/issues","issues",P));
+if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false}));
+else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);draw()},()=>{}));
+add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"))}
+if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P));
+if(NV2()>=4)subs.push(colSub("projects/"+id+"/issues","issues",P));
 subs.push(dbm.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{P.meta=sn&&sn.exists!==false&&sn.data?(sn.data()||null):null;draw()},()=>{}));
 draw()}
 try{dbm=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){dbm=null}
 try{us=window.claude&&window.claude.use?await window.claude.use("user"):null}catch(e){us=null}
 try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
-canEd=canEd||isOwner;
-if(dbm){gsubs.push(colSub("team","team",G));gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(canEd){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+canEd=NV2()>=3;isAdm=NV2()>=4;
+if(dbm){gsubs.push(colSub("team","team",G));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
 showTab(tab);
 })();
