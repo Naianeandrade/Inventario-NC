@@ -170,6 +170,41 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 .pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;max-height:210px;overflow:auto}.pkg button{font-size:24px;border:0;background:none;padding:4px;border-radius:8px}.pkg button:hover{background:#26262c}
 .pks{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;max-height:260px;overflow:auto}.pks button{border:0;background:none;padding:4px;border-radius:10px}.pks .stk{margin:0}.pks .stk img{width:76px;height:76px}
 .rxn{width:16px;height:16px;border-radius:4px;vertical-align:-3px}
+.nci{display:inline-flex;align-items:center;justify-content:center;width:42px;height:40px;padding:0;border-radius:12px;border:1px solid #3a3a3a;background:#1a1a1a;color:#e8e8e8;transition:transform .12s,background .15s,border-color .15s}
+.nci:hover{transform:translateY(-1px);border-color:#777}.nci:disabled{opacity:.4;transform:none}
+.nci.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}.nci.ok:hover{background:#23b862}
+.nci.sm{width:32px;height:32px;border-radius:9px}.nci.sm svg{width:16px;height:16px}
+.nci.ghost{background:transparent;border-color:transparent;color:#9a9a9a}.nci.ghost:hover{color:#f5b400;border-color:#3a3a3a}.nci.warn{color:#f5b400}
+.nca{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.ncc{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(245,180,0,.14);color:#f5b400;font-weight:700;font-size:13px;border:1px solid rgba(245,180,0,.35)}
+.ncc.zero{background:#1a1a1a;color:#8a8a8a;border-color:#333}
+.ncsb{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px;flex-wrap:wrap}.ncsb span{display:flex;gap:6px}
+.ncsb button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:9px;border:1px solid #3a3a3a;background:#1a1a1a;color:#ddd;font-size:12px}
+.ncsb button:hover{border-color:#f5b400;color:#f5b400}
+.gl label.ck{padding:6px 8px;border-radius:8px}.gl label.ck:has(input:checked){background:rgba(245,180,0,.10)}
+input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
+.ptab tbody tr:hover{background:rgba(245,180,0,.06)!important}.ptab tr.sel{background:rgba(245,180,0,.10)!important}
+.ptab th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#bdbdbd!important}
+.rb.st-pago,.rb.st-pend,.rb.st-prob,.rb.st-sem,.rb.st-falta{border-radius:999px;padding:4px 10px;border:1px solid transparent;margin:0}
+.rb.st-pago{background:rgba(31,157,85,.18);color:#3ddc84;border-color:rgba(61,220,132,.35)}
+.rb.st-pend{background:rgba(245,180,0,.15);color:#f5b400;border-color:rgba(245,180,0,.35)}
+.rb.st-prob{background:rgba(239,68,68,.16);color:#ff7b7b;border-color:rgba(255,123,123,.35)}
+.rb.st-sem{background:rgba(59,130,246,.16);color:#7fb2ff;border-color:rgba(127,178,255,.35)}
+.rb.st-falta{background:rgba(150,150,150,.14);color:#a8a8a8;border-color:rgba(168,168,168,.3)}
+.cd.st-sem{border-color:#3b82f6}
+.gr{padding:7px 6px;border-radius:10px;cursor:pointer}.gr:hover{background:#1c1c21}.gr.on{background:#2b2410}
+.gh{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:5px}.gh i{width:10px;height:10px;border-radius:3px;flex:none}.gh .mu{margin-left:auto;font-size:12px;white-space:nowrap}
+.gb{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#27272a}.gb i{display:block;height:100%}
+.gr.tot .gb{height:16px}.gr.tot .gh{font-size:14px}
+.gl2{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:8px;padding:0 6px}.gl2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#prt{display:none}
+.rl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.rc{border:1.5px solid #3f3f46;border-radius:12px;background:var(--z1);padding:12px;text-align:left;cursor:pointer}.rc b{display:block;font-size:15px;margin-bottom:4px}.rc span{color:var(--mu);font-size:12px}.rc.on{border-color:var(--y);box-shadow:0 0 0 1px var(--y)}
+.rt{width:100%;border-collapse:collapse;font-size:13px}.rt th,.rt td{padding:7px 9px;border-bottom:1px solid #27272a;text-align:left}.rt th{background:var(--z2);font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#bdbdbd}.rt td.n,.rt th.n{text-align:right}.rt tr.t td{font-weight:800;border-top:2px solid #3f3f46}
+.rh2{color:var(--y);font-size:16px;margin:16px 0 8px}
+@media print{body.prel .wrap,body.prel #rod{display:none!important}body.prel #prt{display:block;color:#000;background:#fff;font:12px/1.4 system-ui,sans-serif}
+#prt h1{font-size:18px;margin:0 0 2px}#prt .sub{color:#555;margin-bottom:12px}#prt .rh2{color:#000;font-size:14px;margin:14px 0 6px;border-bottom:2px solid #f5b400;padding-bottom:3px}
+#prt .rt th{background:#eee!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}#prt .rt td,#prt .rt th{border-bottom:1px solid #ccc;color:#000}#prt .mu{color:#555}#prt .kp2{display:flex;gap:16px;flex-wrap:wrap}}
 #md3{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:70;align-items:center;justify-content:center;padding:14px}#md3.on{display:flex}#md3 .fm{max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#md3 .ico{font-size:34px;line-height:1;margin-bottom:6px}
 #net{display:none;position:sticky;top:0;z-index:8;background:#3a2d06;border:1px solid #f5b400;color:#fde68a;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:13px}
 #net.on{display:block}
@@ -185,8 +220,8 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <select id="pj" aria-label="Inventário" class="ba noprint" style="max-width:240px"></select>
 <button class="yb noprint" id="pn">+ Novo inventário</button>
-<button class="ba noprint" id="pe">Editar</button>
-<button class="ba noprint" id="pd">Excluir</button>
+<button class="ba noprint" id="pe" title="Editar nome e data do inventário">✎ Editar inventário</button>
+<button class="ba noprint dg" id="pd" title="Apagar o inventário inteiro">🗑 Excluir inventário</button>
 </div>
 <div id="tabs" class="tabs noprint"></div>
 <div id="v-end" style="display:none">
@@ -209,16 +244,17 @@ aside h2{margin:0 0 10px;font-size:17px;color:var(--y)}
 <aside>
 <div class="box"><h2 id="rt">Resumo</h2><div class="cards" id="cards"></div></div>
 <div class="box"><h2 id="ot">Observações / regras</h2><div id="obs"></div></div>
-<div class="box"><h2>Legenda – tipo de endereço</h2><div class="lgd" id="lgd"></div></div>
+<div class="box"><h2>Andamento por tipo</h2><div id="lgd"></div></div>
 </aside>
 </div>
 </div>
-<div id="v-pn"></div><div id="v-tar" style="display:none"></div><div id="v-esc" style="display:none"></div><div id="v-com" style="display:none"></div><div id="v-rec" style="display:none"></div><div id="v-conv" style="display:none"></div><div id="v-inv" style="display:none"></div><div id="v-pag" style="display:none"></div><div id="v-eq" style="display:none"></div>
+<div id="v-pn"></div><div id="v-tar" style="display:none"></div><div id="v-esc" style="display:none"></div><div id="v-com" style="display:none"></div><div id="v-rec" style="display:none"></div><div id="v-conv" style="display:none"></div><div id="v-inv" style="display:none"></div><div id="v-pag" style="display:none"></div><div id="v-eq" style="display:none"></div><div id="v-rel" style="display:none"></div>
 </div>
 <div class="mu noprint" id="rod" style="text-align:center;margin:14px 0 24px;font-size:12px">NC Inventário</div>
 <div id="md"><div class="fm" id="fm"></div></div>
 <div id="md2"><div id="fm2"></div></div>
 <div id="pl"></div>
+<div id="prt"></div>
 <script>
 const T=[["Paredão","#38a1f3","Ex.: entrada, frios"],["Corredor","#fcd34d","Ex.: corredor 1, 2, 3, 4"],["Ponto Extra","#7c3aed","Ex.: gôndola, frente de caixa"],["Setor","#f97316","Ex.: açougue, padaria, bebidas"],["Ilhas","#14b8a6","Ex.: ilhas e meio das ilhas"],["Estoque","#94a3b8","Ex.: fora da loja, variedade"],["Câmara Fria","#2563eb","Ex.: câmara fria do estoque"],["Avaria","#ef4444","Ex.: avaria rua 2, sala da perfumaria"],["Pulmão","#d946ef","Ex.: pulmão entrada do estoque"]];
 const TC={};T.forEach(t=>TC[t[0]]=t[1]);
@@ -345,7 +381,7 @@ const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length}
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} pendente${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
 return `<div class="rs ${sk}${ar==area?" on":""}" data-ar="${ar}"><div class="rh"><b>${ar}</b><span class="mu">${ck} de ${tt} contados · ${pp}%</span></div><div class="rbs">${bd?`<div class="rb clk ${sk}" data-go="map:${sk=="bad"?"pendente":sk=="mid"?"contagem":"contado"}">${bd}</div>`:""}${cb}</div>${na?`<div class="mu clk" data-go="obs" style="font-size:12px;margin-bottom:8px">${na} alerta${na==1?"":"s"} nas observações</div>`:""}<div class="cards"><div class="cd clk" data-go="list"><b>${al.length}</b><span>Faixas</span></div><div class="cd clk" data-go="map:"><b>${tt}</b><span>Endereços</span></div><div class="cd clk" data-go="map:cancelado"><b>${cc}</b><span>Cancelados</span></div><div class="cd clk" data-go="tipo:Câmara Fria"><b>${cf}</b><span>Câmaras frias</span></div></div><div class="pb"><i style="width:${pp}%"></i></div></div>`};
-$("cards").innerHTML=sm("Loja")+sm("Estoque");
+$("cards").innerHTML=sm("Loja")+sm("Estoque");RG();
 $("h1").innerHTML="<b>Controle de Inventário</b>";
 $("h2").textContent=D.nome}
 const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
@@ -358,7 +394,15 @@ function RP(){$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.
 function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",FECH)}
 function RA(){perm();if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
 function RAs(){if(!ready||!D){RA();return}const a=document.activeElement;if(a&&a.closest&&a.closest("#obs")){RP();RT();RS();RM()}else RA()}
-$("lgd").innerHTML=T.map(t=>`<i style="background:${t[1]}"></i><div><b>${t[0]}</b> <span class="mu">– ${t[2]}</span></div>`).join("");
+function RG(){const z=()=>({contado:0,contagem:0,pendente:0,cancelado:0});
+const ST=[["contado","Contado","var(--c-contado)"],["contagem","Em contagem","var(--c-contagem)"],["pendente","Pendente","var(--c-pendente)"],["cancelado","Cancelado","#3f3f46"]];
+const row=(ar,nome,cor,t,cls,tp)=>{const at=t.contado+t.contagem+t.pendente,all=at+t.cancelado,pc=at?Math.round(t.contado/at*100):0;
+return `<div class="gr${cls?" "+cls:""}${tp&&ar==area&&ft==tp?" on":""}" data-ga="${ar}" data-gt="${esc(tp)}" title="${ST.map(s=>s[1]+": "+t[s[0]]).join(" · ")}"><div class="gh">${cor?`<i style="background:${cor}"></i>`:""}<b>${esc(nome)}</b><span class="mu">${t.contado} de ${at} · ${pc}%${t.cancelado?` · ${t.cancelado} canc.`:""}</span></div><div class="gb">${all?ST.map(s=>t[s[0]]?`<i style="width:${t[s[0]]/all*100}%;background:${s[2]}"></i>`:"").join(""):""}</div></div>`};
+const bloco=ar=>{const by={};D.r.filter(x=>x.area==ar).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++}});
+const tot=z();Object.values(by).forEach(t=>Object.keys(tot).forEach(k=>tot[k]+=t[k]));
+const tipos=T.map(t=>t[0]).filter(k=>by[k]).concat(Object.keys(by).filter(k=>!TC[k]));
+return `<div style="border:1px solid ${ar==area?"var(--y)":"#3f3f46"};border-radius:12px;padding:4px;margin-bottom:10px">${tipos.length?row(ar,ar,"",tot,"tot","")+tipos.map(k=>row(ar,k,TC[k]||"#555",by[k],"",k)).join(""):`<div class="gh" style="padding:8px"><b>${ar}</b><span class="mu">sem endereços</span></div>`}</div>`};
+$("lgd").innerHTML=bloco("Loja")+bloco("Estoque")+`<div class="gl2">${ST.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join("")}</div><div class="mu" style="font-size:11px;margin:6px 6px 0">Toque num tipo para ver só ele na lista.</div>`}
 $("ft").innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${t[0]}</option>`).join("");
 const opt=(l,v)=>l.map(k=>`<option value="${k[0]}"${k[0]==v?" selected":""}>${k[1]}</option>`).join("");
 function form(x){
@@ -387,7 +431,7 @@ $("obs").addEventListener("change",e=>{if(e.target.id=="osel"){oarea=e.target.va
 function oadd(ar){const i=document.querySelector('input[data-oa="'+ar+'"]');if(!i)return;const v=i.value.trim();if(!v)return;D.o.push({id:uid(),area:ar,t:v,k:"alerta"});i.value="";save();RO()}
 $("obs").addEventListener("keydown",e=>{const t=e.target;if(e.key=="Enter"&&t.dataset&&t.dataset.oa)oadd(t.dataset.oa)});
 $("q").addEventListener("input",e=>{q=e.target.value.trim();RT()});
-$("ft").onchange=e=>{ft=e.target.value;RT()};$("fs").onchange=e=>{fs=e.target.value;RT()};
+$("ft").onchange=e=>{ft=e.target.value;RT();RG()};$("fs").onchange=e=>{fs=e.target.value;RT()};
 $("ar").onchange=e=>{area=e.target.value;RA()};
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
 $("ex").onclick=()=>{
@@ -425,8 +469,9 @@ else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
-$("pd").onclick=()=>{if(NVL()<4)return;const b=$("pd");if(b.dataset.c!="1"){b.dataset.c="1";b.textContent="Confirmar exclusão";pdT=setTimeout(()=>{b.dataset.c="";b.textContent="Excluir"},4000);return}
-clearTimeout(pdT);b.dataset.c="";b.textContent="Excluir";REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
+$("pd").onclick=async()=>{if(NVL()<4||!D)return;const alvo=D,n=alvo.r.length;
+if(!await perguntar("Vai apagar o inventário inteiro de "+alvo.nome+" ("+fd(alvo.data)+"): todos os "+n+" grupos de endereços, contagens e observações. Isso não pode ser desfeito. Para tirar só uma pessoa, use a 🗑 na aba Inventariantes.",{titulo:"Excluir o inventário "+alvo.nome+"?",ok:"Excluir inventário inteiro",nao:"Cancelar",perigo:true,ico:"⚠️"}))return;
+if(D!==alvo)return;REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
 D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
 let lbRows=[];
 function cset(x){const o=new Set();if(x.sit=="cancelado"){for(let n=x.a;n<=x.b;n++)o.add(n)}else String(x.canc||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)o.add(n)});return o}
@@ -467,6 +512,7 @@ const nx=L.slice(i+1).filter(q=>q.s!="cancelado")[0];if(t.dataset.v=="contado"&&
 else if(m=="e")form(x);
 else if(m=="l")askLabels([Object.assign({},x,{a:selN,b:selN,canc:"",sit:"ativo"})])});
 $("mp").addEventListener("change",e=>{if(e.target.id=="mr"){mr=e.target.value;RM()}});
+$("lgd").addEventListener("click",e=>{const g=e.target.closest("[data-gt]");if(!g)return;const tp=g.dataset.gt,ga=g.dataset.ga;if(ga&&ga!=area){area=ga;$("ar").value=ga;ft=""}ft=ft==tp?"":tp;$("ft").value=ft;if(ft)view="lista";RA();if(ft){const tw=document.querySelector(".tw");if(tw&&tw.scrollIntoView)tw.scrollIntoView({behavior:"smooth",block:"start"})}});
 $("vw").onclick=()=>{view=view=="mapa"?"lista":"mapa";RM()};
 const CK={pendente:"#c0392b",contagem:"#c58a1b",contado:"#2f7d3e"};
 let CORES=Object.assign({},CK);
@@ -520,12 +566,14 @@ RA();
 const Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
 let dl=null,dbm=null,us=null,me={id:null,name:"",email:""},canW=true,isOwner=false,canEd=false,isAdm=false;
 const NV2=()=>window.NC_NIVEL||4,pode2=()=>podeEd()&&NV2()>=2,PAP=["","Inventariante","Líder","Coordenação","Administração"];
-const tabOk=k=>!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4);
-const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["eq","Equipe"]];
+const tabOk=k=>!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
+const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
 const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
 const FUNCOES=["Inventariante","Líder","Coordenação","Administração"];
+const SV=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICN={check:SV('<path d="M20 6 9 17l-5-5"/>'),undo:SV('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),down:SV('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),alert:SV('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>'),all:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'),clear:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/>')};
 const AV=["🧑","👩","👨","🦸","🧙","🐱","🐶","🦊","🐼","🦁","🐯","🐸","🌟","🔥","⚡","🍀"];
 const EMO=["👍","❤️","😂","😮","😢","🙏","👏","🔥","✅","⚠️","☕","📦","🎉","💪","👀","🙌"];
 const EMOC=[["😀","Carinhas","😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈💀💩🤡👻👽🤖"],
@@ -560,7 +608,7 @@ const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
 const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width:${px||34}px;height:${px||34}px;border-radius:50%;object-fit:cover;display:block">`:esc(t&&t.av?t.av:"🧑");
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
-function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
+function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
 const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
@@ -568,7 +616,7 @@ window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
 const b=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()};
 const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
-const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
@@ -577,14 +625,14 @@ Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0
 function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
-["pn","tar","esc","com","rec","conv","inv","pag","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});
+["pn","tar","esc","com","rec","conv","inv","pag","rel","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});
 drawTabs();draw()}
 Q("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){showTab(b.dataset.tab);return}
 if(e.target.closest("[data-act=fechar]"))toggleFechar()});
 async function toggleFechar(){
 if(!await perguntar(fechado()?"A equipe volta a poder marcar contagens e alterar endereços, inventariantes, pagamentos e conversas.":"Ninguém poderá alterar endereços, contagens, inventariantes, pagamentos e conversas até a coordenação reabrir. Tudo continua visível para consulta.",fechado()?{titulo:"Reabrir "+lojaNome()+"?",ok:"🔓 Reabrir",ico:"🔓"}:{titulo:"Fechar "+lojaNome()+"?",ok:"🔒 Fechar inventário",perigo:true,ico:"🔒"}))return;
 await setDoc(base()+"meta/estado",{fechado:!fechado(),em:now(),por:me.id||""})}
-let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();drawTabs()})}
+let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();else if(tab=="rel")drawRel();drawTabs()})}
 function banner(){return(!dbm?`<div class="nb">Estas abas precisam do banco de dados da equipe. Configure o arquivo config.js.</div>`:"")+(!pid&&dbm?`<div class="nb">Escolha ou crie um inventário (loja) lá em cima.</div>`:"")+(fechado()?`<div class="nb fe">🔒 Inventário fechado: só consulta.</div>`:"")+(canW?"":`<div class="nb">Você só pode ver. Peça acesso para participar.</div>`)}
 function imgOk(s){return typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)}
 function audOk(s){return typeof s=="string"&&/^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,-]+)?;base64,[A-Za-z0-9+\/=]+$/i.test(s)}
@@ -689,13 +737,13 @@ if(ui.invv=="geral")return drawGeral(v);
 v.innerHTML=banner()+invChips()+(bd.length?`<div class="nb bd">🎂 Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
 `<div class="kp">${[["Total",tot,""],["Com entrada",ent,"ent"],["Com saída",sai,"sai"],["Sem saída",semSai,"semsai"],["Sem entrada",tot-ent,"sement"],["Hora extra",ex,"extra"]].map(k=>`<button class="cd${ui.finv==k[2]&&k[2]?" on":""}" data-fi="${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div>
 <div class="tb2"><input id="qinv" placeholder="Buscar nome ou CPF…" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do cadastro geral</button></div>
-<div class="tb2"><span class="mu" id="selc"></span><button class="ba" data-i="ent"${dis}>✓ Confirmar entrada</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba" data-i="exp">Exportar</button></div>
-<div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th></tr></thead><tbody id="invb"></tbody></table></div>`;
+<div class="tb2"><span class="mu" id="selc"></span><button class="ba" data-i="ent"${dis}>✓ Confirmar entrada</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba dg" data-i="tirar"${dis} title="Tirar as pessoas marcadas deste inventário">🗑 Tirar selecionados</button><button class="ba" data-i="exp">Exportar</button></div>
+<div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th><th></th></tr></thead><tbody id="invb"></tbody></table></div>`;
 drawInvList()}
 function invVisible(){const q=norm(ui.qinv);return peopleSorted().filter(p=>{if(q&&!norm(p.nome).includes(q)&&!cpfD(p.cpf).includes(cpfD(q)||"@@"))return false;
 const f=ui.finv;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="semsai")return p.ent&&!p.sai;if(f=="sement")return !p.ent;if(f=="extra")return !!p.extra;return true})}
 function drawInvList(){const b=Q("#invb");if(!b)return;const L=invVisible();
-b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td></tr>`).join(""):`<tr><td colspan="8" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do cadastro geral\" ou \"+ Cadastrar\"."}</td></tr>`;
+b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário">🗑</button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do cadastro geral\" ou \"+ Cadastrar\"."}</td></tr>`;
 const s=Q("#selc");if(s)s.textContent=ui.sel.size?ui.sel.size+" selecionados":"Marque as pessoas para confirmar entrada, saída ou hora extra."}
 function invChips(){return `<div class="chips"><button class="chp${ui.invv!="geral"?" on":""}" data-iv="loja">Escalados neste inventário (${P.people.length})</button><button class="chp${ui.invv=="geral"?" on":""}" data-iv="geral">Cadastro geral (${G.pessoas.length})</button>${NV2()<3?`<span class="mu" style="font-size:12px">Cadastro novo e edição: coordenação</span>`:""}</div>`}
 function drawGeral(v){const dis=NV2()>=3&&canW?"":" disabled";
@@ -704,7 +752,7 @@ v.innerHTML=banner()+invChips()+`<div class="tb2"><input id="qger" placeholder="
 <div class="box tw2"><table><thead><tr><th>Nome</th><th>CPF</th><th>PIX</th><th>Nascimento</th><th></th></tr></thead><tbody id="gerb"></tbody></table></div>`;drawGerList()}
 function drawGerList(){const b=Q("#gerb");if(!b)return;const q=norm(ui.qger||""),have=new Set(P.people.map(p=>p.id));
 const L=G.pessoas.filter(p=>!q||norm(p.nome).includes(q)||cpfD(p.cpf).includes(cpfD(q)||"@@")).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
-b.innerHTML=L.length?L.map(p=>`<tr><td>${esc(p.nome)}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td class="mu">${esc(p.pix||"—")}</td><td class="mu">${nasT(p.nasc)}</td><td>${have.has(p.id)?`<span class="rb ok">Escalado</span>`:`<button class="yb" data-esc="${p.id}"${pid&&podeEd()?"":" disabled"}>Escalar</button>`} ${NV2()>=3?`<button class="x" data-ged="${p.id}">Editar</button>`:""}${isAdm?` <button class="x" data-gdel="${p.id}">Excluir</button>`:""}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">${G.pessoas.length?"Nenhum resultado.":"Cadastro geral vazio. Toque em + Cadastrar ou Colar do Excel."}</td></tr>`}
+b.innerHTML=L.length?L.map(p=>`<tr><td>${esc(p.nome)}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td class="mu">${esc(p.pix||"—")}</td><td class="mu">${nasT(p.nasc)}</td><td>${have.has(p.id)?`<span class="rb ok">Escalado</span>`:`<button class="yb" data-esc="${p.id}"${pid&&podeEd()?"":" disabled"}>Escalar</button>`} ${NV2()>=3?`<button class="x" data-ged="${p.id}">Editar</button>`:""}${isAdm?` <button class="nci sm ghost" data-gdel="${p.id}" title="Excluir ${esc(p.nome)} do cadastro geral" aria-label="Excluir">🗑</button>`:""}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">${G.pessoas.length?"Nenhum resultado.":"Cadastro geral vazio. Toque em + Cadastrar ou Colar do Excel."}</td></tr>`}
 function editGeral(id){const p=G.pessoas.find(x=>x.id==id)||{};
 modal(`<h2>${id?"Editar":"Cadastrar"} no cadastro geral</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
 async function saveGeral(id){const nome=Q("#gnome").value.trim(),cpf=id||cpfD(Q("#gcpf").value),pix=Q("#gpix").value.trim(),nasc=Q("#gnas").value||"",alerta=Q("#gal").checked;
@@ -719,6 +767,7 @@ return saveFile("cadastro-geral-inventariantes.csv",csv([["Nome","CPF","PIX","Na
 const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
 const ge=e.target.closest("[data-ged]");if(ge)return editGeral(ge.dataset.ged);
 const gd=e.target.closest("[data-gdel]");if(gd&&isAdm){const g=G.pessoas.find(p=>p.id==gd.dataset.gdel);if(g&&await perguntar("Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+g.nome+" do cadastro geral?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc("pessoas/"+g.id);return}
+const ti=e.target.closest("[data-tira]");if(ti){const p=P.people.find(x=>x.id==ti.dataset.tira);if(p&&pode2()&&await perguntar("Só "+p.nome+" sai deste inventário. Os outros continuam, e ela continua no cadastro geral.",{titulo:"Tirar "+p.nome+"?",ok:"Tirar só esta pessoa",perigo:true,ico:"👤"})){await delDoc(base()+"people/"+p.id);const i=issueOf(p.id);if(i)await delDoc(base()+"issues/"+i.id);ui.sel.delete(p.id);toast(p.nome+" foi tirado(a) do inventário.")}return}
 const pe=e.target.closest("[data-pe]");if(pe){if(pode2()){updDoc(base()+"people/"+pe.dataset.pe,{ent:now()});const p=P.people.find(x=>x.id==pe.dataset.pe);toast("Entrada de "+(p?p.nome:"")+" às "+hm(now())+".")}return}
 const ps=e.target.closest("[data-ps]");if(ps){if(pode2()){updDoc(base()+"people/"+ps.dataset.ps,{sai:now()});const p=P.people.find(x=>x.id==ps.dataset.ps);toast("Saída de "+(p?p.nome:"")+" às "+hm(now())+".")}return}
 const fi=e.target.closest("[data-fi]");if(fi){ui.finv=ui.finv==fi.dataset.fi?"":fi.dataset.fi;drawInv();return}
@@ -733,6 +782,7 @@ if(a=="paste"){ui.pasteG=false;return pasteModal()}
 if(a=="glob")return globModal();
 if(a=="exp"){const rows=[["Nome","CPF","PIX","Nascimento","Entrada","Saída","Trabalhado","Hora extra"]].concat(peopleSorted().map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc),dhm(p.ent),dhm(p.sai),p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):""]));return saveFile("inventariantes-"+slug(lojaNome())+".csv",csv(rows))}
 const S=selected();if(!S.length)return toast("Marque pelo menos uma pessoa.");
+if(a=="tirar"){if(!pode2())return;if(!await perguntar("Vão sair deste inventário só as "+S.length+" pessoa(s) marcada(s): "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Elas continuam no cadastro geral.",{titulo:"Tirar "+S.length+" pessoa(s)?",ok:"Tirar marcadas",perigo:true,ico:"👥"}))return;for(const p of S){await delDoc(base()+"people/"+p.id);const i=issueOf(p.id);if(i)await delDoc(base()+"issues/"+i.id)}ui.sel.clear();toast(S.length+" pessoa(s) tirada(s) do inventário.");return}
 if(a=="ent"){const t=now();let n=0;for(const p of S){if(p.ent)continue;await updDoc(base()+"people/"+p.id,{ent:t});n++}toast(n?n+" entrada(s) confirmada(s).":"Essas pessoas já tinham entrada.");ui.sel.clear()}
 if(a=="sai"){const t=now();let n=0,sem=0;for(const p of S){if(!p.ent){sem++;continue}if(p.sai)continue;await updDoc(base()+"people/"+p.id,{sai:t});n++}toast(n?n+" saída(s) confirmada(s)."+(sem?" "+sem+" sem entrada foram ignoradas.":""):"Nada para marcar: precisa ter entrada e ainda não ter saída.");ui.sel.clear()}
 if(a=="extra"){modal(`<h2>Hora extra</h2><div class="mu">${S.length} pessoa(s). Informe o tempo (ex.: 90 ou 1:30). Deixe vazio para tirar.</div><label>Tempo</label><input id="exm" placeholder="1:30"><div class="fa"><button class="yb" data-m="extra">Salvar</button><button data-m="x">Cancelar</button></div>`)}}
@@ -757,7 +807,8 @@ let nasc="";const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(c[3]||"");if(
 const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(!ui.pasteG)await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}));if(NV2()>=3)await setDoc("pessoas/"+cpf,o);ok++}
 mclose();toast(ok+" importados"+(dup?", "+dup+" já existiam":"")+(bad.length?", "+bad.length+" com CPF inválido":"")+".")}
 function globModal(){const have=new Set(P.people.map(p=>p.id));const L=G.pessoas.filter(p=>!have.has(p.id)).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
-modal(`<h2>Escalar do cadastro geral</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
+modal(`<h2>Escalar do cadastro geral</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div class="ncsb"><span class="ncc zero" id="gcnt">0 selecionados de ${L.length}</span><span><button type="button" data-gsel="all">${ICN.all} Marcar todos</button><button type="button" data-gsel="none">${ICN.clear} Limpar</button></span></div><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob" id="gbtn">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
+function gCount(){const bx=QA("#gl [data-g]"),n=bx.filter(c=>c.checked).length,c=Q("#gcnt"),b=Q("#gbtn");if(c){c.textContent=n+" selecionado"+(n==1?"":"s")+" de "+bx.length;c.classList.toggle("zero",!n)}if(b)b.textContent=n?"Escalar marcados ("+n+")":"Escalar marcados"}
 function stPag(p){if(issueOf(p.id))return"prob";if(p.pago)return"pago";if(p.sai)return"pend";if(!p.ent)return"falta";return"sem"}
 function drawPag(){
 const v=Q("#v-pag");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",pagClick)}
@@ -765,12 +816,16 @@ const ppl=P.people,c={pend:0,pago:0,prob:0,sem:0,falta:0};ppl.forEach(p=>c[stPag
 const L=peopleSorted().filter(p=>!ui.fpag||stPag(p)==ui.fpag);const dis=podeEd()?"":" disabled";
 const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"};
 v.innerHTML=banner()+`<div class="mu" style="margin-bottom:8px">Aparecem só as pessoas escaladas no inventário ${esc(lojaNome())}. Para incluir alguém, escale na aba Inventariantes.</div><div class="kp">${["pend","pago","prob","sem","falta"].map(k=>`<button class="cd st-${k}${ui.fpag==k?" on":""}" data-fp="${k}"><b>${c[k]}</b><span>${NM[k]}</span></button>`).join("")}</div>
-<div class="tb2"><span class="mu" id="pselc">${ui.psel&&ui.psel.size?ui.psel.size+" selecionados":"Marque quem foi pago."}</span><button class="yb" data-p="pagar"${dis}>Marcar pago</button><button class="ba" data-p="desp"${dis}>Desfazer pago</button><button class="ba" data-p="exp">Exportar</button></div>
-<div class="box tw2"><table><thead><tr><th style="width:34px"></th><th>Nome</th><th>PIX</th><th>Trabalhado</th><th>Extra</th><th>Situação</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const s=stPag(p),i=issueOf(p.id);return `<tr><td><input type="checkbox" data-pk="${p.id}"${ui.psel&&ui.psel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}</td><td class="mu">${esc(p.pix||"—")}</td><td>${p.sai?dur(workMin(p)):"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td><span class="rb st-${s}">${s=="pago"?"Pago "+nasShort(p.pago):s=="prob"?"Problema: "+esc(i.motivo):NM[s]}</span>${i&&i.nota?`<div class="mu">${esc(i.nota)}</div>`:""}</td><td>${podeEd()?(i?`<button class="x" data-p="resolver" data-pid="${p.id}">Resolver</button>`:`<button class="x" data-p="prob" data-pid="${p.id}">Sinalizar problema</button>`):""}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">${ppl.length?"Nada nesta situação.":"Ninguém escalado neste inventário. Escale na aba Inventariantes."}</td></tr>`}</tbody></table></div>`}
+${(()=>{const n=ui.psel?ui.psel.size:0;return `<div class="tb2"><span class="ncc${n?"":" zero"}" id="pselc">${n} selecionado${n==1?"":"s"}</span><span class="sp" style="flex:1"></span><button class="nci ok" data-p="pagar" title="Marcar pago (selecionados)" aria-label="Marcar pago"${dis}>${ICN.check}</button><button class="nci" data-p="desp" title="Desfazer pago (selecionados)" aria-label="Desfazer pago"${dis}>${ICN.undo}</button><button class="nci" data-p="exp" title="Exportar planilha" aria-label="Exportar">${ICN.down}</button></div><div class="mu" style="font-size:12px;margin:-4px 0 8px">✔ marcar pago · ↩ desfazer · ⬇ exportar · ⚠ sinalizar problema. Use o ✔ da linha para pagar só uma pessoa.</div>`})()}
+<div class="box tw2"><table class="ptab"><thead><tr><th style="width:34px"><input type="checkbox" data-pall="1" aria-label="Marcar todos"></th><th>Nome</th><th>PIX</th><th>Trabalhado</th><th>Extra</th><th>Situação</th><th></th></tr></thead><tbody>${L.length?L.map(p=>{const s=stPag(p),i=issueOf(p.id),sl=ui.psel&&ui.psel.has(p.id);return `<tr class="${sl?"sel":""}"><td><input type="checkbox" data-pk="${p.id}"${sl?" checked":""}></td><td>${esc(p.nome)}</td><td class="mu">${esc(p.pix||"—")}</td><td>${p.sai?dur(workMin(p)):"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td><span class="rb st-${s}">${s=="pago"?"Pago "+nasShort(p.pago):s=="prob"?"Problema: "+esc(i.motivo):NM[s]}</span>${i&&i.nota?`<div class="mu">${esc(i.nota)}</div>`:""}</td><td><div class="nca">${podeEd()?`${s=="pago"?`<button class="nci sm" data-p1="desp" data-pid="${p.id}" title="Desfazer pago desta pessoa" aria-label="Desfazer pago">${ICN.undo}</button>`:s=="pend"?`<button class="nci sm ok" data-p1="pagar" data-pid="${p.id}" title="Marcar pago só esta pessoa" aria-label="Pagar">${ICN.check}</button>`:""}${i?`<button class="x" data-p="resolver" data-pid="${p.id}">Resolver</button>`:`<button class="nci sm ghost warn" data-p="prob" data-pid="${p.id}" title="Sinalizar problema" aria-label="Sinalizar problema">${ICN.alert}</button>`}`:""}</div></td></tr>`}).join(""):`<tr><td colspan="7" class="empty">${ppl.length?"Nada nesta situação.":"Ninguém escalado neste inventário. Escale na aba Inventariantes."}</td></tr>`}</tbody></table></div>`}
 const nasShort=i=>i?new Date(i).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):"";
 async function pagClick(e){
 const fp=e.target.closest("[data-fp]");if(fp){ui.fpag=ui.fpag==fp.dataset.fp?"":fp.dataset.fp;drawPag();return}
-const pk=e.target.closest("[data-pk]");if(pk){ui.psel=ui.psel||new Set();if(pk.checked)ui.psel.add(pk.dataset.pk);else ui.psel.delete(pk.dataset.pk);Q("#pselc").textContent=ui.psel.size?ui.psel.size+" selecionados":"Marque quem foi pago.";return}
+const pk=e.target.closest("[data-pk]");if(pk){ui.psel=ui.psel||new Set();if(pk.checked)ui.psel.add(pk.dataset.pk);else ui.psel.delete(pk.dataset.pk);pk.closest("tr").classList.toggle("sel",pk.checked);const n=ui.psel.size,c=Q("#pselc");c.textContent=n+" selecionado"+(n==1?"":"s");c.classList.toggle("zero",!n);return}
+const pa=e.target.closest("[data-pall]");if(pa){ui.psel=new Set(pa.checked?QA("#v-pag [data-pk]").map(c=>c.dataset.pk):[]);drawPag();return}
+const p1=e.target.closest("[data-p1]");if(p1){const p=P.people.find(x=>x.id==p1.dataset.pid);if(!p||!podeEd())return;
+if(p1.dataset.p1=="pagar"){if(!p.sai)return toast(p.nome+" ainda não tem saída registrada.");if(issueOf(p.id))return toast("Resolva o problema de "+p.nome+" antes de pagar.");await updDoc(base()+"people/"+p.id,{pago:now()});toast(p.nome+" marcado(a) como pago ✓")}
+else{await updDoc(base()+"people/"+p.id,{pago:""});toast("Pagamento de "+p.nome+" desfeito.")}return}
 const b=e.target.closest("[data-p]");if(!b)return;const a=b.dataset.p;
 if(a=="exp"){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"};return saveFile("pagamentos-"+slug(lojaNome())+".csv",csv([["Nome","CPF","PIX","Trabalhado","Hora extra","Situação","Problema"]].concat(peopleSorted().map(p=>{const i=issueOf(p.id);return[p.nome,cpfT(p.cpf),p.pix,p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):"",NM[stPag(p)],i?i.motivo+(i.nota?" – "+i.nota:""):""]}))))}
 if(a=="prob")return probModal(b.dataset.pid);
@@ -792,7 +847,7 @@ v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><
 <div class="tb2"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><span class="rb ok" style="margin:0">${PAP[NV2()]}</span></div><div class="mu" style="font-size:12px;margin-bottom:8px">A função define o que você pode fazer no app e só a administração muda.</div>
 <div class="tb2"><button class="yb" data-psave="1">Salvar alterações</button>${suj?`<span class="mu" style="color:#fde68a">Alterações não salvas</span>`:""}<span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
-${L.length?L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${isAdm&&x.id!=me.id?papSel(x):""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
+${L.length?L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe">🗑</button>`:""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
 function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
 function papSel(x){if(x.fixo)return `<span class="mu">Administração (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${[1,2,3].map(n=>`<option value="${n}"${(a.nivel||1)==n?" selected":""}>${PAP[n]}</option>`).join("")}</select>`}
@@ -805,6 +860,7 @@ async function eqClick(e){
 const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const nv=+(Q('[data-apn="'+p.id+'"]')||{}).value||1;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+PAP[nv]+".")}return}
 const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
 const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:+Q("#nmnv").value||1,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
+const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
 if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a){ui.prof=Object.assign({},profAtual(),{av:a.dataset.av});drawEq();return}
 if(e.target.closest("[data-pfx]")){ui.prof=Object.assign({},profAtual(),{foto:""});drawEq();return}
@@ -831,19 +887,20 @@ function go(t){showTab(t)}
 function vazio(msg){return `<div class="empty">${msg}</div>`}
 function pessoaTxt(t){return t.resp?(nameOf(t.resp)||t.respNm||"Pessoa"):"Sem responsável"}
 function drawPn(){
-const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)go(g.dataset.go)})}
+const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;if(g.dataset.area&&typeof area!=="undefined"){area=g.dataset.area;$("ar").value=area;RA()}go(g.dataset.go)})}
 const h=hoje(),mes=h.slice(0,7);
 const minhas=G.tarefas.filter(t=>t.resp==me.id&&t.st!="feito"),atr=G.tarefas.filter(tarAtraso);
 const esc7=G.escala.filter(s=>s.data==h).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
 const recM=G.rec.filter(r=>(r.at||"").slice(0,7)==mes);
 let inv="";
 if(typeof D!=="undefined"&&D){
-let tot=0,canc=0,ok=0;D.r.forEach(x=>{tot+=nm(x);canc+=nc(x)});D.r.filter(x=>x.sit=="ativo").forEach(x=>{ok+=expand([x]).filter(e=>eff(x,e.n)=="contado").length});
+const AR={};["Loja","Estoque"].forEach(ar=>{let at=0,ok=0,cg=0;D.r.filter(x=>x.area==ar).forEach(x=>expand([x]).forEach(e=>{at++;const v=eff(x,e.n);if(v=="contado")ok++;else if(v=="contagem")cg++}));AR[ar]={at,ok,cg,pc:at?Math.round(ok/at*100):0}});
+const tot=AR.Loja.at+AR.Estoque.at,canc=0,ok=AR.Loja.ok+AR.Estoque.ok;
 const act=tot-canc,pc=act?Math.round(ok/act*100):0;
 const ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,apagar=ppl.filter(p=>stPag(p)=="pend").length,prob=ppl.filter(p=>stPag(p)=="prob").length,fb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length;
 inv=`<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Inventário atual · ${esc(D.nome)}</h2>
-<div class="pbr"><i style="width:${pc}%"></i></div><div class="mu" style="margin:4px 0 10px">${ok} de ${act} endereços contados · ${pc}%</div>
-<div class="kp"><button class="cd" data-go="end"><b>${tot}</b><span>Endereços</span></button>${NV2()>=2?`<button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
+<div class="g2c" style="margin:0 0 10px">${["Loja","Estoque"].map(ar=>{const a=AR[ar];return `<div class="dc clk" data-go="end" data-area="${ar}"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-size:15px">${ar}</b><span class="mu">${a.ok} de ${a.at} contados · ${a.pc}%</span></div><div class="pbr"><i style="width:${a.pc}%"></i></div>${a.cg?`<div class="mu" style="font-size:12px;margin-top:4px">${a.cg} em contagem</div>`:""}</div>`}).join("")}</div>
+<div class="kp"><button class="cd" data-go="end" data-area="Loja"><b>${AR.Loja.at}</b><span>Endereços loja</span></button><button class="cd" data-go="end" data-area="Estoque"><b>${AR.Estoque.at}</b><span>Endereços estoque</span></button>${NV2()>=2?`<button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
 v.innerHTML=banner()+`<div class="kp"><button class="cd" data-go="tar"><b>${minhas.length}</b><span>Minhas tarefas</span></button><button class="cd${atr.length?" alerta":""}" data-go="tar"><b>${atr.length}</b><span>Atrasadas</span></button><button class="cd${comNaoLidos().length?" alerta":""}" data-go="com"><b>${comNaoLidos().length}</b><span>Comunicados novos</span></button><button class="cd" data-go="esc"><b>${esc7.length}</b><span>Turnos hoje</span></button><button class="cd" data-go="rec"><b>${recM.length}</b><span>Reconhecimentos no mês</span></button></div>
 <div class="g2c"><div class="box" style="padding:12px"><h2 class="h2">Escala de hoje</h2>${esc7.length?esc7.map(s=>`<div class="li"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}</span></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
 <div class="box" style="padding:12px"><h2 class="h2">Comunicados</h2>${G.comunicados.slice().sort(ordCom).slice(0,3).map(c=>`<div class="li"><b>${c.imp?"❗ ":""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
@@ -854,11 +911,12 @@ function drawTar(){
 const v=Q("#v-tar");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",tarClick)}
 const f=ui.ftar||"abertas",L=tarFiltradas(),dis=podeEd()?"":" disabled";
 v.innerHTML=banner()+`<div class="tb2"><div class="chips" style="margin:0">${[["abertas","Abertas"],["minhas","Minhas"],["atrasadas","Atrasadas"],["feitas","Feitas"]].map(c=>`<button class="chp${f==c[0]?" on":""}" data-ft="${c[0]}">${c[1]}</button>`).join("")}</div><span class="sp"></span>${NV2()>=2?`<button class="yb" data-t="new"${canW?"":" disabled"}>+ Nova tarefa</button>`:""}</div>
-${L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu">${esc(pessoaTxt(t))}${t.loja?" · "+esc(lojaNm(t.loja)):""} · prazo ${dBR(t.prazo)}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="x" data-te="${t.id}">Editar</button>`:""}`:""}</div></div>`).join(""):vazio("Nenhuma tarefa aqui.")}`}
+${L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu">${esc(pessoaTxt(t))}${t.loja?" · "+esc(lojaNm(t.loja)):""} · prazo ${dBR(t.prazo)}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="x" data-te="${t.id}">Editar</button>`:""}${(t.by==me.id&&NV2()>=2)||canEd?`<button class="nci sm ghost" data-tdx="${t.id}" title="Excluir tarefa" aria-label="Excluir tarefa">🗑</button>`:""}`:""}</div></div>`).join(""):vazio("Nenhuma tarefa aqui.")}`}
 async function tarClick(e){
 const ft=e.target.closest("[data-ft]");if(ft){ui.ftar=ft.dataset.ft;drawTar();return}
 const ts=e.target.closest("[data-ts]");if(ts){const[id,st]=ts.dataset.ts.split(":");await updDoc("tarefas/"+id,{st,feitoEm:st=="feito"?now():""});return}
 if(e.target.closest("[data-t=new]")&&NV2()>=2)return tarModal("");
+const tx=e.target.closest("[data-tdx]");if(tx){const t=G.tarefas.find(x=>x.id==tx.dataset.tdx);if(t&&await perguntar("\""+t.titulo+"\" será apagada para todos.",{titulo:"Excluir tarefa?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("tarefas/"+t.id);return}
 const te=e.target.closest("[data-te]");if(te)tarModal(te.dataset.te)}
 function tarModal(id){const t=G.tarefas.find(x=>x.id==id)||{};
 modal(`<h2>${id?"Editar":"Nova"} tarefa</h2><label>Título</label><input id="tt" maxlength="120" value="${esc(t.titulo||"")}"><label>Detalhes (opcional)</label><textarea id="td" rows="3" maxlength="500">${esc(t.desc||"")}</textarea>
@@ -874,8 +932,9 @@ ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n))
 const so=ui.minhaEsc;
 v.innerHTML=banner()+`<div class="tb2"><button class="ba" data-ew="-7">◀</button><b>${dBR(dias[0]).slice(0,5)} a ${dBR(dias[6]).slice(0,5)}</b><button class="ba" data-ew="7">▶</button><button class="ba" data-ew="0">Hoje</button><button class="chp${so?" on":""}" data-em="1">Só a minha</button><span class="sp"></span>${canEd?`<button class="yb" data-e="new">+ Turno</button>`:""}</div>
 ${dias.map(d=>{const L=G.escala.filter(s=>s.data==d&&(!so||s.uid==me.id)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);const dd=new Date(d+"T12:00:00").getDay();
-return `<div class="dia${d==hoje()?" hj":""}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${L.length?L.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||nameOf(s.uid)||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}${s.obs?" · "+esc(s.obs):""}</span>${canEd?`<button class="x" data-ee="${s.id}">Editar</button>`:""}</div>`).join(""):`<div class="mu" style="padding:4px 0">Sem turnos.</div>`}</div>`}).join("")}${canEd?"":`<div class="mu">Só a coordenação e a administração montam a escala.</div>`}`}
-function escClick(e){
+return `<div class="dia${d==hoje()?" hj":""}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${L.length?L.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||nameOf(s.uid)||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}${s.obs?" · "+esc(s.obs):""}</span>${canEd?`<button class="x" data-ee="${s.id}">Editar</button><button class="nci sm ghost" data-edx="${s.id}" title="Excluir turno" aria-label="Excluir turno">🗑</button>`:""}</div>`).join(""):`<div class="mu" style="padding:4px 0">Sem turnos.</div>`}</div>`}).join("")}${canEd?"":`<div class="mu">Só a coordenação e a administração montam a escala.</div>`}`}
+async function escClick(e){
+const ex=e.target.closest("[data-edx]");if(ex&&canEd){const s=G.escala.find(x=>x.id==ex.dataset.edx);if(s&&await perguntar((s.nome||"")+" · "+dBR(s.data)+" · "+(s.ini||"")+(s.fim?" às "+s.fim:""),{titulo:"Excluir este turno?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("escala/"+s.id);return}
 const w=e.target.closest("[data-ew]");if(w){const n=+w.dataset.ew;ui.wk=n?addDias(ui.wk||segunda(hoje()),n):segunda(hoje());drawEsc();return}
 if(e.target.closest("[data-em]")){ui.minhaEsc=!ui.minhaEsc;drawEsc();return}
 const n=e.target.closest("[data-e=new]");if(n)return escModal("",n.dataset.d||"");
@@ -927,8 +986,39 @@ const l=e.target.closest("[data-rl]");if(l){const r=G.rec.find(x=>x.id==l.datase
 const d=e.target.closest("[data-rd]");if(d&&await perguntar("Esse reconhecimento será apagado.",{titulo:"Excluir reconhecimento?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("reconhecimentos/"+d.dataset.rd)}
 async function recSave(){const para=Q("#rp").value,msg=Q("#rm").value.trim();if(!para||!msg)return toast("Escolha a pessoa e escreva a mensagem.");
 await setDoc("reconhecimentos/"+uid(),{para,paraNm:nameOf(para),de:me.id||"",deNm:me.name||"",selo:Q("#rs").value,msg,at:now(),likes:{}});mclose()}
+/* ---- Relatórios ---- */
+const RELS=[["resumo","📊 Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","⏳ Endereços pendentes","O que ainda falta contar",2],["canc","🚫 Endereços cancelados","Números cancelados por área",2],["pres","🕒 Presença","Entrada, saída e horas",2],["pag","💰 Pagamentos","A pagar, pagos e problemas",4]];
+function relAreas(){const R={};["Loja","Estoque"].forEach(ar=>{const by={},z=()=>({contado:0,contagem:0,pendente:0,cancelado:0}),tot=z(),pend=[],canc=[];
+D.r.filter(x=>x.area==ar).sort((a,b)=>a.a-b.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++;tot[s]++;if(s=="cancelado")canc.push({n,x});else if(s!="contado")pend.push({n,x,s})}});R[ar]={by,tot,pend,canc}});return R}
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+function relMonta(k){const nome=lojaNome(),R=relAreas(),cab=["Área","Tipo","Contados","Em contagem","Pendentes","Cancelados","Andamento"],L=[["contado","Contados"],["contagem","Em contagem"],["pendente","Pendentes"],["cancelado","Cancelados"]];let h="",csv=[];
+if(k=="resumo"){["Loja","Estoque"].forEach(ar=>{const r=R[ar],t=r.tot,at=t.contado+t.contagem+t.pendente;
+h+=`<div class="rh2">${ar} · ${t.contado} de ${at} contados (${pct(t.contado,at)})</div><table class="rt"><thead><tr><th>Tipo</th>${L.map(l=>`<th class="n">${l[1]}</th>`).join("")}<th class="n">Andamento</th></tr></thead><tbody>${Object.keys(r.by).map(tp=>{const b=r.by[tp],a=b.contado+b.contagem+b.pendente;csv.push([ar,tp,b.contado,b.contagem,b.pendente,b.cancelado,pct(b.contado,a)]);return `<tr><td>${esc(tp)}</td>${L.map(l=>`<td class="n">${b[l[0]]}</td>`).join("")}<td class="n">${pct(b.contado,a)}</td></tr>`}).join("")}<tr class="t"><td>Total ${ar}</td>${L.map(l=>`<td class="n">${t[l[0]]}</td>`).join("")}<td class="n">${pct(t.contado,at)}</td></tr></tbody></table>`;csv.push([ar,"TOTAL",t.contado,t.contagem,t.pendente,t.cancelado,pct(t.contado,at)])});
+csv.unshift(cab);const ppl=P.people,mins=ppl.reduce((s,p)=>s+(workMin(p)||0),0),ext=ppl.reduce((s,p)=>s+(+p.extra||0),0);
+h+=`<div class="rh2">Equipe</div><table class="rt"><tbody><tr><td>Escalados</td><td class="n">${ppl.length}</td></tr><tr><td>Com entrada</td><td class="n">${ppl.filter(p=>p.ent).length}</td></tr><tr><td>Com saída</td><td class="n">${ppl.filter(p=>p.sai).length}</td></tr><tr><td>Não compareceram</td><td class="n">${ppl.filter(p=>!p.ent).length}</td></tr><tr><td>Horas trabalhadas (total)</td><td class="n">${dur(mins)}</td></tr><tr><td>Hora extra (total)</td><td class="n">${dur(ext)}</td></tr>${NV2()>=4?`<tr><td>A pagar</td><td class="n">${ppl.filter(p=>stPag(p)=="pend").length}</td></tr><tr><td>Pagos</td><td class="n">${ppl.filter(p=>stPag(p)=="pago").length}</td></tr><tr><td>Com problema</td><td class="n">${ppl.filter(p=>stPag(p)=="prob").length}</td></tr>`:""}</tbody></table>`}
+if(k=="pend"){csv=[["Área","Endereço","Situação","Tipo","Descrição","Responsável"]];["Loja","Estoque"].forEach(ar=>{const r=R[ar];
+h+=`<div class="rh2">${ar} · ${r.pend.length} faltando</div>${r.pend.length?`<table class="rt"><thead><tr><th>Endereço</th><th>Situação</th><th>Tipo</th><th>Descrição</th><th>Responsável</th></tr></thead><tbody>${r.pend.map(e=>{csv.push([ar,pad(e.n),CT[e.s],e.x.tipo,e.x.desc,e.x.resp||""]);return `<tr><td><b>${pad(e.n)}</b></td><td>${CT[e.s]}</td><td>${esc(e.x.tipo)}</td><td>${esc(e.x.desc)}</td><td>${esc(e.x.resp||"")}</td></tr>`}).join("")}</tbody></table>`:`<div class="mu">Tudo contado ✓</div>`}`})}
+if(k=="canc"){csv=[["Área","Endereço","Tipo","Descrição"]];["Loja","Estoque"].forEach(ar=>{const r=R[ar];
+h+=`<div class="rh2">${ar} · ${r.canc.length} cancelado(s)</div>${r.canc.length?`<table class="rt"><thead><tr><th>Endereço</th><th>Tipo</th><th>Descrição</th></tr></thead><tbody>${r.canc.map(e=>{csv.push([ar,pad(e.n),e.x.tipo,e.x.desc]);return `<tr><td><b>${pad(e.n)}</b></td><td>${esc(e.x.tipo)}</td><td>${esc(e.x.desc)}</td></tr>`}).join("")}</tbody></table>`:`<div class="mu">Nenhum cancelado.</div>`}`})}
+if(k=="pres"){const L2=peopleSorted();let tm=0,te=0;csv=[["Nome","CPF","Entrada","Saída","Trabalhado","Hora extra","Situação"]];
+h=`<div class="rh2">${L2.length} escalado(s)</div><table class="rt"><thead><tr><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th class="n">Trabalhado</th><th class="n">Extra</th><th>Situação</th></tr></thead><tbody>${L2.map(p=>{const w=workMin(p);tm+=w||0;te+=+p.extra||0;const sit=!p.ent?"Não compareceu":!p.sai?"Em serviço":"Concluído";csv.push([p.nome,cpfT(p.cpf),dhm(p.ent),dhm(p.sai),w!=null?dur(w):"",p.extra?dur(p.extra):"",sit]);return `<tr><td>${esc(p.nome)}</td><td>${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td class="n">${w!=null?dur(w):"—"}</td><td class="n">${p.extra?dur(p.extra):"—"}</td><td>${sit}</td></tr>`}).join("")}<tr class="t"><td colspan="4">Total</td><td class="n">${dur(tm)}</td><td class="n">${dur(te)}</td><td></td></tr></tbody></table>`}
+if(k=="pag"&&NV2()>=4){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"},L2=peopleSorted(),c={};L2.forEach(p=>{const s=stPag(p);c[s]=(c[s]||0)+1});csv=[["Nome","CPF","PIX","Trabalhado","Hora extra","Situação","Pago em","Problema"]];
+h=`<div class="rh2">${Object.keys(NM).filter(s=>c[s]).map(s=>NM[s]+": "+c[s]).join(" · ")||"Ninguém escalado"}</div><table class="rt"><thead><tr><th>Nome</th><th>PIX</th><th class="n">Trabalhado</th><th class="n">Extra</th><th>Situação</th><th>Problema</th></tr></thead><tbody>${L2.map(p=>{const s=stPag(p),i=issueOf(p.id),w=workMin(p);csv.push([p.nome,cpfT(p.cpf),p.pix||"",w!=null?dur(w):"",p.extra?dur(p.extra):"",NM[s],p.pago?dhm(p.pago):"",i?i.motivo+(i.nota?" – "+i.nota:""):""]);return `<tr><td>${esc(p.nome)}</td><td>${esc(p.pix||"—")}</td><td class="n">${w!=null?dur(w):"—"}</td><td class="n">${p.extra?dur(p.extra):"—"}</td><td>${NM[s]}${p.pago?" "+nasShort(p.pago):""}</td><td>${i?esc(i.motivo):""}</td></tr>`}).join("")}</tbody></table>`}
+const r=RELS.find(x=>x[0]==k);return{titulo:r[1].replace(/^\S+\s/,""),h,csv,nome}}
+function drawRel(){const v=Q("#v-rel");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",relClick)}
+if(!D){v.innerHTML=banner()+vazio("Escolha um inventário lá em cima.");return}
+const k=ui.rel||"resumo",ok=RELS.filter(r=>NV2()>=r[3]),R=relMonta(k);
+v.innerHTML=banner()+`<div class="rl">${ok.map(r=>`<button class="rc${r[0]==k?" on":""}" data-rel="${r[0]}"><b>${r[1]}</b><span>${r[2]}</span></button>`).join("")}</div>
+<div class="tb2"><b style="font-size:17px">${esc(R.titulo)} · ${esc(R.nome)}</b><span class="sp" style="flex:1"></span><button class="nci" data-ra="print" title="Imprimir ou salvar em PDF" aria-label="Imprimir">🖨</button><button class="nci" data-ra="csv" title="Exportar para Excel (CSV)" aria-label="Exportar">${ICN.down}</button></div>
+<div class="mu" style="font-size:12px;margin:-4px 0 6px">🖨 imprimir ou salvar em PDF · ⬇ exportar para Excel. Gerado em ${dhm(now())}.</div><div class="box" style="padding:12px">${R.h}</div>`}
+function relClick(e){const b=e.target.closest("[data-rel]");if(b){ui.rel=b.dataset.rel;drawRel();return}
+const a=e.target.closest("[data-ra]");if(!a)return;const R=relMonta(ui.rel||"resumo");
+if(a.dataset.ra=="csv")return saveFile("relatorio-"+slug(R.titulo)+"-"+slug(R.nome)+".csv",csv(R.csv));
+Q("#prt").innerHTML=`<h1>${esc(R.titulo)} · ${esc(R.nome)}</h1><div class="sub">NC Inventário · inventário de ${fd(D.data)} · gerado em ${dhm(now())}</div>${R.h}`;document.body.classList.add("prel");setTimeout(()=>window.print(),150)}
+window.addEventListener("afterprint",()=>document.body.classList.remove("prel"));
 Q("#fm2").addEventListener("click",async e=>{
 const ex=e.target.closest("[data-ex]");if(ex){await react(ex.dataset.pid,ex.dataset.ex);mclose();return}
+const gs=e.target.closest("[data-gsel]");if(gs){const all=gs.dataset.gsel=="all";QA("#gl label[data-n]").forEach(l=>{if(l.style.display=="none")return;const c=l.querySelector("[data-g]");if(c)c.checked=all});gCount();return}
 const sl=e.target.closest("[data-selo]");if(sl){Q("#rs").value=sl.dataset.selo;QA("#rsel [data-selo]").forEach(b=>{const on=b===sl,c=scor(b.dataset.selo);b.style.background=on?c:"transparent";b.style.color=on?"#111":c});return}
 const r2=e.target.closest("[data-react2]");if(r2){pickReact(r2.dataset.react2);return}
 const pc=e.target.closest("#rpk [data-pcat]");if(pc){Q("#rpk").innerHTML=pickerHtml("react",pc.dataset.pcat);return}
@@ -949,6 +1039,7 @@ if(m=="paste")return doPaste();
 if(m=="glob"){let n=0;for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}}mclose();return toast(n+" adicionado(s).")}
 if(m=="extra"){const v=parseDur(Q("#exm").value);if(isNaN(v)||v>10080)return toast("Tempo inválido. Use minutos (90) ou 1:30.");for(const p of selected())await updDoc(base()+"people/"+p.id,{extra:v});ui.sel.clear();return mclose()}
 if(m=="prob"){const id=b.dataset.pid;await setDoc(base()+"issues/"+uid(),{pessoa:id,motivo:Q("#pm").value,nota:Q("#pno").value.trim(),aberto:now(),resolvido:"",by:me.id||""});return mclose()}});
+Q("#fm2").addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[data-g]"))gCount()});
 Q("#fm2").addEventListener("input",e=>{if(e.target.id=="gq"){const q=norm(e.target.value);QA("#gl [data-n]").forEach(l=>{l.style.display=l.dataset.n.includes(q)?"":"none"})}});
 Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
