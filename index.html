@@ -212,8 +212,9 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 .avt{display:flex;gap:4px;overflow-x:auto;margin-bottom:6px}.avt button{font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap}.avt button.on{background:var(--y);color:#111;border-color:var(--y)}
 .avs{max-height:190px;overflow:auto}
 /* fundo da conversa com a logo */
-.feed{background:linear-gradient(rgba(9,9,11,.45),rgba(9,9,11,.45)),url(logo-barra.jpg) center bottom 4px/100% 11vh no-repeat,url(logo-marca.jpg) center bottom calc(11vh + 10px)/auto 26vh no-repeat,#000;border-radius:12px}
-@media(max-width:700px){.feed{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url(logo-barra.jpg) center bottom 4px/100% 8vh no-repeat,url(logo-marca.jpg) center bottom calc(8vh + 8px)/78% auto no-repeat,#000}}
+.feed{height:58vh;max-height:none;background:url(fundo-barra.jpg) center bottom 4px/100% 17% no-repeat,url(fundo-marca.jpg) center 60%/auto 52% no-repeat,#000;border-radius:12px}
+@media (min-width:600px) and (orientation:portrait){.feed{height:56vh;background-size:100% 12%,56% auto;background-position:center bottom 4px,center 70%}}
+@media (max-width:599px){.feed{height:52vh;background-size:100% 10%,84% auto;background-position:center bottom 4px,center 72%}}
 .pbub[data-post]{cursor:pointer}.pbub[data-post]:hover{filter:brightness(1.12)}
 /* tela de abertura */
 #splash{position:fixed;inset:0;z-index:200;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .5s}
@@ -680,7 +681,12 @@ Q("#comp").style.display=pid&&dbm&&podeEd()?"":"none";
 const f=Q("#feed"),near=f.scrollHeight-f.scrollTop-f.clientHeight<140;
 const list=P.posts.filter(p=>NV2()>=2||p.kind!="fb"||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":true).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
 f.innerHTML=list.length?list.map(postHtml).join(""):`<div class="empty">${ui.cv=="fb"?"Nenhum feedback ainda.":"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
-if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}}
+fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}}
+/* A conversa ocupa exatamente a altura livre da tela (notebook, tablet em pé/deitado, celular). */
+function fitFeed(){const f=Q("#feed"),c=Q("#comp"),v=Q("#v-conv");if(!f||!v||v.style.display=="none")return;
+const top=f.getBoundingClientRect().top+window.scrollY,ch=c&&c.style.display!="none"?c.offsetHeight+10:0;
+f.style.height=Math.max(260,Math.round(window.innerHeight-top-ch-12))+"px"}
+window.addEventListener("resize",()=>{if(tab=="conv")fitFeed()});
 function rxHtml(p){const r=p.rx||{};const out=Object.keys(r).map(e=>{const ids=Object.keys(r[e]||{}).filter(k=>r[e][k]);return ids.length?`<button class="rx${ids.includes(me.id)?" me":""}" data-rx="${esc(e)}" data-p="${p.id}">${rxLab(e)} ${ids.length}</button>`:""}).join("");return out}
 function postHtml(p){
 const mine=p.by==me.id,col=colorOf(p.by),nm=nameOf(p.by)||p.nm||"Equipe";
