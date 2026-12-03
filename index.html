@@ -208,6 +208,9 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 #md3{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:70;align-items:center;justify-content:center;padding:14px}#md3.on{display:flex}#md3 .fm{max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#md3 .ico{font-size:34px;line-height:1;margin-bottom:6px}
 #net{display:none;position:sticky;top:0;z-index:8;background:#3a2d06;border:1px solid #f5b400;color:#fde68a;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:13px}
 #net.on{display:block}
+.icb{min-width:42px;padding:8px 10px!important;font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.avt{display:flex;gap:4px;overflow-x:auto;margin-bottom:6px}.avt button{font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap}.avt button.on{background:var(--y);color:#111;border-color:var(--y)}
+.avs{max-height:190px;overflow:auto}
 </style>
 </head>
 <body>
@@ -220,8 +223,8 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <select id="pj" aria-label="Inventário" class="ba noprint" style="max-width:240px"></select>
 <button class="yb noprint" id="pn">+ Novo inventário</button>
-<button class="ba noprint" id="pe" title="Editar nome e data do inventário">✎ Editar inventário</button>
-<button class="ba noprint dg" id="pd" title="Apagar o inventário inteiro">🗑 Excluir inventário</button>
+<button class="ba noprint icb" id="pe" title="Editar inventário (nome e data)" aria-label="Editar inventário">✎</button>
+<button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário">🗑</button>
 </div>
 <div id="tabs" class="tabs noprint"></div>
 <div id="v-end" style="display:none">
@@ -565,16 +568,24 @@ RA();
 (async()=>{
 const Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
 let dl=null,dbm=null,us=null,me={id:null,name:"",email:""},canW=true,isOwner=false,canEd=false,isAdm=false;
-const NV2=()=>window.NC_NIVEL||4,pode2=()=>podeEd()&&NV2()>=2,PAP=["","Inventariante","Líder","Coordenação","Administração"];
+const NV2=()=>window.NC_NIVEL||4,pode2=()=>podeEd()&&NV2()>=2,PAP=["","Inventariante","Líder","Coordenação","Administrador"];
 const tabOk=k=>!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
 const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
-const FUNCOES=["Inventariante","Líder","Coordenação","Administração"];
+const FUNCOES=["Inventariante","Líder","Coordenação","Administrador"];
+const ehFixo=()=>((window.NC_CONFIG&&window.NC_CONFIG.admins)||[]).map(s=>String(s).toLowerCase().trim()).includes(String(me.email||"").toLowerCase());
 const SV=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICN={check:SV('<path d="M20 6 9 17l-5-5"/>'),undo:SV('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),down:SV('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),alert:SV('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>'),all:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'),clear:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/>')};
 const AV=["🧑","👩","👨","🦸","🧙","🐱","🐶","🦊","🐼","🦁","🐯","🐸","🌟","🔥","⚡","🍀"];
+const AVC=[["Pessoas","🧑👩👨🧔👱‍♀️👱👩‍🦱👨‍🦱👩‍🦰👨‍🦰👩‍🦳👨‍🦳👩‍🦲👨‍🦲🧕👳👲🧓👵👴👧👦😎🤓🥸🤠🥳😇🤩😺"],
+["Trabalho","👷‍♀️👷🧑‍🔧👩‍🔧👨‍🔧🧑‍🏭👩‍🏭🧑‍💼👩‍💼👨‍💼🧑‍💻👩‍💻👨‍💻🧑‍🍳👩‍🍳👨‍🍳🧑‍🌾🧑‍🚒🧑‍✈️🧑‍🚀🕵️‍♀️🕵️💂🧑‍🏫🧑‍⚕️🧑‍🎨🧑‍🎤"],
+["Heróis e magia","🦸‍♀️🦸🦸‍♂️🦹‍♀️🦹🧙‍♀️🧙🧙‍♂️🧚‍♀️🧚🧝‍♀️🧝🧛‍♀️🧛🧜‍♀️🧜🧞🥷🤴👸🤖👽👾👻🐉🐲🦄🔮🪄"],
+["Bichos","🐱🐶🦊🐼🦁🐯🐸🐵🐨🐻🐰🐹🐭🐮🐷🐔🐧🐦🦉🦅🐢🐍🦖🦕🐙🦈🐬🐳🦋🐝🐞🦒🐘🦓"],
+["Comida","🍕🍔🍟🌭🌮🍣🍩🍪🎂🍰🍫🍿🍉🍓🍍🥑🌶️☕🧃🥤"],
+["Esportes","⚽🏀🏐🏈⚾🎾🏓🥊🛹🏄🚴🏋️🤸🏆🥇🎮🎲🎯🎸🎧"],
+["Símbolos","🌟⭐✨⚡🔥💥🌈☀️🌙🍀🌻🌹💎👑🚀💯❤️💛💚💙💜📦🏪🛒"]];
 const EMO=["👍","❤️","😂","😮","😢","🙏","👏","🔥","✅","⚠️","☕","📦","🎉","💪","👀","🙌"];
 const EMOC=[["😀","Carinhas","😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬😌😔😪🤤😴😷🤒🤕🤢🤮🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈💀💩🤡👻👽🤖"],
 ["👍","Gestos","👍👎👌🤌✌️🤞🤟🤘🤙👈👉👆👇☝️✋🤚🖐️🖖👋🤝🙏✍️💪👏🙌👐🤲🫶❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝"],
@@ -621,7 +632,7 @@ function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
 Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&isAdm&&G.pedidos.length)?`<i class="dot"></i>`:""}</button>`).join("")+
-`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab" data-act="fechar" title="Fechar ou reabrir o inventário">${fechado()?"🔓 Reabrir":"🔒 Fechar inventário"}</button>`:""}`}
+`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?"🔓":"🔒"}</button>`:""}`}
 function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
@@ -736,11 +747,14 @@ const dis=podeEd()?"":" disabled";
 if(ui.invv=="geral")return drawGeral(v);
 v.innerHTML=banner()+invChips()+(bd.length?`<div class="nb bd">🎂 Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
 `<div class="kp">${[["Total",tot,""],["Com entrada",ent,"ent"],["Com saída",sai,"sai"],["Sem saída",semSai,"semsai"],["Sem entrada",tot-ent,"sement"],["Hora extra",ex,"extra"]].map(k=>`<button class="cd${ui.finv==k[2]&&k[2]?" on":""}" data-fi="${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div>
-<div class="tb2"><input id="qinv" placeholder="Buscar nome ou CPF…" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do cadastro geral</button></div>
-<div class="tb2"><span class="mu" id="selc"></span><button class="ba" data-i="ent"${dis}>✓ Confirmar entrada</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba dg" data-i="tirar"${dis} title="Tirar as pessoas marcadas deste inventário">🗑 Tirar selecionados</button><button class="ba" data-i="exp">Exportar</button></div>
+<div class="tb2"><input id="qinv" placeholder="Buscar nome, CPF, horário (ex.: 16:44) ou situação (entrada, saída, concluído…)" title="Busca por nome, CPF, horário de entrada ou saída e situação do registro" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do cadastro geral</button></div>
+<div class="tb2"><span class="mu" id="selc"></span><button class="ba icb" data-i="ent"${dis} title="Confirmar entrada dos marcados" aria-label="Confirmar entrada">✓</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba dg icb" data-i="tirar"${dis} title="Tirar os marcados deste inventário" aria-label="Tirar selecionados">🗑</button><button class="ba" data-i="exp">Exportar</button></div>
 <div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th><th></th></tr></thead><tbody id="invb"></tbody></table></div>`;
 drawInvList()}
-function invVisible(){const q=norm(ui.qinv);return peopleSorted().filter(p=>{if(q&&!norm(p.nome).includes(q)&&!cpfD(p.cpf).includes(cpfD(q)||"@@"))return false;
+const invFx=s=>s.replace(/\b(sem|com) (entrada|saida)\b/g,"$1_$2").replace(/hora extra/g,"hora_extra").replace(/em andamento/g,"em_andamento");
+function invTxt(p){const st=!p.ent?"sem entrada pendente falta":!p.sai?"com entrada em andamento sem saida trabalhando registrar saida":"com entrada com saida concluido";
+return invFx(norm([p.nome,cpfT(p.cpf),cpfD(p.cpf),p.ent?"entrada "+hm(p.ent):"",p.sai?"saida "+hm(p.sai):"",st,p.extra?"hora extra":""].join(" ")))}
+function invVisible(){const tk=invFx(norm(ui.qinv).trim().replace(/\s+/g," ")).split(" ").filter(Boolean);return peopleSorted().filter(p=>{if(tk.length){const h=invTxt(p);if(!tk.every(t=>h.includes(t)))return false}
 const f=ui.finv;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="semsai")return p.ent&&!p.sai;if(f=="sement")return !p.ent;if(f=="extra")return !!p.extra;return true})}
 function drawInvList(){const b=Q("#invb");if(!b)return;const L=invVisible();
 b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário">🗑</button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do cadastro geral\" ou \"+ Cadastrar\"."}</td></tr>`;
@@ -836,42 +850,53 @@ if(a=="desp"){for(const p of S)await updDoc(base()+"people/"+p.id,{pago:""});ui.
 function probModal(id){const p=P.people.find(x=>x.id==id);if(!p)return;modal(`<h2>Sinalizar problema</h2><div class="mu">${esc(p.nome)}</div><label>Motivo</label><select id="pm"><option>PIX inválido</option><option>CPF divergente</option><option>Valor divergente</option><option>Horário divergente</option><option>Outro</option></select><label>Observação (opcional)</label><input id="pno" maxlength="200"><div class="fa"><button class="yb" data-m="prob" data-pid="${id}">Sinalizar</button><button data-m="x">Cancelar</button></div>`)}
 function drawEq(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick)}
+const ae=document.activeElement;if(ae&&(ae.id=="pnome"||ae.id=="nmail")&&v.contains(ae))return;
 const nm0=Q("#nmail")?Q("#nmail").value:"";
 const t=Date.now(),on=x=>t-(x.seen||0)<120000;
 const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
-const orig={av:mine.av||"🧑",nome:mine.nome||me.name||"",foto:mine.foto||""},pf=ui.prof||orig,suj=pf.av!=orig.av||pf.nome!=orig.nome||(pf.foto||"")!=(orig.foto||"");
+const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
+const ac=+(ui.avcat||0),lb="border:1.5px solid #fff;border-radius:10px;cursor:pointer";
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
-<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--y);display:grid;place-items:center;font-size:40px;background:var(--z2)">${avHtml(pf,84)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="ba" style="border:1.5px solid #fff;border-radius:10px;padding:8px 12px;cursor:pointer">📷 Tirar foto<input type="file" accept="image/*" capture="user" data-pfoto="1" hidden></label><label class="ba" style="border:1.5px solid #fff;border-radius:10px;padding:8px 12px;cursor:pointer">🖼️ Da galeria<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba" data-pfx="1">Remover foto</button>`:""}</div></div>
-<div class="mu" style="font-size:12px;margin-bottom:6px">${pf.foto?"Sem foto, aparece o desenho escolhido abaixo:":"Ou escolha um desenho:"}</div>
-<div class="avs">${AV.map(a=>`<button class="av${pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>
-<div class="tb2"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><span class="rb ok" style="margin:0">${PAP[NV2()]}</span></div><div class="mu" style="font-size:12px;margin-bottom:8px">A função define o que você pode fazer no app e só a administração muda.</div>
-<div class="tb2"><button class="yb" data-psave="1">Salvar alterações</button>${suj?`<span class="mu" style="color:#fde68a">Alterações não salvas</span>`:""}<span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--y);display:grid;place-items:center;font-size:40px;background:var(--z2)">${avHtml(pf,84)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="ba icb" style="${lb}" title="Tirar foto" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="user" data-pfoto="1" hidden></label><label class="ba icb" style="${lb}" title="Escolher foto da galeria" aria-label="Foto da galeria">🖼️<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba dg icb" data-pfx="1" title="Remover foto" aria-label="Remover foto">🗑</button>`:""}</div></div>
+<div class="mu" style="font-size:12px;margin-bottom:6px">Escolha uma foto ou um desenho. Vale o último que você escolher, e já fica salvo na hora.</div>
+<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i==ac?"on":""}" data-avc="${i}">${c[0]}</button>`).join("")}</div>
+<div class="avs">${emoList(AVC[ac][1]).map(a=>`<button class="av${!pf.foto&&pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>
+<div class="tb2"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><button class="yb" data-psave="1"${suj?"":" disabled"}>Salvar nome</button><span class="rb ok" style="margin:0">${PAP[NV2()]}</span></div><div class="mu" style="font-size:12px;margin-bottom:8px">A função define o que você pode fazer no app e só a administração muda.</div>
+<div class="tb2"><span class="sp"></span><button class="ba" data-sair="1">Sair da conta</button></div></div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length?L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe">🗑</button>`:""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
 function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
-function papSel(x){if(x.fixo)return `<span class="mu">Administração (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${[1,2,3].map(n=>`<option value="${n}"${(a.nivel||1)==n?" selected":""}>${PAP[n]}</option>`).join("")}</select>`}
-const papOpts=(v)=>[1,2,3].map(n=>`<option value="${n}"${(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
+function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel)}</select>`}
+const papOpts=(v)=>[1,2,3,4].map(n=>`<option value="${n}"${(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
 function admBox(nm0){if(!isAdm)return"";
 return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><span class="mav">${avHtml(p,48)}</span><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><select data-apn="${esc(p.id)}" aria-label="Função">${papOpts(1)}</select><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
 <h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${PAP[a.nivel||1]}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
-const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const nv=+(Q('[data-apn="'+p.id+'"]')||{}).value||1;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+PAP[nv]+".")}return}
+if(!isAdm&&e.target.closest("[data-ap],[data-rp],[data-addm],[data-rm],[data-rmeq]"))return toast("Só o administrador pode liberar acesso e mudar funções.");
+const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const nv=+(Q('[data-apn="'+p.id+'"]')||{}).value||1;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+PAP[nv]+".")}return}
 const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
 const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:+Q("#nmnv").value||1,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
 const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
-if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}const a=e.target.closest("[data-av]");if(a){ui.prof=Object.assign({},profAtual(),{av:a.dataset.av});drawEq();return}
-if(e.target.closest("[data-pfx]")){ui.prof=Object.assign({},profAtual(),{foto:""});drawEq();return}
-if(e.target.closest("[data-psave]")){if(!me.id)return;const pf=profAtual(),nome=(pf.nome||"").trim()||me.name||"Pessoa";await beat({av:pf.av,nome,foto:pf.foto||""});ui.prof=null;toast("Perfil salvo ✓");drawEq();return}}
+if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}const ca=e.target.closest("[data-avc]");if(ca){ui.avcat=+ca.dataset.avc;drawEq();return}
+const a=e.target.closest("[data-av]");if(a){await salvaPerfil({av:a.dataset.av,foto:""},"Desenho salvo ✓");return}
+if(e.target.closest("[data-pfx]")){await salvaPerfil({foto:""},"Foto removida ✓");return}
+if(e.target.closest("[data-psave]")){await salvaNome();return}}
+async function salvaPerfil(o,msg){if(!me.id)return toast("Não foi possível salvar: entre de novo na conta.");
+const cur=G.team.find(x=>x.id==me.id);if(cur)Object.assign(cur,o);await beat(o);toast(msg||"Perfil salvo ✓");drawEq()}
+async function salvaNome(){const n=Q("#pnome"),nome=(n?n.value:"").trim();if(!nome)return toast("Digite seu nome.");ui.pnome=null;if(n)n.blur();await salvaPerfil({nome},"Nome salvo ✓")}
 document.addEventListener("change",async e=>{if(!e.target.dataset||!e.target.dataset.pfoto)return;const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
-try{const d=await window.NC_ENCOLHE_FOTO(f);ui.prof=Object.assign({},profAtual(),{foto:d});drawEq();toast("Foto escolhida. Toque em Salvar alterações.")}catch(er){toast("Não consegui usar essa foto.")}});
-function profAtual(){const m=G.team.find(x=>x.id==me.id)||{};const o={av:m.av||"🧑",nome:m.nome||me.name||"",foto:m.foto||""};if(ui.prof)return ui.prof;const n=Q("#pnome");return Object.assign(o,n?{nome:n.value}:{})}
-document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.prof=Object.assign({},profAtual(),{nome:e.target.value})}});
-document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const nv=+f.value;await updDoc("acesso/"+f.dataset.fm,{nivel:nv});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:PAP[nv]});toast("Função alterada para "+PAP[nv]+".")}});
-async function beat(extra){if(!dbm||!me.id)return;const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
-try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}await dbm.doc("team/"+me.id).set(Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:NV2()>=4,nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o));try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
+try{const d=await window.NC_ENCOLHE_FOTO(f);if(!fotoOk(d))throw Error("grande");await salvaPerfil({foto:d},"Foto salva ✓")}catch(er){toast("Não consegui usar essa foto.")}});
+document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.pnome=e.target.value;const b=Q("[data-psave]");const mine=G.team.find(x=>x.id==me.id)||{};if(b)b.disabled=e.target.value.trim()==(mine.nome||me.name||"")}});
+document.addEventListener("keydown",e=>{if(e.target.id=="pnome"&&e.key=="Enter"){e.preventDefault();salvaNome()}});
+document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const nv=+f.value;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:PAP[nv]});toast("Função alterada para "+PAP[nv]+".")}});
+/* Só grava depois de ler a equipe no servidor: antes disso o app achava que o perfil não existia e voltava o desenho padrão. */
+async function beat(extra){if(!dbm||!me.id)return;
+if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
+const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
+try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}const novo=Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:ehFixo(),nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o);G.team.push(Object.assign({id:me.id},novo));await dbm.doc("team/"+me.id).set(novo);try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 const dBR=s=>s?s.split("-").reverse().join("/"):"—";
 const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
@@ -1057,7 +1082,8 @@ try{us=window.claude&&window.claude.use?await window.claude.use("user"):null}cat
 try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;
-if(dbm){gsubs.push(colSub("team","team",G));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
 showTab(tab);
 })();
