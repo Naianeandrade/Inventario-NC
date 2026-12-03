@@ -340,7 +340,7 @@ mapa:S('<path d="M2.5 6.5 8.5 4l7 2.5 6-2.5v13.5l-6 2.5-7-2.5-6 2.5z"/><path d="
 document.querySelectorAll("[data-ic]").forEach(e=>{e.outerHTML=ICX[e.dataset.ic]});
 const T0=[["Paredão","#38a1f3","Ex.: entrada, frios"],["Corredor","#fcd34d","Ex.: corredor 1, 2, 3, 4"],["Ponto Extra","#7c3aed","Ex.: gôndola, frente de caixa"],["Setor","#f97316","Ex.: açougue, padaria, bebidas"],["Ilhas","#14b8a6","Ex.: ilhas e meio das ilhas"],["Estoque","#94a3b8","Ex.: fora da loja, variedade"],["Câmara Fria","#2563eb","Ex.: câmara fria do estoque"],["Avaria","#ef4444","Ex.: avaria rua 2, sala da perfumaria"],["Pulmão","#d946ef","Ex.: pulmão entrada do estoque"]];
 let T=T0.map(t=>t.slice());const TC={};
-function aplTipos(l){T=Array.isArray(l)&&l.length?l.filter(t=>Array.isArray(t)&&t[0]).map(t=>[String(t[0]),/^#[0-9a-f]{6}$/i.test(t[1]||"")?t[1]:"#555555",""]):T0.map(t=>t.slice());Object.keys(TC).forEach(k=>delete TC[k]);T.forEach(t=>TC[t[0]]=t[1]);fillFt()}
+function aplTipos(l){if(Array.isArray(l))l=l.map(t=>t&&!Array.isArray(t)&&typeof t=="object"?[t.n,t.c]:t);T=Array.isArray(l)&&l.length?l.filter(t=>Array.isArray(t)&&t[0]).map(t=>[String(t[0]),/^#[0-9a-f]{6}$/i.test(t[1]||"")?t[1]:"#555555",""]):T0.map(t=>t.slice());Object.keys(TC).forEach(k=>delete TC[k]);T.forEach(t=>TC[t[0]]=t[1]);fillFt()}
 function fillFt(){const e=document.getElementById("ft");if(!e)return;const v=e.value;e.innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${esc(t[0])}</option>`).join("");e.value=v}
 const LADO={esquerdo:"Lado esquerdo",direito:"Lado direito"};
 const CT={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
@@ -499,7 +499,7 @@ function usoTipo(n){return D?D.r.filter(x=>x.tipo==n).length:0}
 function tiposDraw(){const m=$("mdt");if(!m)return;const ed=NVL()>=3&&!FECH;
 m.innerHTML=`<div class="fm" role="dialog" aria-modal="true"><h2>Tipos de endereço</h2><div class="mu" style="font-size:12px">Valem para este inventário e são copiados para os próximos. Tipo em uso não pode ser excluído.</div>${T.map((t,i)=>{const u=usoTipo(t[0]);return `<div class="tpl"><input type="color" data-tc="${i}" value="${t[1]}"${ed?"":" disabled"} aria-label="Cor de ${esc(t[0])}"><b>${esc(t[0])}</b><span class="mu">${u?u+" faixa"+(u==1?"":"s"):"sem uso"}</span>${ed?`<button type="button" class="nci sm ghost" data-tdel="${i}" title="Excluir ${esc(t[0])}" aria-label="Excluir ${esc(t[0])}">🗑</button>`:""}</div>`}).join("")}<div class="mu" id="tper" style="color:#fca5a5;min-height:18px;margin-top:6px"></div>${ed?`<label style="display:block;font-size:12px;color:var(--mu);margin:4px 0 3px">Novo tipo</label><div class="tpa"><input type="text" id="tpn" maxlength="30" placeholder="Ex.: Gôndola"><input type="color" id="tpc" value="#14b8a6" aria-label="Cor do novo tipo"></div>`:""}<div class="fa">${ed?'<button class="yb" data-tp="add">+ Incluir</button>':""}<span class="sp"></span><button data-tp="x">Fechar</button></div></div>`}
 function tiposErro(t){const e=$("tper");if(e)e.textContent=t||""}
-async function tiposGrava(l){aplTipos(l);if(db&&D){try{await db.doc("projects/"+D.id+"/meta/tipos").set({lista:l})}catch(e){tiposErro("Não foi possível salvar os tipos. Só a coordenação pode mudar os tipos.");return false}}else{try{localStorage.setItem("nc-tipos",JSON.stringify(l))}catch(e){}}
+async function tiposGrava(l){aplTipos(l);if(db&&D){try{await db.doc("projects/"+D.id+"/meta/tipos").set({lista:l.map(t=>({n:t[0],c:t[1]}))})}catch(e){tiposErro("Não foi possível salvar os tipos: "+((e&&e.message)||"verifique a internet."));return false}}else{try{localStorage.setItem("nc-tipos",JSON.stringify(l))}catch(e){}}
 const f=$("f4");if(f){const v=f.value;f.innerHTML=tipoOpts(v)}RT();RG();tiposDraw();return true}
 async function tiposInclui(){const i=$("tpn");if(!i)return;const n=i.value.trim().replace(/\s+/g," ");if(!n){tiposErro("Digite o nome do tipo.");return}
 if(T.some(t=>nrm(t[0])==nrm(n))){tiposErro("Esse tipo já existe.");return}
@@ -573,7 +573,7 @@ function pv(){
 const nome=$("p1").value.trim();if(!nome){$("p1").style.borderColor="#ef4444";return}
 const data=$("p2").value||today();
 if($("fm").dataset.pe){D.nome=nome;D.data=data}
-else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.map(x=>Object.assign({},x,{id:uid(),cont:"pendente",ov:null})):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl}).catch(()=>{})},1500)}
+else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.map(x=>Object.assign({},x,{id:uid(),cont:"pendente",ov:null})):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl.map(t=>({n:t[0],c:t[1]}))}).catch(()=>{})},1500)}
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
