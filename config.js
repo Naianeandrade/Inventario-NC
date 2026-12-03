@@ -11,7 +11,7 @@ window.NC_CONFIG = {
   },
   // Avisos com o app fechado: cole aqui a "chave Web Push" (Configurações do projeto > Cloud Messaging).
   // Enquanto estiver vazio, os avisos funcionam só com o app aberto ou minimizado.
-  vapidKey: "",
+  vapidKey: "BL38LT-pQa3-po0DdhM9cvs8WzvuhI1PzZoHc3_AwjEWTNFkbVSzRD7WCkxHoKNrMibEymEBReqDB75TWOwUGRo",
   admins: [
     "naianeandrade1720@gmail.com",
     "carlacastro_empresa@hotmail.com"
