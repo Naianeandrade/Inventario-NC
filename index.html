@@ -217,7 +217,10 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 .post.mine .prx{left:auto;right:14px}
 .prx .rx{border:0;background:none;padding:0 2px;font-size:15px;line-height:1.3;border-radius:0}.prx .rx.me{background:none;box-shadow:inset 0 -2px 0 var(--y)}.prx .rx:hover{transform:scale(1.2)}
 .prx .rxt{font-size:12px;color:#d1d5db;margin-left:4px;font-weight:600}
-.tbi{display:inline-flex;gap:6px}.tb .tbi button{height:38px}
+.tbi{display:inline-flex;gap:6px}
+.mcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+.obsb{padding:12px}.obsb h2{margin:0 0 10px;font-size:17px;color:var(--y)}
+.tb .tbi button{height:38px}
 /* fundo da conversa com a logo */
 .feed{height:58vh;max-height:none;background:url(fundo-barra.jpg) center bottom 4px/100% 17% no-repeat,url(fundo-marca.jpg) center 60%/auto 52% no-repeat,#000;border-radius:12px}
 @media (min-width:600px) and (orientation:portrait){.feed{height:56vh;background-size:100% 12%,56% auto;background-position:center bottom 4px,center 70%}}
@@ -266,11 +269,13 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 <span class="tbi"><button class="ba icb" id="lb" title="Etiquetas" aria-label="Etiquetas">🏷️</button><button class="ba icb" id="im" title="Importar endereços" aria-label="Importar">📥</button><button class="ba icb" id="ex" title="Exportar para Excel" aria-label="Exportar">📤</button><button class="ba icb" id="pr" title="Imprimir" aria-label="Imprimir">🖨️</button><button class="ba icb" id="co" title="Escolher as cores das situações" aria-label="Cores das situações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button></span>
 </div>
 <div class="mn">
+<div class="mcol">
 <div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Situação</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
 <div class="box" id="mp" style="display:none;padding:12px"></div>
+<div class="box obsb"><h2 id="ot">Observações / regras</h2><div id="obs"></div></div>
+</div>
 <aside>
 <div class="box"><h2 id="rt">Resumo</h2><div class="cards" id="cards"></div></div>
-<div class="box"><h2 id="ot">Observações / regras</h2><div id="obs"></div></div>
 <div class="box"><h2>Andamento por tipo</h2><div id="lgd"></div></div>
 </aside>
 </div>
