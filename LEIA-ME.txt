@@ -1,0 +1,53 @@
+NC INVENTÁRIO – CONTROLE DE INVENTÁRIO
+Código-fonte completo · backup de 03/12/2026 (versão do cache: nc-v22)
+=======================================================================
+
+O QUE TEM NESTE PACOTE
+----------------------
+pasta "site" (vai no GitHub, é o app em si):
+  index.html             O app inteiro: telas, abas, estilos e funcionamento.
+  shim.js                Liga o app ao Firebase: login, confirmação de e-mail,
+                         aprovação de acesso e leitura/gravação no banco.
+  config.js              Chaves do Firebase e e-mails dos administradores fixos.
+  sw.js                  Deixa o app funcionar sem internet e atualizar sozinho.
+                         Sempre que mudar algum arquivo, aumente o número da
+                         VERSAO (ex.: nc-v22 -> nc-v23).
+  manifest.webmanifest   Nome, cores e ícones do app instalado.
+  icon-192.png, icon-512.png, icon-maskable-512.png   Ícones do app.
+  logo-nc.jpg            Logo da tela de abertura.
+  fundo-marca.jpg, fundo-barra.jpg   Logo do fundo da conversa.
+
+pasta "firebase" (NÃO vai no GitHub, fica no console do Firebase):
+  firestore.rules        Regras de segurança do banco (quem pode ver e mudar
+                         cada coisa). Fica em Firestore Database -> Regras.
+
+ONDE O APP ESTÁ HOJE
+--------------------
+GitHub:   repositório Naianeandrade/Inventario-NC (publicado pelo GitHub Pages)
+Firebase: projeto inventario-nc-46116 (Firestore + Authentication)
+
+Os DADOS (inventários, pessoas, conversas, pagamentos) ficam no Firebase,
+não neste pacote. Este pacote guarda só o app.
+
+COMO RESTAURAR SE ALGO DER ERRADO
+---------------------------------
+1. GitHub: Adicionar arquivo -> Upload files -> arraste tudo da pasta "site"
+   -> Commit changes.
+2. Firebase: Firestore Database -> Regras -> cole o conteúdo de
+   firebase/firestore.rules -> Publicar.
+3. Espere 2 minutos e abra o app com Ctrl+F5.
+
+COMO MONTAR EM OUTRO LUGAR (projeto novo)
+-----------------------------------------
+1. Crie um projeto no Firebase, ative Firestore e Authentication
+   (E-mail/senha e Google).
+2. Troque as chaves em config.js pelas do projeto novo e ajuste os e-mails
+   dos administradores (também em firestore.rules, função admin()).
+3. Publique a pasta "site" em qualquer hospedagem de site (GitHub Pages,
+   Firebase Hosting etc.) e cole as regras no Firestore.
+
+NÍVEIS DE ACESSO
+----------------
+1 Inventariante · 2 Líder · 3 Coordenação · 4 Administrador
+Administradores fixos: os e-mails de config.js. Só administrador aprova
+pedidos de acesso e torna outra pessoa Administrador.

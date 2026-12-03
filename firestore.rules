@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    // Conta com e-mail e senha só vale depois de confirmar o e-mail (Google já vem confirmado).
+    function verificado() { return logado() && request.auth.token.get('email_verified', false) == true; }
+    function eu() { return request.auth.uid; }
+    function email() { return request.auth.token.email.lower(); }
+    // Administradores fixos (os mesmos do config.js).
+    function admin() { return verificado() && email() in ['naianeandrade1720@gmail.com', 'carlacastro_empresa@hotmail.com']; }
+    function acessoDoc() { return /databases/$(database)/documents/acesso/$(email()); }
+    function nv() { return !verificado() ? 0 : admin() ? 4 : exists(acessoDoc()) ? get(acessoDoc()).data.get('nivel', 1) : 0; }
+    // Administrador = fixo do config.js OU quem outro administrador aprovou com nível 4.
+    function adm() { return nv() >= 4; }
+    function so(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+    function mexe(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos); }
+    function estadoDoc(p) { return /databases/$(database)/documents/projects/$(p)/meta/estado; }
+    function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
+
+    match /pedidos/{uid} {
+      allow create, update: if verificado() && eu() == uid;
+      allow read: if logado() && (eu() == uid || adm());
+      allow delete: if adm();
+    }
+    // Liberar acesso e escolher função (inclusive Administrador): só administrador.
+    match /acesso/{em} {
+      allow read: if logado() && (adm() || email() == em);
+      allow create, update: if adm() && request.resource.data.nivel in [1, 2, 3, 4];
+      allow delete: if adm();
+    }
+    match /team/{uid} {
+      allow read: if nv() >= 1;
+      // Ninguém se cadastra como "fixo" nem com função de Administrador por conta própria.
+      allow create: if nv() >= 1 && uid == eu()
+        && request.resource.data.get('fixo', false) == admin()
+        && (request.resource.data.get('funcao', '') != 'Administrador' || adm());
+      allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
+      allow delete: if adm();
+    }
+    match /pessoas/{cpf} {
+      allow read: if nv() >= 2;
+      allow create, update: if nv() >= 3;
+      allow delete: if adm();
+    }
+    match /tarefas/{id} {
+      allow read: if nv() >= 1;
+      allow create: if nv() >= 2;
+      allow update: if nv() >= 2 || (nv() >= 1 && resource.data.resp == eu() && so(['st', 'feitoEm']));
+      allow delete: if nv() >= 3 || (nv() >= 2 && resource.data.by == eu());
+    }
+    match /escala/{id} {
+      allow read: if nv() >= 1;
+      allow write: if nv() >= 3;
+    }
+    match /comunicados/{id} {
+      allow read: if nv() >= 1;
+      allow create, delete: if nv() >= 3;
+      allow update: if nv() >= 3 || (nv() >= 1 && so(['lidos']));
+    }
+    match /reconhecimentos/{id} {
+      allow read: if nv() >= 1;
+      allow create: if nv() >= 1 && request.resource.data.de == eu();
+      allow update: if nv() >= 3 || (nv() >= 1 && so(['likes']));
+      allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
+    }
+    match /projects/{p} {
+      allow read: if nv() >= 1;
+      allow create, update: if nv() >= 3;
+      allow delete: if adm();
+      match /meta/{d} {
+        allow read: if nv() >= 1;
+        allow write: if nv() >= 3;
+      }
+      match /ranges/{r} {
+        allow read: if nv() >= 1;
+        allow create: if aberto(p) && nv() >= 2;
+        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && so(['ov', 'cont'])));
+        allow delete: if (aberto(p) && nv() >= 3) || adm();
+      }
+      match /obs/{o} {
+        allow read: if nv() >= 1;
+        allow create, update: if aberto(p) && nv() >= 2;
+        allow delete: if (aberto(p) && nv() >= 2) || adm();
+      }
+      match /people/{c} {
+        allow read: if nv() >= 2;
+        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
+        allow update: if aberto(p) && (adm() || (nv() >= 2 && !mexe(['pago'])));
+        allow delete: if (aberto(p) && nv() >= 2) || adm();
+      }
+      match /issues/{i} {
+        allow read, write: if adm();
+      }
+      match /posts/{id} {
+        allow read: if nv() >= 2 || (nv() >= 1 && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
+        allow create: if aberto(p) && nv() >= 1 && request.resource.data.by == eu();
+        allow update: if aberto(p) && (nv() >= 3 || (nv() >= 1 && so(['rx'])));
+        allow delete: if nv() >= 3 || (verificado() && resource.data.by == eu());
+      }
+    }
+  }
+}
