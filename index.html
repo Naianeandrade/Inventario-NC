@@ -277,6 +277,12 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 .cgh{display:flex;align-items:center;gap:8px;background:rgba(20,184,166,.12);border:1px solid #14b8a6;color:#5eead4;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700}
 .box.cgb{border-color:#14b8a6}
 .cgbt{background:#0d9488!important;border-color:#0d9488!important;color:#fff!important;font-weight:700}.cgbt:hover{background:#0f766e!important}.cgbt:disabled{opacity:.45}
+.tpr{display:flex;gap:6px}.tpr select{flex:1;min-width:0}.tpb{width:38px;flex:none;padding:0;border-color:var(--y);color:var(--y);font-weight:700;font-size:17px}
+.lds{display:flex;border:1.5px solid #3f3f46;border-radius:9px;overflow:hidden}.lds button{flex:1;border:0;border-radius:0;background:transparent;padding:8px 4px}.lds button+button{border-left:1px solid #3f3f46}.lds button.on{background:var(--y);color:#111;font-weight:700}
+.ldb{display:inline-block;font-size:11px;font-weight:700;color:#fde68a;background:#3a2d06;border:1px solid #b45309;border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+#mdt{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:72;align-items:center;justify-content:center;padding:14px;overflow:auto}#mdt.on{display:flex}#mdt .fm{max-width:420px;max-height:92vh;overflow:auto}
+.tpl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #27272a}.tpl input[type=color]{width:34px;height:30px;padding:2px;flex:none}.tpl b{flex:1;font-weight:600}.tpl .mu{font-size:12px}
+.tpa{display:flex;gap:6px;margin-top:6px}.tpa input[type=text]{flex:1;min-width:0}.tpa input[type=color]{width:42px;height:38px;padding:2px;flex:none}
 </style>
 </head>
 <body>
@@ -332,8 +338,11 @@ entra:S('<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M3 16h18M9 1
 sai:S('<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M3 16h18M9 11v10M15 11v10"/><path d="M12 9.5V2.2" stroke-width="3"/><path d="M8.3 5.8 12 2.2l3.7 3.6" stroke-width="3"/>').replace(/#22d3ee/g,'#60a5fa'),
 mapa:S('<path d="M2.5 6.5 8.5 4l7 2.5 6-2.5v13.5l-6 2.5-7-2.5-6 2.5z"/><path d="M8.5 4v13.5M15.5 6.5v6"/><path d="M18 14.2c0 1.6-2 3.6-2 3.6s-2-2-2-3.6a2 2 0 0 1 4 0z" fill="#22d3ee" stroke="none"/>')}})();
 document.querySelectorAll("[data-ic]").forEach(e=>{e.outerHTML=ICX[e.dataset.ic]});
-const T=[["Paredão","#38a1f3","Ex.: entrada, frios"],["Corredor","#fcd34d","Ex.: corredor 1, 2, 3, 4"],["Ponto Extra","#7c3aed","Ex.: gôndola, frente de caixa"],["Setor","#f97316","Ex.: açougue, padaria, bebidas"],["Ilhas","#14b8a6","Ex.: ilhas e meio das ilhas"],["Estoque","#94a3b8","Ex.: fora da loja, variedade"],["Câmara Fria","#2563eb","Ex.: câmara fria do estoque"],["Avaria","#ef4444","Ex.: avaria rua 2, sala da perfumaria"],["Pulmão","#d946ef","Ex.: pulmão entrada do estoque"]];
-const TC={};T.forEach(t=>TC[t[0]]=t[1]);
+const T0=[["Paredão","#38a1f3","Ex.: entrada, frios"],["Corredor","#fcd34d","Ex.: corredor 1, 2, 3, 4"],["Ponto Extra","#7c3aed","Ex.: gôndola, frente de caixa"],["Setor","#f97316","Ex.: açougue, padaria, bebidas"],["Ilhas","#14b8a6","Ex.: ilhas e meio das ilhas"],["Estoque","#94a3b8","Ex.: fora da loja, variedade"],["Câmara Fria","#2563eb","Ex.: câmara fria do estoque"],["Avaria","#ef4444","Ex.: avaria rua 2, sala da perfumaria"],["Pulmão","#d946ef","Ex.: pulmão entrada do estoque"]];
+let T=T0.map(t=>t.slice());const TC={};
+function aplTipos(l){T=Array.isArray(l)&&l.length?l.filter(t=>Array.isArray(t)&&t[0]).map(t=>[String(t[0]),/^#[0-9a-f]{6}$/i.test(t[1]||"")?t[1]:"#555555",""]):T0.map(t=>t.slice());Object.keys(TC).forEach(k=>delete TC[k]);T.forEach(t=>TC[t[0]]=t[1]);fillFt()}
+function fillFt(){const e=document.getElementById("ft");if(!e)return;const v=e.value;e.innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${esc(t[0])}</option>`).join("");e.value=v}
+const LADO={esquerdo:"Lado esquerdo",direito:"Lado direito"};
 const CT={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
 const KEY="nc-inventario-v5";
 let area="Loja",q="",ft="",fs="",uc=0;
@@ -380,10 +389,11 @@ function subCur(){
 unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
 if(!db){subId=D?D.id:null;saveCur();return}
 if(subId){const pre="projects/"+subId+"/";[...REM.keys()].forEach(k=>{if(k.indexOf(pre)==0)REM.delete(k)})}
-subId=D?D.id:null;kidsReady=false;FECH=false;saveCur();
+subId=D?D.id:null;kidsReady=false;FECH=false;saveCur();aplTipos(null);
 if(!D)return;const id=D.id,eh=()=>ERR("Não foi possível carregar os endereços. Verifique a internet e se você tem acesso a este painel.");
 unsubs.push(db.collection("projects/"+id+"/ranges").onSnapshot(sn=>{if(subId!=id)return;if(!sn.metadata.fromCache||!sn.empty)kidsReady=true;onCol("projects/"+id+"/ranges",sn)},eh));
 unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh));
+unsubs.push(db.doc("projects/"+id+"/meta/tipos").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};aplTipos(d.lista);if(ready&&D)RAs();if($("mdt")&&$("mdt").classList.contains("on"))tiposDraw()},()=>{}));
 unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}))}
 function onCol(pre,sn){
 const pl=pre.length+1;
@@ -433,15 +443,15 @@ function loadExample(){const s0=seed(),p={id:uid(),nome:"Serrano (teste)",data:t
 function cn(s,a,b){const o=new Set();String(s||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)if(n>=a&&n<=b)o.add(n)});return o.size}
 const nc=x=>x.sit=="cancelado"?x.b-x.a+1:cn(x.canc,x.a,x.b),nm=x=>x.b-x.a+1-nc(x);
 const lab=x=>x.a==x.b?pad(x.a):pad(x.a)+" – "+x.b;
-const txc=t=>t=="Corredor"||t=="Estoque"?"#111":"#fff";
+const txc=t=>lum(TC[t]||"#555555")>0.6?"#111":"#fff";
 function match(x){
 if(ft&&x.tipo!=ft)return false;
 if(fs&&!(fs=="ativo"||fs=="cancelado"?x.sit==fs:x.sit=="ativo"&&x.cont==fs))return false;
-if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b))return false}else if(!(x.desc+" "+x.tipo+" "+x.resp+" "+x.canc).toLowerCase().includes(s))return false}
+if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b))return false}else if(!(x.desc+" "+x.tipo+" "+x.resp+" "+x.canc+" "+(LADO[x.lado]||"")).toLowerCase().includes(s))return false}
 return true}
 function RT(){
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td><select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select><div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td><select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select><div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -479,22 +489,43 @@ const tot=z();Object.values(by).forEach(t=>Object.keys(tot).forEach(k=>tot[k]+=t
 const tipos=T.map(t=>t[0]).filter(k=>by[k]).concat(Object.keys(by).filter(k=>!TC[k]));
 return `<div style="border:1px solid ${ar==area?"var(--y)":"#3f3f46"};border-radius:12px;padding:4px;margin-bottom:10px">${tipos.length?row(ar,ar,"",tot,"tot","")+tipos.map(k=>row(ar,k,TC[k]||"#555",by[k],"",k)).join(""):`<div class="gh" style="padding:8px"><b>${ar}</b><span class="mu">sem endereços</span></div>`}</div>`};
 $("lgd").innerHTML=bloco("Loja")+bloco("Estoque")+`<div class="gl2">${ST.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join("")}</div><div class="mu" style="font-size:11px;margin:6px 6px 0">Toque num tipo para ver só ele na lista.</div>`}
-$("ft").innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${t[0]}</option>`).join("");
+aplTipos(null);
 const opt=(l,v)=>l.map(k=>`<option value="${k[0]}"${k[0]==v?" selected":""}>${k[1]}</option>`).join("");
+function tipoOpts(sel){const ns=T.map(t=>t[0]);if(sel&&!ns.includes(sel))ns.push(sel);return ns.map(n=>`<option${n==sel?" selected":""}>${esc(n)}</option>`).join("")}
+let tpNovo=false;
+function tiposAbre(novo){tpNovo=novo;let m=$("mdt");if(!m){m=document.createElement("div");m.id="mdt";document.body.appendChild(m);m.addEventListener("click",tiposClick);m.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.tc;if(k==null)return;const l=T.map(t=>[t[0],t[1]]);l[+k][1]=e.target.value;tiposGrava(l)});m.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.id=="tpn"){e.preventDefault();tiposInclui()}})}
+tiposDraw();m.classList.add("on");if(novo)setTimeout(()=>{const i=$("tpn");if(i)i.focus()},40)}
+function usoTipo(n){return D?D.r.filter(x=>x.tipo==n).length:0}
+function tiposDraw(){const m=$("mdt");if(!m)return;const ed=NVL()>=3&&!FECH;
+m.innerHTML=`<div class="fm" role="dialog" aria-modal="true"><h2>Tipos de endereço</h2><div class="mu" style="font-size:12px">Valem para este inventário e são copiados para os próximos. Tipo em uso não pode ser excluído.</div>${T.map((t,i)=>{const u=usoTipo(t[0]);return `<div class="tpl"><input type="color" data-tc="${i}" value="${t[1]}"${ed?"":" disabled"} aria-label="Cor de ${esc(t[0])}"><b>${esc(t[0])}</b><span class="mu">${u?u+" faixa"+(u==1?"":"s"):"sem uso"}</span>${ed?`<button type="button" class="nci sm ghost" data-tdel="${i}" title="Excluir ${esc(t[0])}" aria-label="Excluir ${esc(t[0])}">🗑</button>`:""}</div>`}).join("")}<div class="mu" id="tper" style="color:#fca5a5;min-height:18px;margin-top:6px"></div>${ed?`<label style="display:block;font-size:12px;color:var(--mu);margin:4px 0 3px">Novo tipo</label><div class="tpa"><input type="text" id="tpn" maxlength="30" placeholder="Ex.: Gôndola"><input type="color" id="tpc" value="#14b8a6" aria-label="Cor do novo tipo"></div>`:""}<div class="fa">${ed?'<button class="yb" data-tp="add">+ Incluir</button>':""}<span class="sp"></span><button data-tp="x">Fechar</button></div></div>`}
+function tiposErro(t){const e=$("tper");if(e)e.textContent=t||""}
+async function tiposGrava(l){aplTipos(l);if(db&&D){try{await db.doc("projects/"+D.id+"/meta/tipos").set({lista:l})}catch(e){tiposErro("Não foi possível salvar os tipos. Só a coordenação pode mudar os tipos.");return false}}else{try{localStorage.setItem("nc-tipos",JSON.stringify(l))}catch(e){}}
+const f=$("f4");if(f){const v=f.value;f.innerHTML=tipoOpts(v)}RT();RG();tiposDraw();return true}
+async function tiposInclui(){const i=$("tpn");if(!i)return;const n=i.value.trim().replace(/\s+/g," ");if(!n){tiposErro("Digite o nome do tipo.");return}
+if(T.some(t=>nrm(t[0])==nrm(n))){tiposErro("Esse tipo já existe.");return}
+const l=T.map(t=>[t[0],t[1]]);l.push([n,$("tpc").value]);if(!await tiposGrava(l))return;
+const f=$("f4");if(f){f.innerHTML=tipoOpts(n);f.value=n}if(tpNovo)$("mdt").classList.remove("on")}
+async function tiposClick(e){const m=$("mdt");if(e.target===m){m.classList.remove("on");return}const b=e.target.closest("[data-tp],[data-tdel]");if(!b)return;
+if(b.dataset.tp=="x"){m.classList.remove("on");return}if(b.dataset.tp=="add"){tiposInclui();return}
+const i=+b.dataset.tdel,t=T[i];if(!t)return;const u=usoTipo(t[0]);
+if(u){tiposErro(`"${t[0]}" está em uso em ${u} faixa${u==1?"":"s"}. Troque o tipo dessas faixas antes de excluir.`);return}
+if(T.length<=1){tiposErro("Precisa ficar pelo menos um tipo.");return}
+tiposGrava(T.filter((x,k)=>k!=i).map(x=>[x[0],x[1]]))}
+document.addEventListener("keydown",e=>{const m=$("mdt");if(e.key=="Escape"&&m&&m.classList.contains("on")){e.stopPropagation();m.classList.remove("on")}},true);
 function form(x){
-const n=!x;x=x||{a:D.r.filter(r=>r.area==area).reduce((s,r)=>Math.max(s,r.b),0)+1,b:"",desc:"",tipo:T[0][0],sit:"ativo",cont:"pendente",canc:"",resp:""};
+const n=!x;x=x||{a:D.r.filter(r=>r.area==area).reduce((s,r)=>Math.max(s,r.b),0)+1,b:"",desc:"",tipo:T[0]?T[0][0]:"",sit:"ativo",cont:"pendente",canc:"",resp:"",lado:""};
 $("fm").dataset.id=n?"":x.id;
-$("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><select id="f4">${T.map(t=>`<option${t[0]==x.tipo?" selected":""}>${t[0]}</option>`).join("")}</select></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51). Dica: no mapa, toque no número e use "Cancelar só este".</label><input id="f8" value="${esc(x.canc)}"><div class="fa">${PODE(2)?'<button class="yb" data-a="sv">Salvar</button>':""}<button data-a="cx">${PODE(2)?"Cancelar":"Fechar"}</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n||!PODE(3)?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
+$("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><div class="tpr"><select id="f4">${tipoOpts(x.tipo)}</select>${NVL()>=3&&!FECH?`<button type="button" class="tpb" data-a="tnew" title="Criar tipo" aria-label="Criar tipo">+</button><button type="button" class="tpb" data-a="tman" title="Incluir e excluir tipos" aria-label="Gerenciar tipos">✎</button>`:""}</div></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><label>Lado do corredor</label><input type="hidden" id="f9" value="${esc(x.lado||"")}"><div class="lds" id="lds">${[["","Nenhum"],["esquerdo","Esquerdo"],["direito","Direito"]].map(k=>`<button type="button" data-lado="${k[0]}" class="${(x.lado||"")==k[0]?"on":""}">${k[1]}</button>`).join("")}</div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51). Dica: no mapa, toque no número e use "Cancelar só este".</label><input id="f8" value="${esc(x.canc)}"><div class="fa">${PODE(2)?'<button class="yb" data-a="sv">Salvar</button>':""}<button data-a="cx">${PODE(2)?"Cancelar":"Fechar"}</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n||!PODE(3)?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
 $("md").classList.add("on")}
 const close=()=>{if(!D)return;$("md").classList.remove("on")};
 function sv(){
 const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
 if(isNaN(a)){$("f1").style.borderColor="#ef4444";return}
 if(isNaN(b))b=a;const lo=Math.min(a,b),hi=Math.max(a,b),id=$("fm").dataset.id;
-const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").value,cont:$("f6").value,resp:$("f7").value.trim(),canc:$("f8").value.trim()};
+const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").value,cont:$("f6").value,resp:$("f7").value.trim(),canc:$("f8").value.trim(),lado:$("f9")?$("f9").value:""};
 if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
-$("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const a=t.dataset.a;
+$("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const ld=t.closest&&t.closest("[data-lado]");if(ld){$("f9").value=ld.dataset.lado;document.querySelectorAll("#lds [data-lado]").forEach(b=>b.classList.toggle("on",b===ld));return}const a=t.dataset.a;if(a=="tnew"){tiposAbre(true);return}if(a=="tman"){tiposAbre(false);return}
 if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
@@ -512,8 +543,8 @@ $("ft").onchange=e=>{ft=e.target.value;RT();RG()};$("fs").onchange=e=>{fs=e.targ
 $("ar").onchange=e=>{area=e.target.value;RA()};
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
 $("ex").onclick=()=>{
-const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel"];
-const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp].map(c).join(","));
+const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
+const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp,LADO[x.lado]?x.lado:""].map(c).join(","));
 window.saveFile("enderecos-"+D.nome.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+area.toLowerCase()+".csv",[h.join(",")].concat(l).join("\n"))};
 let pdT;
 const nrm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
@@ -523,7 +554,7 @@ if(m){a=+m[1];b=+m[2];i=1}else{a=parseInt(c[0],10);b=parseInt(c[1],10);if(isNaN(
 if(isNaN(a)||isNaN(b))return null;if(b<a){const t=a;a=b;b=t}if(b-a>2000)return null;
 const tp=nrm(c[i+1]),tt=T.find(t=>nrm(t[0])==tp)||T.find(t=>tp&&(nrm(t[0]).startsWith(tp)||tp.startsWith(nrm(t[0]))));
 const ct=nrm(c[i+3]);
-return{a,b,desc:c[i]||"",tipo:tt?tt[0]:"Setor",sit:nrm(c[i+2]).startsWith("cancel")?"cancelado":"ativo",cont:ct.startsWith("contado")?"contado":ct.includes("contagem")?"contagem":"pendente",canc:c[i+4]||"",resp:c[i+5]||""}}
+return{a,b,desc:c[i]||"",tipo:tt?tt[0]:(T.find(t=>t[0]=="Setor")||T[0]||["Setor"])[0],sit:nrm(c[i+2]).startsWith("cancel")?"cancelado":"ativo",cont:ct.startsWith("contado")?"contado":ct.includes("contagem")?"contagem":"pendente",canc:c[i+4]||"",resp:c[i+5]||"",lado:nrm(c[i+6]).startsWith("esq")?"esquerdo":nrm(c[i+6]).startsWith("dir")?"direito":""}}
 function impPrev(){const p=$("imp-p");if(!p)return;const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);const n=L.reduce((s,x)=>s+x.b-x.a+1,0);p.textContent=L.length?L.length+" faixa(s) reconhecida(s) · "+n+" endereço(s)":"Nenhuma linha reconhecida ainda."}
 function formImp(){$("fm").dataset.id="";
 $("fm").innerHTML=`<h2>Importar endereços – ${area}</h2><div class="mu">Cole as linhas copiadas do Excel ou abra um arquivo CSV. Colunas, nesta ordem: <b>Módulo de</b>, <b>Até</b>, <b>Descrição</b>, <b>Tipo</b>, Situação, Contagem, Cancelados, Responsável. Só as 4 primeiras são necessárias. O arquivo do botão Exportar também serve.</div><label>Arquivo (CSV)</label><input id="imf" type="file" accept=".csv,.txt,text/csv,text/plain"><label>Ou cole aqui</label><textarea id="imt" rows="7" style="width:100%" placeholder="20&#9;28&#9;Corredor 1 – molhos e massas&#9;Corredor"></textarea><div class="mu" id="imp-p" style="margin-top:6px">Nenhuma linha reconhecida ainda.</div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx)"><input id="imr" type="checkbox" style="width:auto"> Apagar os endereços atuais de ${area} antes de importar</label><div class="fa"><button class="yb" data-a="imp">Importar</button><button data-a="cx">Cancelar</button></div>`;
@@ -542,7 +573,7 @@ function pv(){
 const nome=$("p1").value.trim();if(!nome){$("p1").style.borderColor="#ef4444";return}
 const data=$("p2").value||today();
 if($("fm").dataset.pe){D.nome=nome;D.data=data}
-else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.map(x=>Object.assign({},x,{id:uid(),cont:"pendente",ov:null})):[],o:[]};ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur()}
+else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.map(x=>Object.assign({},x,{id:uid(),cont:"pendente",ov:null})):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl}).catch(()=>{})},1500)}
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
@@ -559,7 +590,7 @@ $("md").classList.add("on")}
 function doLabels(){const sz=$("l1").value,L=expand(lbRows);if(!L.length){close();return}
 const FS={g:[150,110],m:[62,46],p:[26,19]}[sz];
 $("pl").className="s"+sz;
-$("pl").innerHTML=L.map(e=>{const d=String(e.n).length>2;return `<div class="lbl"><div class="lbt" style="background:${TC[e.x.tipo]||"#555"};color:${txc(e.x.tipo)}">${esc(e.x.tipo)}</div><div class="lbn" style="font-size:${FS[d?1:0]}mm">${pad(e.n)}</div><div class="lbd">${esc(e.x.desc)}</div><div class="lbf">${esc(e.x.area)} ${esc(D.nome)} · ${fd(D.data)}</div></div>`}).join("");
+$("pl").innerHTML=L.map(e=>{const d=String(e.n).length>2;return `<div class="lbl"><div class="lbt" style="background:${TC[e.x.tipo]||"#555"};color:${txc(e.x.tipo)}">${esc(e.x.tipo)}</div><div class="lbn" style="font-size:${FS[d?1:0]}mm">${pad(e.n)}</div><div class="lbd">${esc(e.x.desc)}${LADO[e.x.lado]?" · "+LADO[e.x.lado]:""}</div><div class="lbf">${esc(e.x.area)} ${esc(D.nome)} · ${fd(D.data)}</div></div>`}).join("");
 close();document.body.classList.add("pl");setTimeout(()=>window.print(),150)}
 window.addEventListener("afterprint",()=>document.body.classList.remove("pl"));
 $("lb").onclick=()=>askLabels(D.r.filter(x=>x.area==area&&match(x)));
@@ -575,7 +606,7 @@ if(!on)return;
 const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
-mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}</div><div>${esc(sel.x.desc)}</div>${FECH?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div></div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
+mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div></div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
 $("mp").addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t)return;const m=t.dataset.m;
 if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
@@ -630,7 +661,7 @@ $("md").classList.add("on")};
 let dbx=null;try{dbx=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){dbx=null}
 if(!dbx){SY="modo local, só neste aparelho";
 try{const a=JSON.parse(localStorage.getItem("nc-inventario-v6"));if(Array.isArray(a))a.forEach(e=>REM.set(e[0],e[1]))}catch(e){}
-ready=true;kidsReady=true;build();RA();return}
+try{aplTipos(JSON.parse(localStorage.getItem("nc-tipos")||"null"))}catch(e){}ready=true;kidsReady=true;build();RA();return}
 db=dbx;SY="compartilhado ao vivo";
 setTimeout(()=>{if(!ready){tmo=true;gate()}},10000);
 db.collection("projects").onSnapshot(sn=>{if(!sn.metadata.fromCache||!sn.empty)ready=true;onCol("projects",sn)},()=>ERR("Não foi possível carregar os inventários. Verifique a internet e se você tem acesso a este painel."));
