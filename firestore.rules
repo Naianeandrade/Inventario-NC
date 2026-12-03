@@ -15,6 +15,10 @@ service cloud.firestore {
     function so(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
     function mexe(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos); }
     function estadoDoc(p) { return /databases/$(database)/documents/projects/$(p)/meta/estado; }
+    // Quem só visualiza vê apenas as lojas que a coordenação liberou (lista "lojas" no acesso).
+    function visitante() { return nv() < 2 && exists(acessoDoc()) && get(acessoDoc()).data.get('ver', false) == true; }
+    function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
+    function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
 
     match /pedidos/{uid} {
@@ -63,22 +67,27 @@ service cloud.firestore {
       allow update: if nv() >= 3 || (nv() >= 1 && so(['likes']));
       allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
     }
+    // Avisos com o app fechado: cada aparelho guarda aqui o seu endereço de aviso.
+    match /avisos/{t} {
+      allow create, update: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
+      allow read, delete: if logado() && (resource.data.uid == eu() || adm());
+    }
     match /projects/{p} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));
       allow create, update: if nv() >= 3;
       allow delete: if adm();
       match /meta/{d} {
-        allow read: if nv() >= 1;
+        allow read: if nv() >= 1 && projOk(p);
         allow write: if nv() >= 3;
       }
       match /ranges/{r} {
-        allow read: if nv() >= 1;
+        allow read: if nv() >= 1 && projOk(p);
         allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && so(['ov', 'cont'])));
+        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont'])));
         allow delete: if (aberto(p) && nv() >= 3) || adm();
       }
       match /obs/{o} {
-        allow read: if nv() >= 1;
+        allow read: if nv() >= 1 && projOk(p);
         allow create, update: if aberto(p) && nv() >= 2;
         allow delete: if (aberto(p) && nv() >= 2) || adm();
       }
@@ -92,8 +101,8 @@ service cloud.firestore {
         allow read, write: if adm();
       }
       match /posts/{id} {
-        allow read: if nv() >= 2 || (nv() >= 1 && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
-        allow create: if aberto(p) && nv() >= 1 && request.resource.data.by == eu();
+        allow read: if nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
+        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
         allow update: if aberto(p) && (nv() >= 3 || (nv() >= 1 && so(['rx'])));
         allow delete: if nv() >= 3 || (verificado() && resource.data.by == eu());
       }

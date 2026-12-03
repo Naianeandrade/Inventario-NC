@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet.
-const VERSAO = "nc-v26";
+const VERSAO = "nc-v27";
 const APP = ["./", "./index.html", "./config.js", "./shim.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./logo-nc.jpg", "./fundo-marca.jpg", "./fundo-barra.jpg"];
 const SDK = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
@@ -38,4 +38,28 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match("./index.html")))
   );
+});
+
+// Aviso que chega com o app fechado (Firebase Cloud Messaging).
+self.addEventListener("push", e => {
+  let j = {};
+  try { j = e.data ? e.data.json() : {}; } catch (er) { j = {}; }
+  const d = Object.assign({}, j.notification || {}, j.data || {});
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    if (cs.some(c => c.visibilityState === "visible" && c.focused)) return; // o app já está na tela e mostra o aviso
+    return self.registration.showNotification(d.title || "NC Inventário", {
+      body: d.body || "", icon: "icon-192.png", badge: "icon-192.png",
+      tag: d.tag || undefined, data: { go: d.go || "" }
+    });
+  }));
+});
+// Tocou no aviso: abre o app direto na mensagem ou no pedido.
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const go = (e.notification.data || {}).go || "";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(cs => {
+    const c = cs[0];
+    if (c) { c.postMessage({ nc: "go", go: go }); return c.focus(); }
+    return self.clients.openWindow("./" + (go ? "?go=" + encodeURIComponent(go) : ""));
+  }));
 });

@@ -176,15 +176,20 @@
   function checaAcesso(u) {
     var em = String(u.email || "").toLowerCase(), chave = "nc-ok-" + u.uid, liberou = false;
     function libera() { if (espera) espera.style.display = "none"; if (!liberou) { liberou = true; resolveAcc(); } }
-    if (ehAdmin(u)) { window.NC_NIVEL = 4; return libera(); }
+    if (ehAdmin(u)) { window.NC_NIVEL = 4; window.NC_VER = false; window.NC_LOJAS = []; return libera(); }
+    // Quem só visualiza: guarda as lojas liberadas para abrir rápido (e sem internet).
+    var chVL = "nc-vl-" + u.uid, vl = null;
+    function usaVL(x) { vl = x; window.NC_VER = x.charAt(0) === "1"; try { window.NC_LOJAS = JSON.parse(x.slice(1)); } catch (e) { window.NC_LOJAS = []; } }
+    try { var vc = localStorage.getItem(chVL); usaVL(vc || ((localStorage.getItem("nc-ver") === "1" ? "1" : "0") + "[]")); } catch (e) { usaVL("0[]"); }
     try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
     var pediu = false;
     fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
       if (s.exists) {
-        var nv = Math.min(4, Math.max(1, +((s.data() || {}).nivel) || 1));
-        try { localStorage.setItem(chave, String(nv)); } catch (e) {}
-        if (liberou && window.NC_NIVEL !== nv) { location.reload(); return; }
-        window.NC_NIVEL = nv; libera(); return;
+        var dd = s.data() || {}, nv = Math.min(4, Math.max(1, +dd.nivel || 1));
+        var nvl = (dd.ver && nv < 2 ? "1" : "0") + JSON.stringify(Array.isArray(dd.lojas) ? dd.lojas : []);
+        try { localStorage.setItem(chave, String(nv)); localStorage.setItem(chVL, nvl); localStorage.setItem("nc-ver", nvl.charAt(0)); } catch (e) {}
+        if (liberou && (window.NC_NIVEL !== nv || vl !== nvl)) { location.reload(); return; }
+        window.NC_NIVEL = nv; usaVL(nvl); libera(); return;
       }
       if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
       try { localStorage.removeItem(chave); } catch (e) {}

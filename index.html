@@ -289,6 +289,21 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 #mdt{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:72;align-items:center;justify-content:center;padding:14px;overflow:auto}#mdt.on{display:flex}#mdt .fm{max-width:420px;max-height:92vh;overflow:auto}
 .tpl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #27272a}.tpl input[type=color]{width:34px;height:30px;padding:2px;flex:none}.tpl b{flex:1;font-weight:600}.tpl .mu{font-size:12px}
 .tpa{display:flex;gap:6px;margin-top:6px}.tpa input[type=text]{flex:1;min-width:0}.tpa input[type=color]{width:42px;height:38px;padding:2px;flex:none}
+.vbar{background:#3a2d06;border:1px solid #b45309;border-radius:10px;padding:8px 10px;margin-bottom:10px;position:sticky;top:0;z-index:6}.vbar[hidden]{display:none}
+.alnk{display:inline;border:0;background:none;padding:0;margin:0;color:var(--y);text-decoration:underline;text-underline-offset:3px;font-weight:700;font-size:inherit;line-height:inherit;cursor:pointer;border-radius:0}
+.prb{width:100%;margin-top:8px;border-color:var(--y);color:var(--y);font-weight:700;padding:10px}
+.tab.tal{border-color:var(--rd)}.tab .tbd,#cchips .tbd{position:absolute;top:-8px;right:-6px;background:var(--rd);color:#fff;border-radius:99px;font-size:11px;font-weight:800;min-width:19px;height:19px;line-height:19px;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #09090b}
+#cchips .chp{position:relative}
+.nsep{display:flex;align-items:center;gap:8px;color:#f09595;font-size:12px;font-weight:700;margin:2px 0;align-self:stretch}.nsep:before,.nsep:after{content:"";flex:1;height:1px;background:var(--rd)}
+.post.pnew .pbub{background:#2a1414;border-color:#e24b4a;border-left-color:var(--pc)}.post.pnew .pmeta:after{content:"nova";font-size:11px;border-radius:99px;padding:1px 7px;background:#e24b4a;color:#fff;font-weight:700}
+.post.pflash .pbub{animation:pfl 1.2s ease 3}@keyframes pfl{50%{box-shadow:0 0 0 3px var(--y)}}
+#avs{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(390px,calc(100vw - 28px))}
+.avc{background:#131316;border:1.5px solid var(--ac);border-left-width:5px;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 28px rgba(0,0,0,.6);animation:avin .25s ease}
+.avc .ai{font-size:22px;flex:none}.avc b{display:block;font-size:14px}.avc .mu{font-size:12px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.avc .yb{padding:6px 12px;flex:none}.avc .x{flex:none}
+@keyframes avin{from{transform:translateY(12px);opacity:0}}
+.nperm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#131316;border:2px solid var(--y);border-radius:12px;padding:10px 12px;margin:0 0 10px}.nperm b{display:block}
+.ljl label{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #27272a;cursor:pointer}.ljl input{width:20px;height:20px}
+.dcw{margin:0 0 12px}.dcw .dc{border-color:var(--y)}
 </style>
 </head>
 <body>
@@ -310,6 +325,7 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 <div id="fbar" class="noprint"></div>
 <div id="tabs" class="tabs noprint"></div>
 <div id="v-end" style="display:none">
+<div id="vbar" class="vbar noprint" hidden><button type="button" class="yb" id="vbk">← Voltar para a conversa</button></div>
 <div id="verb" class="nb vw noprint" style="display:none">👁 Modo visualização: você acompanha os endereços, mas não altera nada. Viu algo errado? Toque no endereço no mapa e use "Avisar sobre este endereço".</div>
 <div id="fch" class="nb fe noprint" style="display:none">🔒 Inventário fechado: só consulta. Para alterar, a coordenação precisa reabrir.</div>
 <div class="tb">
@@ -370,7 +386,7 @@ function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getE
 m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.ico?`<div class="ico">${o.ico}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
 m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
 m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
-try{window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
+try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
 let FECH=false;const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
 const REM=new Map(),BASE=new Map(),DEL=[];
@@ -445,6 +461,7 @@ function okFlash(){const b=document.getElementById("sa");if(!b)return;b.innerHTM
 function gate(){
 gateOn=true;const f=document.getElementById("fm");f.dataset.id="";
 if(!ready)f.innerHTML=`<h2>Carregando inventários…</h2><div class="mu">${tmo?"Ainda sem resposta do servidor. Verifique a internet e abra o app de novo.":"Aguarde um instante."}</div>`;
+else if(VER())f.innerHTML=`<h2>Nenhuma loja liberada</h2><div class="mu">${(window.NC_LOJAS||[]).length?"Ainda não há inventário da sua loja. Assim que a coordenação criar, ele aparece aqui sozinho.":"A coordenação ainda não liberou nenhuma loja para você. Assim que liberar, ela aparece aqui sozinha."}</div>`;
 else if(NVL()<3)f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">A coordenação ainda não criou o inventário. Assim que for criado, ele aparece aqui sozinho.</div>`;
 else f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">Crie o primeiro inventário da loja. Cada loja é um endereçamento novo.</div><div class="fa"><button class="yb" data-a="g1">+ Novo inventário</button><button data-a="g2">Carregar exemplo (Serrano teste)</button></div>`;
 document.getElementById("md").classList.add("on")}
@@ -617,23 +634,45 @@ if(!on)return;
 const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
-mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH||VER()?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}${VER()?`<button class="avb" data-m="av">💬 Avisar sobre este endereço</button>`:`<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div>`}</div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
+mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="dcw">${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH||VER()?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}${VER()?`<button class="avb" data-m="av">💬 Avisar sobre este endereço</button>`:`<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div>`}${!VER()&&window.NC_PODE_PRINT&&NC_PODE_PRINT()?'<button class="prb" data-m="pr">📷 Enviar print na conversa</button>':""}</div>`:'<div class="mu" style="font-size:13px">Toque em um endereço para ver os detalhes aqui.</div>'}</div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>`}
 $("mp").addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t)return;const m=t.dataset.m;
 if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
 if(m=="mall"){ML().vis.filter(e=>e.s!="cancelado").forEach(e=>msel.add(e.x.id+":"+e.n));RM();return}
 if(m=="mclr"){msel.clear();RM();return}
 if(m=="ma"){applyMulti(t.dataset.v);return}
-if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();if(!FECH&&!VER())pickAddr();return}
+if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();{const dc=document.querySelector("#mp .dc");if(dc&&dc.scrollIntoView)dc.scrollIntoView({block:"nearest",behavior:"smooth"})}if(!FECH&&!VER())pickAddr();return}
 const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;
 if(m=="c"){if(FECH)return;const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
 const nx=L.slice(i+1).filter(q=>q.s!="cancelado")[0];if(t.dataset.v=="contado"&&nx){selX=nx.x.id;selN=nx.n}RS();RT();RM()}
 else if(m=="av"){if(window.NC_AVISA)NC_AVISA("Endereço "+pad(selN)+" ("+area+"): ")}
+else if(m=="pr"){let d="";try{d=ncPrint(x,selN)}catch(er){ERR("Não consegui montar o print.");return}if(window.NC_PRINT)NC_PRINT(d)}
 else if(m=="e")form(x);
 else if(m=="l")askLabels([Object.assign({},x,{a:selN,b:selN,canc:"",sit:"ativo"})])});
 $("mp").addEventListener("change",e=>{if(e.target.id=="mr"){mr=e.target.value;RM()}});
 $("lgd").addEventListener("click",e=>{const g=e.target.closest("[data-gt]");if(!g)return;const tp=g.dataset.gt,ga=g.dataset.ga;if(ga&&ga!=area){area=ga;$("ar").value=ga;ft=""}ft=ft==tp?"":tp;$("ft").value=ft;if(ft)view="lista";RA();if(ft){const tw=document.querySelector(".tw");if(tw&&tw.scrollIntoView)tw.scrollIntoView({behavior:"smooth",block:"start"})}});
 $("vw").onclick=()=>{view=view=="mapa"?"lista":"mapa";RM()};
+/* Abre o mapa já no endereço n da área ar (usado pelo link das mensagens). */
+function ncGoEnd(n,ar){if(!D)return false;const nas=D.r.filter(r=>r.area==ar&&+r.a<=n&&n<=+(r.b||r.a)),x=nas.filter(r=>!cset(r).has(n))[0]||nas[0];if(!x)return false;
+if(area!=ar){area=ar;$("ar").value=ar}ft="";fs="";q="";["q","ft","fs"].forEach(i=>{if($(i))$(i).value=""});view="mapa";mr="";mfs="";multi=false;msel.clear();selX=x.id;selN=n;RA();return true}
+/* Monta uma imagem (print) com tudo sobre o endereço, para mandar na conversa. */
+function ncPrint(x,n){const st=cset(x).has(n)?"cancelado":eff(x,n),SL={pendente:"Pendente",contagem:"Em contagem",contado:"Contado",cancelado:"Cancelado"},SC={pendente:CORES.pendente,contagem:CORES.contagem,contado:CORES.contado,cancelado:"#3f3f46"};
+const rows=[["Área",x.area],["Tipo",x.tipo||"—"],["Lado",LADO[x.lado]?LADO[x.lado].replace("Lado ",""):"—"],["Descrição",x.desc||"—"],["Faixa",lab(x)],["Responsável",x.resp||"—"]];if(x.canc)rows.push(["Cancelados na faixa",x.canc]);rows.push(["Inventário",(D.nome||"")+(D.data?" · "+fd(D.data):"")]);
+const W=560,S=2,P=22,KW=150,F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',cv=document.createElement("canvas"),g=cv.getContext("2d");
+g.font="16px "+F;const vw=W-P*2-KW;
+const wrap=t=>{const out=[];let l="";String(t).split(/\s+/).filter(Boolean).forEach(w=>{const tt=l?l+" "+w:w;if(g.measureText(tt).width>vw&&l){out.push(l);l=w}else l=tt});out.push(l||"—");return out};
+const RR=rows.map(r=>({k:r[0],v:wrap(r[1])})),top=P+70,H=top+RR.reduce((s,r)=>s+r.v.length*22+16,0)+40;
+cv.width=W*S;cv.height=H*S;g.scale(S,S);
+const rr=(x0,y0,w,h,r)=>{g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x0+w,y0,x0+w,y0+h,r);g.arcTo(x0+w,y0+h,x0,y0+h,r);g.arcTo(x0,y0+h,x0,y0,r);g.arcTo(x0,y0,x0+w,y0,r);g.closePath()};
+g.fillStyle="#09090b";g.fillRect(0,0,W,H);rr(4,4,W-8,H-8,16);g.fillStyle="#131316";g.fill();g.lineWidth=3;g.strokeStyle="#f5b400";g.stroke();
+g.textBaseline="alphabetic";g.fillStyle="#f5b400";g.font="700 30px "+F;g.fillText("Endereço "+pad(n),P,P+36);
+g.font="700 14px "+F;const sl=SL[st],sw=g.measureText(sl).width+28;rr(W-P-sw,P+14,sw,30,15);g.fillStyle=SC[st];g.fill();g.fillStyle=lum(SC[st])>0.6?"#111":"#fff";g.fillText(sl,W-P-sw+14,P+34);
+g.fillStyle="#3f3f46";g.fillRect(P,P+54,W-P*2,1);
+let y=top;RR.forEach((r,i)=>{g.font="14px "+F;g.fillStyle="#9ca3af";g.fillText(r.k,P,y+16);g.font=(i==0||r.k=="Descrição"?"700 ":"")+"16px "+F;g.fillStyle="#f3f4f6";
+if(r.k=="Tipo"&&TC[x.tipo]){rr(P+KW,y+3,14,14,4);g.fillStyle=TC[x.tipo];g.fill();g.fillStyle="#f3f4f6";g.fillText(r.v[0],P+KW+22,y+16)}else r.v.forEach((l,j)=>g.fillText(l,P+KW,y+16+j*22));
+y+=r.v.length*22+16;g.fillStyle="#27272a";g.fillRect(P,y-8,W-P*2,1)});
+const d=new Date(),p2=v=>String(v).padStart(2,"0");g.font="12px "+F;g.fillStyle="#9ca3af";g.fillText("NC Inventário · print de "+p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()+" "+p2(d.getHours())+":"+p2(d.getMinutes()),P,H-18);
+return cv.toDataURL("image/png")}
 const CK={pendente:"#c0392b",contagem:"#c58a1b",contado:"#2f7d3e"};
 let CORES=Object.assign({},CK);
 try{const q=JSON.parse(localStorage.getItem("nc-cores")||"{}");Object.keys(CK).forEach(k=>{if(/^#[0-9a-f]{6}$/i.test(q[k]||""))CORES[k]=q[k]})}catch(e){}
@@ -676,7 +715,12 @@ try{const a=JSON.parse(localStorage.getItem("nc-inventario-v6"));if(Array.isArra
 try{aplTipos(JSON.parse(localStorage.getItem("nc-tipos")||"null"))}catch(e){}ready=true;kidsReady=true;build();RA();return}
 db=dbx;SY="compartilhado ao vivo";
 setTimeout(()=>{if(!ready){tmo=true;gate()}},10000);
-db.collection("projects").onSnapshot(sn=>{if(!sn.metadata.fromCache||!sn.empty)ready=true;onCol("projects",sn)},()=>ERR("Não foi possível carregar os inventários. Verifique a internet e se você tem acesso a este painel."));
+const ehp=()=>ERR("Não foi possível carregar os inventários. Verifique a internet e se você tem acesso a este painel.");
+if(VER()){/* Quem só visualiza recebe só os inventários das lojas que a coordenação liberou. */
+const ns=(Array.isArray(window.NC_LOJAS)?window.NC_LOJAS:[]).filter(Boolean).slice(0,30),parts={};
+if(!ns.length){ready=true;onCol("projects",{docs:[],empty:true,metadata:{fromCache:false}})}
+ns.forEach(n=>db.collection("projects").where("nome","==",n).onSnapshot(sn=>{parts[n]=sn.docs;if(!sn.metadata.fromCache||!sn.empty)ready=true;const all={};Object.values(parts).forEach(l=>l.forEach(d=>all[d.id]=d));const docs=Object.values(all);onCol("projects",{docs:docs,empty:!docs.length,metadata:sn.metadata})},ehp))}
+else db.collection("projects").onSnapshot(sn=>{if(!sn.metadata.fromCache||!sn.empty)ready=true;onCol("projects",sn)},ehp);
 try{const us=await window.claude.use("user");if(us){const c=await us.can("data.write");if(c===false){SY="só leitura";ERR("Você só pode ver este painel. Peça ao responsável para liberar seu acesso.");if(ready&&D)RS()}}}catch(e){}
 })();
 RA();
@@ -759,12 +803,12 @@ const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
-Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&isAdm&&G.pedidos.length)||(t[0]=="conv"&&visNovas())?`<i class="dot"></i>`:""}</button>`).join("")+
-`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?"🔓":"🔒"}</button>`:""}`}
+Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>{const n=t[0]=="conv"?totConv():t[0]=="eq"&&isAdm?G.pedidos.length:0;return `<button class="tab${t[0]==tab?" on":""}${n?" tal":""}" data-tab="${t[0]}">${t[1]}${n?`<span class="tbd">${n>99?"99+":n}</span>`:t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:""}</button>`}).join("")+
+`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?"🔓":"🔒"}</button>`:""}`;updTitulo();permBanner()}
 function unread(){return false}
-function showTab(t){if(!tabOk(t))t="pn";tab=t;
+function showTab(t){if(!tabOk(t))t="pn";if(t!="end")ui.volta=null;tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
-["pn","tar","esc","com","rec","conv","inv","pag","rel","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});
+["pn","tar","esc","com","rec","conv","inv","pag","rel","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});{const vb=Q("#vbar");if(vb)vb.hidden=!(t=="end"&&ui.volta)}
 drawTabs();draw()}
 Q("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){showTab(b.dataset.tab);return}
 if(e.target.closest("[data-act=fechar]"))toggleFechar()});
@@ -793,15 +837,17 @@ if(!v.dataset.built){v.dataset.built="1";v.innerHTML=`<div id="cb"></div><div cl
 Q("#cb").innerHTML=banner();
 if(VER2())ui.cv="vis";else if(ui.cv=="vis"&&NV2()<2)ui.cv="conv";
 const CH=VER2()?[["vis","Visitantes"]]:[["conv","Conversas"],["fb","Feedbacks"]].concat(NV2()>=2?[["vis","Visitantes"]]:[]);
-Q("#cchips").innerHTML=CH.map(c=>`<button class="chp${c[0]=="vis"?" vs":""}${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}${c[0]=="vis"&&ui.cv!="vis"&&visNovas()?'<i class="dot"></i>':""}</button>`).join("")+(ui.cv=="vis"?`<span class="mu" style="font-size:12px">${VER2()?"Sua conversa com a equipe. Ninguém de fora da coordenação vê.":"Mensagens de quem só visualiza. Use Responder para a resposta chegar na pessoa."}</span>`:"");
+Q("#cchips").innerHTML=CH.map(c=>`<button class="chp${c[0]=="vis"?" vs":""}${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}${(()=>{const n=ui.cv==c[0]&&tab=="conv"?0:naoLidos(c[0]);return n?`<span class="tbd">${n>99?"99+":n}</span>`:""})()}</button>`).join("")+(ui.cv=="vis"?`<span class="mu" style="font-size:12px">${VER2()?"Sua conversa com a equipe. Ninguém de fora da coordenação vê.":"Mensagens de quem só visualiza. Use Responder para a resposta chegar na pessoa."}</span>`:"");
 {const k=Q("#ckind");if(k)k.style.display=ui.cv=="vis"||VER2()?"none":"";if(ui.cv=="vis"&&k&&k.value!="msg"){k.value="msg";Q("#cpara").style.display="none"}}
 Q("#comp").style.display=pid&&dbm&&podeEd()?"":"none";
 const f=Q("#feed"),near=f.scrollHeight-f.scrollTop-f.clientHeight<140;
 const list=P.posts.filter(p=>NV2()>=2||(p.kind!="fb"&&p.kind!="vis")||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":ui.cv=="vis"?p.kind=="vis":p.kind!="vis").sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
-f.innerHTML=list.length?list.map(postHtml).join(""):`<div class="empty">${ui.cv=="fb"?"Nenhum feedback ainda.":"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
-fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}if(ui.cv=="vis"&&NV2()>=2&&tab=="conv"){const mx=list.reduce((m,p)=>p.at>m?p.at:m,"");if(mx>visSeen()){try{localStorage.setItem("nc-vis-seen",mx)}catch(e){}drawTabs()}}}
+const ch=ui.cv,sn0=seenOf(ch);if(tab=="conv"&&!document.hidden&&ui.nov[ch]==null&&list.some(p=>novoP(p,sn0))){ui.nov[ch]=sn0;clearTimeout(ui.novT[ch]);ui.novT[ch]=setTimeout(()=>{ui.nov[ch]=null;if(tab=="conv")drawConv()},9000)}
+const ns=ui.nov[ch];let dv=0;
+f.innerHTML=list.length?list.map(p=>{let h=postHtml(p);if(ns!=null&&novoP(p,ns)){h=h.replace('<div class="post','<div class="post pnew');if(!dv){dv=1;h='<div class="nsep">Novas</div>'+h}}return h}).join(""):`<div class="empty">${ui.cv=="fb"?"Nenhum feedback ainda.":"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
+fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}if(tab=="conv"&&!document.hidden){const mx=list.reduce((m,p)=>(p.at||"")>m?p.at:m,"");if(mx>seenOf(ch)){setSeen(ch,mx);drawTabs()}}}
 function visSeen(){try{return localStorage.getItem("nc-vis-seen")||""}catch(e){return""}}
-function visNovas(){if(NV2()<2)return false;const s=visSeen();return P.posts.some(p=>p.kind=="vis"&&p.by!=me.id&&(p.at||"")>s)}
+function visNovasAntigo(){if(NV2()<2)return false;const s=visSeen();return P.posts.some(p=>p.kind=="vis"&&p.by!=me.id&&(p.at||"")>s)}
 /* A conversa ocupa exatamente a altura livre da tela (notebook, tablet em pé/deitado, celular). */
 function fitFeed(){const f=Q("#feed"),c=Q("#comp"),v=Q("#v-conv");if(!f||!v||v.style.display=="none")return;
 const top=f.getBoundingClientRect().top+window.scrollY,ch=c&&c.style.display!="none"?c.offsetHeight+10:0;
@@ -813,11 +859,11 @@ if(p.sys)return `<div class="psys ${p.sys}"><b>${esc(p.text||"")}</b><div>por ${
 const mine=p.by==me.id,col=colorOf(p.by),nm=nameOf(p.by)||p.nm||"Equipe";
 const rp=p.reply?P.posts.find(x=>x.id==p.reply):null;
 const body=`${rp?`<div class="quote"><b>${esc(nameOf(rp.by)||rp.nm||"")}</b> ${esc((rp.text||(rp.img?"📷 Foto":rp.aud?"🎙️ Áudio":rp.stk?"Figurinha":"")).slice(0,90))}</div>`:""}
-${p.text?`<div class="ptx">${esc(p.text)}</div>`:""}${p.stk&&p.stk in STK?stkHtml(p.stk):""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
+${p.text?`<div class="ptx">${lnkEnd(esc(p.text),p.id)}</div>`:""}${p.stk&&p.stk in STK?stkHtml(p.stk):""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x" data-react="${p.id}">😀</button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x pdel" data-delp="${p.id}" title="Excluir mensagem" aria-label="Excluir mensagem">🗑</button>`:""}`:"";
-return `<div class="post${mine?" mine":""}${rxHtml(p)?" temrx":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="vis"&&!p.para?'<span class="vpl">visitante</span>':""}${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
+return `<div class="post${mine?" mine":""}${rxHtml(p)?" temrx":""}${ui.flash==p.id?" pflash":""}" data-pid="${p.id}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="vis"&&!p.para?'<span class="vpl">visitante</span>':""}${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
 function wireComp(){
 const f=Q("#comp");
 Q("#cchips").addEventListener("click",e=>{const b=e.target.closest("[data-cv]");if(b){ui.cv=b.dataset.cv;drawConv()}});
@@ -845,6 +891,7 @@ Q("#ccam").onclick=async()=>{const b=await camera("environment");if(b===false){t
 try{const d=await shrink(b);ui.pend={t:"img",d};drawDraft();toast("Foto pronta ✓ Toque em Enviar.")}catch(err){toast("Não consegui usar essa foto.")}};
 Q("#cmic").onclick=toggleRec;
 Q("#v-conv").addEventListener("click",async e=>{
+const ge=e.target.closest("[data-goend]");if(ge){goEnd(+ge.dataset.goend,ge.dataset.ga,ge.dataset.gp);return}
 const rep=e.target.closest("[data-reply]");if(rep){ui.reply=rep.dataset.reply;drawDraft();Q("#ctx").focus();return}
 const dp=e.target.closest("[data-delp]");if(dp){if(await perguntar("A mensagem some para todo mundo.",{titulo:"Excluir mensagem?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc(base()+"posts/"+dp.dataset.delp);return}
 const rx=e.target.closest("[data-rx]");if(rx){react(rx.dataset.p,rx.dataset.rx);return}
@@ -1060,13 +1107,14 @@ const papVal=x=>x=="v"?{nivel:1,ver:true,nome:"Só visualizar"}:{nivel:+x||1,ver
 const papNome=a=>a&&a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[(a&&a.nivel)||1];
 function admBox(nm0){if(!isAdm)return"";
 return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><span class="mav">${avHtml(p,48)}</span><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><select data-apn="${esc(p.id)}" aria-label="Função">${papOpts(1)}</select><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
-<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${papNome(a)}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
+<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${papNome(a)}</span>${a.ver&&(a.nivel||1)<2?` <span class="mu">· 🏬 ${(a.lojas||[]).length?esc(a.lojas.join(", ")):'<b style="color:#fca5a5">nenhuma loja</b>'}</span><button class="x" data-lojas="${esc(a.id)}">Lojas</button>`:""}<button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
 if(!isAdm&&e.target.closest("[data-ap],[data-rp],[data-addm],[data-rm],[data-rmeq]"))return toast("Só o administrador pode liberar acesso e mudar funções.");
-const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const pv=papVal((Q('[data-apn="'+p.id+'"]')||{}).value),nv=pv.nivel;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,ver:pv.ver,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+pv.nome+".")}return}
+const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const pv=papVal((Q('[data-apn="'+p.id+'"]')||{}).value),nv=pv.nivel;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,ver:pv.ver,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+pv.nome+".");if(pv.ver)lojasAbre(String(p.email).toLowerCase(),[])}return}
 const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
-const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:papVal(Q("#nmnv").value).nivel,ver:papVal(Q("#nmnv").value).ver,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado como "+papVal(Q("#nmnv").value).nome+".");draw();return}
+const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:papVal(Q("#nmnv").value).nivel,ver:papVal(Q("#nmnv").value).ver,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado como "+papVal(Q("#nmnv").value).nome+".");if(papVal(Q("#nmnv").value).ver)lojasAbre(v,[]);draw();return}
+const lj=e.target.closest("[data-lojas]");if(lj&&isAdm){const a=G.acesso.find(x=>x.id==lj.dataset.lojas);lojasAbre(lj.dataset.lojas,(a&&a.lojas)||[]);return}
 const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
 if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}if(e.target.closest("[data-pcam]")){const b=await camera("user");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");const i=Q("#pfcam");if(i)i.click();return}if(!b)return;
@@ -1082,7 +1130,7 @@ document.addEventListener("change",async e=>{if(!e.target.dataset||!e.target.dat
 try{const d=await window.NC_ENCOLHE_FOTO(f);if(!fotoOk(d))throw Error("grande");await salvaPerfil({foto:d},"Foto salva ✓")}catch(er){toast("Não consegui usar essa foto.")}});
 document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.pnome=e.target.value;const b=Q("[data-psave]");const mine=G.team.find(x=>x.id==me.id)||{};if(b)b.disabled=e.target.value.trim()==(mine.nome||me.name||"")}});
 document.addEventListener("keydown",e=>{if(e.target.id=="pnome"&&e.key=="Enter"){e.preventDefault();salvaNome()}});
-document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const pv=papVal(f.value),nv=pv.nivel;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv,ver:pv.ver});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:pv.nome});toast("Função alterada para "+pv.nome+".")}});
+document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const pv=papVal(f.value),nv=pv.nivel;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv,ver:pv.ver});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:pv.nome});toast("Função alterada para "+pv.nome+".");if(pv.ver){const a=G.acesso.find(x=>x.id==f.dataset.fm);lojasAbre(f.dataset.fm,(a&&a.lojas)||[])}}});
 /* Só grava depois de ler a equipe no servidor: antes disso o app achava que o perfil não existia e voltava o desenho padrão. */
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
@@ -1264,8 +1312,8 @@ Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
-if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false}));
-else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);draw()},()=>{}));
+if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
+else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);postsChegaram();draw()},()=>{}));
 add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"))}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P));
 if(NV2()>=4)subs.push(colSub("projects/"+id+"/issues","issues",P));
@@ -1277,9 +1325,83 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
+/* ===== Link do endereço, botão Voltar e print ===== */
+function lnkEnd(h,id){return h.replace(/Endereço (\d{1,5}) \((Loja|Estoque)\)/g,(m,n,a)=>`<button type="button" class="alnk" data-goend="${+n}" data-ga="${a}" data-gp="${id}" title="Ver o endereço ${+n} (${a})">📍 ${m}</button>`)}
+function goEnd(n,ar,post){if(typeof ncGoEnd!="function"||!ncGoEnd(n,ar))return toast("O endereço "+n+" ("+ar+") não existe neste inventário.");
+ui.volta={cv:ui.cv,post:post||""};showTab("end");setTimeout(()=>{const s=document.querySelector("#mp .dcw")||document.querySelector("#mp .mq.sel"),vb=Q("#vbar");if(s)window.scrollTo({top:Math.max(0,s.getBoundingClientRect().top+window.scrollY-(vb?vb.offsetHeight+16:16)),behavior:"smooth"})},120)}
+function voltar(){const v=ui.volta;ui.volta=null;if(v)ui.cv=v.cv;showTab("conv");if(v&&v.post)irPost(v.post)}
+Q("#vbk").addEventListener("click",voltar);
+function irPost(id,n){const el=document.querySelector(`#feed .post[data-pid="${id}"]`);if(!el){if((n||0)<12)setTimeout(()=>irPost(id,(n||0)+1),250);return}
+ui.flash=id;el.classList.add("pflash");el.scrollIntoView({block:"center",behavior:"smooth"});clearTimeout(ui.flashT);ui.flashT=setTimeout(()=>{ui.flash="";const e2=document.querySelector(".post.pflash");if(e2)e2.classList.remove("pflash")},3800)}
+window.NC_PODE_PRINT=()=>!!(dbm&&pid&&podeEd()&&!VER2());
+window.NC_PRINT=d=>{if(!imgOk(d))return toast("Não consegui montar o print.");ui.pend={t:"img",d:d};
+if(ui.volta&&ui.volta.post){ui.cv=ui.volta.cv;ui.reply=ui.volta.post}else if(ui.cv=="vis"&&!ui.reply)ui.cv="conv";
+ui.volta=null;showTab("conv");setTimeout(()=>{drawDraft();const t=Q("#ctx");if(t)t.focus();const id=ui.reply;if(id)irPost(id)},150);toast("Print pronto ✓ Escreva algo, se quiser, e toque em Enviar.")};
+
+/* ===== Mensagens não lidas por conversa ===== */
+ui.t0=now();ui.nov={};ui.novT={};ui.alertados=new Set();ui.flash="";
+const chOf=p=>p.sys?"":p.kind=="fb"?"fb":p.kind=="vis"?"vis":"conv";
+const chsOk=()=>VER2()?["vis"]:["conv","fb"].concat(NV2()>=2?["vis"]:[]);
+function vePost(p){const c=chOf(p);if(!c||!me.id||p.by==me.id)return false;if(VER2())return c=="vis"&&p.para==me.id;if(c=="vis")return NV2()>=2&&!p.para;if(c=="fb")return NV2()>=3||p.para==me.id;return true}
+const novoP=(p,s)=>vePost(p)&&(p.at||"")>s;
+function seenOf(ch){const k="nc-seen-"+ch+"-"+(pid||"");let v="";try{v=localStorage.getItem(k)||(ch=="vis"?localStorage.getItem("nc-vis-seen"):"")||""}catch(e){}if(!v){v=ui.t0;try{localStorage.setItem(k,v)}catch(e){}}return v}
+function setSeen(ch,v){try{localStorage.setItem("nc-seen-"+ch+"-"+(pid||""),v)}catch(e){}}
+function naoLidos(ch){if(!pid)return 0;const s=seenOf(ch);return P.posts.filter(p=>chOf(p)==ch&&novoP(p,s)).length}
+function totConv(){return chsOk().reduce((t,c)=>t+naoLidos(c),0)}
+function visNovas(){return naoLidos("vis")>0}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab=="conv")drawConv()});
+
+/* ===== Avisos: cartão no canto, som, título, ícone e notificação ===== */
+let AC=null;const acOn=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume()}catch(e){}};
+document.addEventListener("pointerdown",acOn,true);document.addEventListener("keydown",acOn,true);
+function bip(){try{if(!AC)return;const t=AC.currentTime;[[880,0],[1320,.17]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.3,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.15);o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+0.17)})}catch(e){}}
+function postsChegaram(){P.posts.forEach(p=>{if(ui.alertados.has(p.id))return;ui.alertados.add(p.id);
+if((p.at||"")<ui.t0||!vePost(p))return;const ch=chOf(p);if((p.at||"")<=seenOf(ch))return;if(tab=="conv"&&ui.cv==ch&&!document.hidden)return;
+const nm=nameOf(p.by)||p.nm||"Equipe",tx=(p.text||(p.img?"📷 Foto":p.aud?"🎙️ Áudio":p.stk?"Figurinha":"")).slice(0,140);
+alerta({id:p.id,ico:ch=="fb"?"📝":"💬",cor:ch=="fb"?"#a855f7":"#378add",tit:ch=="fb"?"Novo feedback":"Nova mensagem · "+(ch=="vis"?"Visitantes":"Conversas"),txt:nm+": "+tx,go:"post:"+pid+":"+p.id+":"+ch})})}
+function pedidosChegaram(){G.pedidos.forEach(p=>{const k="ped"+p.id;if(ui.alertados.has(k))return;ui.alertados.add(k);if((p.em||"")<ui.t0)return;
+alerta({id:k,ico:"🙋",cor:"#f5b400",tit:"Pedido de acesso",txt:(p.nome||p.email||"Alguém")+" quer entrar no app",go:"eq"})})}
+function alerta(a){let box=Q("#avs");if(!box){box=document.createElement("div");box.id="avs";box.className="noprint";box.setAttribute("aria-live","polite");document.body.appendChild(box);
+box.addEventListener("click",e=>{const c=e.target.closest(".avc");if(!c)return;if(e.target.closest("[data-avx]")){c.remove();return}if(e.target.closest("[data-avgo]")){c.remove();irPara(c.dataset.go)}})}
+const old=box.querySelector(`[data-avid="${a.id}"]`);if(old)old.remove();
+const el=document.createElement("div");el.className="avc";el.dataset.avid=a.id;el.dataset.go=a.go;el.style.setProperty("--ac",a.cor);
+el.innerHTML=`<span class="ai">${a.ico}</span><div style="flex:1;min-width:0"><b>${esc(a.tit)}</b><div class="mu">${esc(a.txt)}</div></div><button type="button" class="yb" data-avgo="1">Ver</button><button type="button" class="x" data-avx="1" title="Fechar aviso" aria-label="Fechar aviso">✕</button>`;
+box.appendChild(el);while(box.children.length>4)box.firstChild.remove();bip();if(document.hidden||!document.hasFocus())notifica(a)}
+function notifica(a){if(!("Notification" in window)||Notification.permission!="granted")return;const o={body:a.txt,icon:"icon-192.png",badge:"icon-192.png",tag:"nc-"+a.id,data:{go:a.go}};
+if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(a.tit,o)).catch(()=>{});else{try{const n=new Notification(a.tit,o);n.onclick=()=>{window.focus();irPara(a.go);n.close()}}catch(e){}}}
+function irPara(go){go=String(go||"");if(go=="eq"){showTab("eq");setTimeout(()=>{const h=[...document.querySelectorAll("#v-eq h2")].find(x=>/Pedidos de acesso/.test(x.textContent));if(h)h.scrollIntoView({block:"start",behavior:"smooth"})},200);return}
+const m=go.split(":");if(m[0]!="post")return;const pj=m[1],id=m[2],ch=m[3]||"conv";
+if(pj&&pj!=pid&&typeof ROOT!="undefined"&&ROOT.p.some(x=>x.id==pj)){ROOT.cur=pj;D=ROOT.p.find(x=>x.id==pj);subCur();RA()}
+if(chsOk().includes(ch))ui.cv=ch;showTab("conv");irPost(id)}
+let tituloN=-1;function updTitulo(){const n=totConv()+(isAdm?G.pedidos.length:0);if(n==tituloN)return;tituloN=n;document.title=(n?"("+(n>99?"99+":n)+") ":"")+"Controle de Inventário";
+try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(()=>{});else navigator.clearAppBadge().catch(()=>{})}}catch(e){}}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.nc=="go")irPara(d.go)});
+{const gp=new URLSearchParams(location.search).get("go");if(gp){try{history.replaceState(null,"",location.pathname)}catch(e){}setTimeout(()=>irPara(gp),1800)}}
+
+/* ===== Pedir permissão para avisar fora do app ===== */
+const PUSH=()=>!!((window.NC_CONFIG||{}).vapidKey);
+function permBanner(){const b=Q("#nperm"),quer=dbm&&me.id&&("Notification" in window)&&Notification.permission=="default"&&(()=>{try{return!localStorage.getItem("nc-notif-nao")}catch(e){return true}})();
+if(!quer){if(b)b.remove();return}if(b)return;const d=document.createElement("div");d.id="nperm";d.className="nperm noprint";
+d.innerHTML=`<span style="font-size:22px">🔔</span><div style="flex:1;min-width:200px"><b>Receber avisos ${PUSH()?"mesmo com o app fechado":"com o app aberto ou minimizado"}?</b><span class="mu" style="font-size:12px">Mensagens novas${isAdm?" e pedidos de acesso":""}. O aparelho vai pedir sua permissão.</span></div><button type="button" class="yb" data-np="sim">Ativar avisos</button><button type="button" class="ba" data-np="nao">Agora não</button>`;
+Q("#tabs").after(d);d.addEventListener("click",async e=>{const k=e.target.closest("[data-np]");if(!k)return;
+if(k.dataset.np=="nao"){try{localStorage.setItem("nc-notif-nao","1")}catch(er){}d.remove();return}
+let r="default";try{r=await Notification.requestPermission()}catch(er){}d.remove();if(r=="granted"){toast("Avisos ativados ✓");regPush()}else toast("Os avisos não foram ativados. Dá para liberar depois nas configurações do navegador.")})}
+/* Liga o aviso com o app fechado (Firebase Cloud Messaging). Só funciona depois de colocar a "vapidKey" no config.js. */
+async function regPush(){try{const C=window.NC_CONFIG||{};if(!C.vapidKey||!window.firebase||!("serviceWorker" in navigator)||!me.id||!("Notification" in window)||Notification.permission!="granted")return;
+if(!firebase.messaging)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const reg=await navigator.serviceWorker.ready,tk=await firebase.messaging().getToken({vapidKey:C.vapidKey,serviceWorkerRegistration:reg});if(!tk)return;
+await firebase.firestore().doc("avisos/"+tk).set({uid:me.id,email:me.email||"",em:now()});try{localStorage.setItem("nc-push-tk",tk)}catch(e){}}catch(e){console.warn("Avisos com o app fechado:",e)}}
+setTimeout(regPush,4000);
+
+/* ===== Lojas que cada pessoa "Só visualizar" pode ver ===== */
+function lojasAbre(em,cur){const ns=[...new Set((typeof ROOT!="undefined"?ROOT.p:[]).map(p=>p.nome).filter(Boolean))].sort((a,b)=>norm(a)<norm(b)?-1:1);(cur||[]).forEach(n=>{if(!ns.includes(n))ns.push(n)});
+modal(`<h2>Lojas que ${esc(em)} pode ver</h2><div class="mu">Quem só visualiza vê apenas os inventários destas lojas. Os inventários novos de uma loja marcada aparecem sozinhos.</div><div class="ljl">${ns.length?ns.map(n=>`<label><input type="checkbox" data-lj="${esc(n)}"${(cur||[]).includes(n)?" checked":""}> ${esc(n)}</label>`).join(""):'<div class="mu">Nenhum inventário criado ainda.</div>'}</div><div class="fa"><button class="yb" data-ljsave="${esc(em)}">Salvar lojas</button><button data-ljx="1">Cancelar</button></div>`)}
+Q("#md2").addEventListener("click",async e=>{if(e.target.closest("[data-ljx]")){mclose();return}const b=e.target.closest("[data-ljsave]");if(!b)return;
+const l=QA("#fm2 [data-lj]").filter(c=>c.checked).map(c=>c.dataset.lj);mclose();if(await updDoc("acesso/"+b.dataset.ljsave,{lojas:l}))toast(l.length?"Lojas salvas ✓ "+l.join(", "):"Lojas salvas ✓ Sem loja marcada, a pessoa não vê nenhum inventário.")});
+
 window.NC_AVISA=txt=>{ui.cv="vis";showTab("conv");setTimeout(()=>{const t=Q("#ctx");if(t){t.value=txt;t.focus();t.setSelectionRange(txt.length,txt.length)}},80)};
 if(dbm&&me.email&&NV2()<2){gsubs.push(dbm.doc("acesso/"+String(me.email).toLowerCase()).onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.ver;try{localStorage.setItem("nc-ver",v?"1":"0")}catch(e){}if(v!=!!window.NC_VER){window.NC_VER=v;if(typeof RA=="function")RA();showTab(tab)}},()=>{}))}
 else if(NV2()>=2){window.NC_VER=false;try{localStorage.setItem("nc-ver","0")}catch(e){}}
