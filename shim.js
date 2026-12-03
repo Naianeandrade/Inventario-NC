@@ -124,7 +124,9 @@
       try { if (fotoNova) localStorage.setItem("nc-foto-pend", fotoNova); } catch (e) {}
       msgL("Criando conta…", true);
       auth.createUserWithEmailAndPassword(em, se).then(function (cr) {
-        return cr.user.updateProfile({ displayName: nome }).then(function () { return cr.user.reload(); }).then(function () { location.reload(); });
+        return cr.user.updateProfile({ displayName: nome })
+          .then(function () { return cr.user.sendEmailVerification().catch(function () {}); })
+          .then(function () { return cr.user.reload(); }).then(function () { location.reload(); });
       }).catch(function (e) { msgL(erroAuth(e)); });
     });
     on("ncReset", function () {
@@ -179,7 +181,7 @@
     var pediu = false;
     fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
       if (s.exists) {
-        var nv = Math.min(3, Math.max(1, +((s.data() || {}).nivel) || 1));
+        var nv = Math.min(4, Math.max(1, +((s.data() || {}).nivel) || 1));
         try { localStorage.setItem(chave, String(nv)); } catch (e) {}
         if (liberou && window.NC_NIVEL !== nv) { location.reload(); return; }
         window.NC_NIVEL = nv; libera(); return;
@@ -191,8 +193,56 @@
     }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
   }
 
+  /* ---------- confirmação de e-mail (contas com e-mail e senha) ---------- */
+  var verif = null, verifTimer = 0;
+  function precisaVerificar(u) {
+    return !u.emailVerified && (u.providerData || []).some(function (p) { return p && p.providerId === "password"; });
+  }
+  function mostraVerificar(u, msg, ok) {
+    if (!verif) {
+      verif = document.createElement("div");
+      verif.style.cssText = "position:fixed;inset:0;z-index:65;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
+      document.body.appendChild(verif);
+    }
+    var bt = "width:100%;padding:12px;font-size:15px;font-weight:700;border-radius:12px;cursor:pointer;margin-top:10px;";
+    verif.innerHTML = '<div style="max-width:380px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' +
+      '<img src="icon-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400">' +
+      '<h1 style="font-size:22px;margin:16px 0 8px">Confirme seu e-mail</h1>' +
+      '<div style="color:#9ca3af;line-height:1.5">Enviamos um link de confirmação para:</div>' +
+      '<div style="margin:10px 0;padding:10px;border:1px solid #3f3f46;border-radius:10px;color:#f5b400;font-weight:700;overflow-wrap:anywhere">' + escH(u.email) + '</div>' +
+      '<div style="color:#9ca3af;line-height:1.5;font-size:13px">Abra o e-mail (olhe também o spam), toque no link e volte aqui. O app abre sozinho.</div>' +
+      '<button id="ncJaConf" style="' + bt + 'border:0;background:#f5b400;color:#111">Já confirmei</button>' +
+      '<button id="ncReenv" style="' + bt + 'border:1.5px solid #3f3f46;background:transparent;color:#f3f4f6">Reenviar e-mail</button>' +
+      '<div id="ncVerMsg" style="margin-top:12px;font-size:13px;color:' + (ok ? "#86efac" : "#fca5a5") + '">' + escH(msg || "") + '</div>' +
+      '<button id="ncVerSair" style="' + CSSL + ';margin-top:8px">Entrar com outra conta</button></div>';
+    verif.style.display = "flex";
+    function confere(avisa) {
+      return u.reload().then(function () {
+        if (auth.currentUser && auth.currentUser.emailVerified) {
+          clearInterval(verifTimer);
+          return auth.currentUser.getIdToken(true).then(function () { location.reload(); });
+        }
+        if (avisa) mostraVerificar(u, "Ainda não confirmado. Toque no link do e-mail primeiro.");
+      }).catch(function () { if (avisa) mostraVerificar(u, "Sem internet. Conecte e tente de novo."); });
+    }
+    el("ncJaConf").onclick = function () { confere(true); };
+    el("ncReenv").onclick = function () {
+      u.sendEmailVerification().then(function () { mostraVerificar(u, "E-mail reenviado ✓ Veja a caixa de entrada e o spam.", true); })
+        .catch(function (e) { mostraVerificar(u, (e && e.code === "auth/too-many-requests") ? "Muitos envios. Espere alguns minutos." : erroAuth(e)); });
+    };
+    el("ncVerSair").onclick = function () { window.NC_SAIR(); };
+    clearInterval(verifTimer);
+    verifTimer = setInterval(function () { if (!document.hidden) confere(false); }, 5000);
+  }
+
+  auth.languageCode = "pt-BR";
   auth.getRedirectResult().catch(function (e) { mostraLogin("Não foi possível entrar: " + (e && e.message || "")); });
   auth.onAuthStateChanged(function (u) {
+    if (u && precisaVerificar(u)) {
+      if (tela) tela.style.display = "none";
+      if (document.body) mostraVerificar(u); else document.addEventListener("DOMContentLoaded", function () { mostraVerificar(u); });
+      return;
+    }
     if (u) {
       if (tela) tela.style.display = "none"; resolveUser(u);
       if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
@@ -218,7 +268,7 @@
     var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
     mostraErro(m);
   }
-  function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function (cb, er) { return q.onSnapshot(cb, er); } }; }
+  function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
   var DB = {
     collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
@@ -230,7 +280,7 @@
           r.update.apply(r, a).catch(falha); return Promise.resolve();
         },
         delete: function () { r.delete().catch(falha); return Promise.resolve(); },
-        onSnapshot: function (cb, er) { return r.onSnapshot(cb, er); }
+        onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
     }
   };
