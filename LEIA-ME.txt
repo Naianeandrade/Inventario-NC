@@ -1,5 +1,5 @@
 NC INVENTÁRIO – CONTROLE DE INVENTÁRIO
-Código-fonte completo · backup de 03/12/2026 (versão do cache: nc-v25)
+Código-fonte completo · backup de 03/12/2026 (versão do cache: nc-v26)
 =======================================================================
 
 O QUE TEM NESTE PACOTE
@@ -11,7 +11,7 @@ pasta "site" (vai no GitHub, é o app em si):
   config.js              Chaves do Firebase e e-mails dos administradores fixos.
   sw.js                  Deixa o app funcionar sem internet e atualizar sozinho.
                          Sempre que mudar algum arquivo, aumente o número da
-                         VERSAO (ex.: nc-v25 -> nc-v23).
+                         VERSAO (ex.: nc-v26 -> nc-v23).
   manifest.webmanifest   Nome, cores e ícones do app instalado.
   icon-192.png, icon-512.png, icon-maskable-512.png   Ícones do app.
   logo-nc.jpg            Logo da tela de abertura.
