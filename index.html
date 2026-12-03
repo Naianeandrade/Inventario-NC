@@ -277,6 +277,12 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 .cgh{display:flex;align-items:center;gap:8px;background:rgba(20,184,166,.12);border:1px solid #14b8a6;color:#5eead4;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700}
 .box.cgb{border-color:#14b8a6}
 .cgbt{background:#0d9488!important;border-color:#0d9488!important;color:#fff!important;font-weight:700}.cgbt:hover{background:#0f766e!important}.cgbt:disabled{opacity:.45}
+.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#3b0d0d;border:1px solid #ef4444;color:#fecaca;border-radius:10px;padding:9px 12px;margin:0 0 10px}.fbi{font-size:20px}.fbs2{font-size:12px;color:#fca5a5}.fbr{border-color:#ef4444;color:#fecaca;background:transparent}
+.psys{align-self:center;text-align:center;max-width:440px;background:#1f1f24;border:1px solid #ef4444;border-radius:12px;padding:8px 14px;color:#f3f4f6}.psys div{font-size:12px;color:#d1d5db}.psys.reaberto{border-color:#22c55e}.psys .pdel{font-size:12px}
+.nb.vw{background:#172033;border-color:#3b82f6;color:#bfdbfe}
+.avb{width:100%;margin-top:10px;border-color:#60a5fa;color:#93c5fd;font-weight:700;padding:10px}
+.vpl{font-size:11px;border-radius:99px;padding:1px 7px;background:#164e63;color:#a5f3fc;font-weight:700}
+.chp.vs{border-color:#0e7490;color:#67e8f9;position:relative}.chp.vs.on{background:#0e7490;color:#fff}.chp .dot,.tab .dot{position:absolute;top:2px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--rd)}
 .tpr{display:flex;gap:6px}.tpr select{flex:1;min-width:0}.tpb{width:38px;flex:none;padding:0;border-color:var(--y);color:var(--y);font-weight:700;font-size:17px}
 .lds{display:flex;border:1.5px solid #3f3f46;border-radius:9px;overflow:hidden}.lds button{flex:1;border:0;border-radius:0;background:transparent;padding:8px 4px}.lds button+button{border-left:1px solid #3f3f46}.lds button.on{background:var(--y);color:#111;font-weight:700}
 .ldb{display:inline-block;font-size:11px;font-weight:700;color:#fde68a;background:#3a2d06;border:1px solid #b45309;border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
@@ -301,8 +307,10 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 <button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário">🗑</button>
 <button class="ba noprint icb" id="shb" title="Compartilhar o app (link e QR Code)" aria-label="Compartilhar o app">📲</button>
 </div>
+<div id="fbar" class="noprint"></div>
 <div id="tabs" class="tabs noprint"></div>
 <div id="v-end" style="display:none">
+<div id="verb" class="nb vw noprint" style="display:none">👁 Modo visualização: você acompanha os endereços, mas não altera nada. Viu algo errado? Toque no endereço no mapa e use "Avisar sobre este endereço".</div>
 <div id="fch" class="nb fe noprint" style="display:none">🔒 Inventário fechado: só consulta. Para alterar, a coordenação precisa reabrir.</div>
 <div class="tb">
 <input id="q" placeholder="Buscar módulo, corredor ou descrição…">
@@ -362,7 +370,8 @@ function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getE
 m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.ico?`<div class="ico">${o.ico}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
 m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
 m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
-let FECH=false;const NVL=()=>window.NC_NIVEL||4,PODE=n=>NVL()>=n&&!FECH;
+try{window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
+let FECH=false;const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
 const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
@@ -451,7 +460,7 @@ if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b
 return true}
 function RT(){
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td><select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select><div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp" style="background:${TC[x.tipo]||"#555"};color:${txc(x.tipo)}">${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td>${VER()?`<span class="cs ${x.cont}" style="display:inline-block;text-align:center">${CT[x.cont]}</span>`:`<select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select>`}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -476,8 +485,10 @@ $("ot").textContent="Observações / regras";
 const oed=PODE(2);
 $("obs").innerHTML=[oarea].map(ar=>{const l=D.o.filter(x=>x.area==ar);
 return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?l.map(x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação"${oed?"":" disabled"}>${IC[x.k]}</button><input data-f="t" value="${esc(x.t)}"${oed?"":" readonly"}>${oed?`<button class="x" data-a="od" aria-label="Remover">✕</button>`:"<span></span>"}</div>`).join(""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("")}
-function RP(){$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}</option>`).join("")}
-function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",FECH)}
+const FE={},FES={};
+function subFE(){if(!db)return;ROOT.p.forEach(p=>{if(FES[p.id])return;FES[p.id]=db.doc("projects/"+p.id+"/meta/estado").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.fechado;if(FE[p.id]!==v){FE[p.id]=v;if(ready&&D)RP()}},()=>{})})}
+function RP(){subFE();$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${(p.id==D.id?FECH:FE[p.id])?"🔒":"🟢"} ${esc(p.nome)} · ${fd(p.data)}</option>`).join("")}
+function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()))}
 function RA(){perm();if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
 function RAs(){if(!ready||!D){RA();return}const a=document.activeElement;if(a&&a.closest&&a.closest("#obs")){RP();RT();RS();RM()}else RA()}
 function RG(){const z=()=>({contado:0,contagem:0,pendente:0,cancelado:0});
@@ -530,7 +541,7 @@ if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();e
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
-$("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH)return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
+$("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH||VER())return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
 $("obs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||!PODE(2))return;if(b.dataset.a=="oadd"){oadd(b.dataset.ar);return}const id=b.closest("[data-id]").dataset.id;
 if(b.dataset.a=="k"){const o=D.o.filter(x=>x.id==id)[0];o.k=NX[o.k]}else{DEL.push("projects/"+D.id+"/obs/"+id);D.o=D.o.filter(x=>x.id!=id)}save();RO()});
 $("obs").addEventListener("input",e=>{const r=e.target.closest("[data-id]");if(r&&PODE(2)){D.o.filter(x=>x.id==r.dataset.id)[0].t=e.target.value;save()}});
@@ -606,17 +617,18 @@ if(!on)return;
 const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Pendente",contagem:"Em contagem",contado:"Contado"};
-mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div></div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
+mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="chips">${[["","Todos"],["pendente","Pendentes"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Pendente</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH||VER()?"":`<div class="g3"><button data-m="c" data-v="pendente">Pendente</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}${VER()?`<button class="avb" data-m="av">💬 Avisar sobre este endereço</button>`:`<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div>`}</div>`:'<div class="mu">Toque em um endereço para ver os detalhes.</div>'}`}
 $("mp").addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t)return;const m=t.dataset.m;
 if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
 if(m=="mall"){ML().vis.filter(e=>e.s!="cancelado").forEach(e=>msel.add(e.x.id+":"+e.n));RM();return}
 if(m=="mclr"){msel.clear();RM();return}
 if(m=="ma"){applyMulti(t.dataset.v);return}
-if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();if(!FECH)pickAddr();return}
+if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();if(!FECH&&!VER())pickAddr();return}
 const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;
 if(m=="c"){if(FECH)return;const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
 const nx=L.slice(i+1).filter(q=>q.s!="cancelado")[0];if(t.dataset.v=="contado"&&nx){selX=nx.x.id;selN=nx.n}RS();RT();RM()}
+else if(m=="av"){if(window.NC_AVISA)NC_AVISA("Endereço "+pad(selN)+" ("+area+"): ")}
 else if(m=="e")form(x);
 else if(m=="l")askLabels([Object.assign({},x,{a:selN,b:selN,canc:"",sit:"ativo"})])});
 $("mp").addEventListener("change",e=>{if(e.target.id=="mr"){mr=e.target.value;RM()}});
@@ -641,7 +653,7 @@ const tg=g&&g.dataset.go=="obs"?$("obs"):(view=="mapa"?$("mp"):document.querySel
 document.addEventListener("input",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k||!CK[k])return;CORES[k]=e.target.value;aplCores()});
 document.addEventListener("change",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k||!CK[k])return;salvaCores()});
 function selKeys(){const ok=new Set(ML().L.filter(e=>e.s!="cancelado").map(e=>e.x.id+":"+e.n));return[...msel].filter(k=>ok.has(k))}
-function mBar(){if(FECH)return"";if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
+function mBar(){if(FECH||VER())return"";if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
 const n=selKeys().length;
 return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button></div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Pendente"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>`}
 function applyMulti(v){const ks=selKeys();if(!ks.length)return;
@@ -674,7 +686,8 @@ RA();
 const Q=s=>document.querySelector(s),QA=s=>[...document.querySelectorAll(s)];
 let dl=null,dbm=null,us=null,me={id:null,name:"",email:""},canW=true,isOwner=false,canEd=false,isAdm=false;
 const NV2=()=>window.NC_NIVEL||4,pode2=()=>podeEd()&&NV2()>=2,PAP=["","Inventariante","Líder","Coordenação","Administrador"];
-const tabOk=k=>!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
+const VER2=()=>!!window.NC_VER&&NV2()<2;
+const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
 const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
@@ -746,7 +759,7 @@ const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
-Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&isAdm&&G.pedidos.length)?`<i class="dot"></i>`:""}</button>`).join("")+
+Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>`<button class="tab${t[0]==tab?" on":""}" data-tab="${t[0]}">${t[1]}${(t[0]=="com"&&comNaoLidos().length)||(t[0]=="eq"&&isAdm&&G.pedidos.length)||(t[0]=="conv"&&visNovas())?`<i class="dot"></i>`:""}</button>`).join("")+
 `<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?"🔓":"🔒"}</button>`:""}`}
 function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";tab=t;
@@ -757,9 +770,16 @@ Q("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");i
 if(e.target.closest("[data-act=fechar]"))toggleFechar()});
 async function toggleFechar(){
 if(!await perguntar(fechado()?"A equipe volta a poder marcar contagens e alterar endereços, inventariantes, pagamentos e conversas.":"Ninguém poderá alterar endereços, contagens, inventariantes, pagamentos e conversas até a coordenação reabrir. Tudo continua visível para consulta.",fechado()?{titulo:"Reabrir "+lojaNome()+"?",ok:"🔓 Reabrir",ico:"🔓"}:{titulo:"Fechar "+lojaNome()+"?",ok:"🔒 Fechar inventário",perigo:true,ico:"🔒"}))return;
-await setDoc(base()+"meta/estado",{fechado:!fechado(),em:now(),por:me.id||""})}
-let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();else if(tab=="rel")drawRel();drawTabs()})}
-function banner(){return(!dbm?`<div class="nb">Estas abas precisam do banco de dados da equipe. Configure o arquivo config.js.</div>`:"")+(!pid&&dbm?`<div class="nb">Escolha ou crie um inventário (loja) lá em cima.</div>`:"")+(fechado()?`<div class="nb fe">🔒 Inventário fechado: só consulta.</div>`:"")+(canW?"":`<div class="nb">Você só pode ver. Peça acesso para participar.</div>`)}
+const fechar=!fechado(),c=contados(),aviso=x=>setDoc(base()+"posts/"+uid(),{kind:"msg",sys:x,by:me.id||"",nm:me.name||"",at:now(),text:(x=="fechado"?"🔒 Inventário "+lojaNome()+" fechado":"🔓 Inventário "+lojaNome()+" reaberto"),res:c.ok+" de "+c.at+" contados"});
+if(fechar)await aviso("fechado");
+await setDoc(base()+"meta/estado",{fechado:fechar,em:now(),por:me.id||""});
+if(!fechar)await aviso("reaberto")}
+function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.round(ok/at*100):0}}
+function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
+b.innerHTML=`<div class="fbar"><span class="fbi">🔒</span><div style="flex:1;min-width:180px"><b>Inventário fechado</b> por ${esc(quem)}${m.em?" em "+dhm(m.em):""}<div class="fbs2">Resultado: ${c.ok} de ${c.at} endereços contados (${c.pc}%). Só consulta.</div></div>${canEd&&dbm&&pid?`<button class="fbr" data-act="fechar">🔓 Reabrir</button>`:""}</div>`}
+Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar()});
+let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;drawFbar();if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();else if(tab=="rel")drawRel();drawTabs()})}
+function banner(){return(!dbm?`<div class="nb">Estas abas precisam do banco de dados da equipe. Configure o arquivo config.js.</div>`:"")+(!pid&&dbm?`<div class="nb">Escolha ou crie um inventário (loja) lá em cima.</div>`:"")+""+(canW?"":`<div class="nb">Você só pode ver. Peça acesso para participar.</div>`)}
 function imgOk(s){return typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)}
 function audOk(s){return typeof s=="string"&&/^data:audio\/[a-z0-9.+-]+(;codecs=[a-z0-9.,-]+)?;base64,[A-Za-z0-9+\/=]+$/i.test(s)}
 function drawConv(){
@@ -771,12 +791,17 @@ if(!v.dataset.built){v.dataset.built="1";v.innerHTML=`<div id="cb"></div><div cl
 <button type="button" id="cemo" class="ib" title="Emojis e figurinhas">😀</button><button type="button" id="ccam" class="ib" title="Tirar foto" aria-label="Tirar foto">📷</button><input type="file" id="cph" accept="image/*" capture="environment" hidden><label class="ib" title="Foto da galeria">🖼️<input type="file" id="cgl" accept="image/*" hidden></label><button type="button" id="cmic" class="ib" title="Gravar áudio">🎙️</button>
 <span class="sp"></span><button class="yb" type="submit">Enviar</button></div><div id="cpick" class="pkr" hidden></div></form>`;wireComp()}
 Q("#cb").innerHTML=banner();
-Q("#cchips").innerHTML=[["conv","Conversas"],["fb","Feedbacks"]].map(c=>`<button class="chp${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}</button>`).join("");
+if(VER2())ui.cv="vis";else if(ui.cv=="vis"&&NV2()<2)ui.cv="conv";
+const CH=VER2()?[["vis","Visitantes"]]:[["conv","Conversas"],["fb","Feedbacks"]].concat(NV2()>=2?[["vis","Visitantes"]]:[]);
+Q("#cchips").innerHTML=CH.map(c=>`<button class="chp${c[0]=="vis"?" vs":""}${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}${c[0]=="vis"&&ui.cv!="vis"&&visNovas()?'<i class="dot"></i>':""}</button>`).join("")+(ui.cv=="vis"?`<span class="mu" style="font-size:12px">${VER2()?"Sua conversa com a equipe. Ninguém de fora da coordenação vê.":"Mensagens de quem só visualiza. Use Responder para a resposta chegar na pessoa."}</span>`:"");
+{const k=Q("#ckind");if(k)k.style.display=ui.cv=="vis"||VER2()?"none":"";if(ui.cv=="vis"&&k&&k.value!="msg"){k.value="msg";Q("#cpara").style.display="none"}}
 Q("#comp").style.display=pid&&dbm&&podeEd()?"":"none";
 const f=Q("#feed"),near=f.scrollHeight-f.scrollTop-f.clientHeight<140;
-const list=P.posts.filter(p=>NV2()>=2||p.kind!="fb"||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":true).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
+const list=P.posts.filter(p=>NV2()>=2||(p.kind!="fb"&&p.kind!="vis")||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":ui.cv=="vis"?p.kind=="vis":p.kind!="vis").sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
 f.innerHTML=list.length?list.map(postHtml).join(""):`<div class="empty">${ui.cv=="fb"?"Nenhum feedback ainda.":"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
-fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}}
+fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}if(ui.cv=="vis"&&NV2()>=2&&tab=="conv"){const mx=list.reduce((m,p)=>p.at>m?p.at:m,"");if(mx>visSeen()){try{localStorage.setItem("nc-vis-seen",mx)}catch(e){}drawTabs()}}}
+function visSeen(){try{return localStorage.getItem("nc-vis-seen")||""}catch(e){return""}}
+function visNovas(){if(NV2()<2)return false;const s=visSeen();return P.posts.some(p=>p.kind=="vis"&&p.by!=me.id&&(p.at||"")>s)}
 /* A conversa ocupa exatamente a altura livre da tela (notebook, tablet em pé/deitado, celular). */
 function fitFeed(){const f=Q("#feed"),c=Q("#comp"),v=Q("#v-conv");if(!f||!v||v.style.display=="none")return;
 const top=f.getBoundingClientRect().top+window.scrollY,ch=c&&c.style.display!="none"?c.offsetHeight+10:0;
@@ -784,6 +809,7 @@ f.style.height=Math.max(260,Math.round(window.innerHeight-top-ch-12))+"px"}
 window.addEventListener("resize",()=>{if(tab=="conv")fitFeed()});
 function rxHtml(p){const r=p.rx||{};let tot=0;const out=Object.keys(r).map(e=>{const ids=Object.keys(r[e]||{}).filter(k=>r[e][k]);tot+=ids.length;return ids.length?`<button class="rx${ids.includes(me.id)?" me":""}" data-rx="${esc(e)}" data-p="${p.id}" title="${ids.map(nameOf).filter(Boolean).join(", ")||ids.length+" reação"}">${rxLab(e)}</button>`:""}).join("");return tot?`<div class="prx">${out}${tot>1?`<span class="rxt">${tot}</span>`:""}</div>`:""}
 function postHtml(p){
+if(p.sys)return `<div class="psys ${p.sys}"><b>${esc(p.text||"")}</b><div>por ${esc(nameOf(p.by)||p.nm||"")} · ${dhm(p.at)}${p.res?" · "+esc(p.res):""}</div>${(p.by==me.id||canEd)&&podeEd()?`<button class="x pdel" data-delp="${p.id}" title="Excluir aviso" aria-label="Excluir aviso">🗑</button>`:""}</div>`;
 const mine=p.by==me.id,col=colorOf(p.by),nm=nameOf(p.by)||p.nm||"Equipe";
 const rp=p.reply?P.posts.find(x=>x.id==p.reply):null;
 const body=`${rp?`<div class="quote"><b>${esc(nameOf(rp.by)||rp.nm||"")}</b> ${esc((rp.text||(rp.img?"📷 Foto":rp.aud?"🎙️ Áudio":rp.stk?"Figurinha":"")).slice(0,90))}</div>`:""}
@@ -791,17 +817,17 @@ ${p.text?`<div class="ptx">${esc(p.text)}</div>`:""}${p.stk&&p.stk in STK?stkHtm
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x" data-react="${p.id}">😀</button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x pdel" data-delp="${p.id}" title="Excluir mensagem" aria-label="Excluir mensagem">🗑</button>`:""}`:"";
-return `<div class="post${mine?" mine":""}${rxHtml(p)?" temrx":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
+return `<div class="post${mine?" mine":""}${rxHtml(p)?" temrx":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="vis"&&!p.para?'<span class="vpl">visitante</span>':""}${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
 function wireComp(){
 const f=Q("#comp");
 Q("#cchips").addEventListener("click",e=>{const b=e.target.closest("[data-cv]");if(b){ui.cv=b.dataset.cv;drawConv()}});
 f.onsubmit=async e=>{e.preventDefault();if(!podeEd()||!pid)return;
-const text=Q("#ctx").value.trim();const kind=Q("#ckind").value;
+const text=Q("#ctx").value.trim();let kind=Q("#ckind").value;if(ui.cv=="vis"||VER2())kind="vis";let visPara="";if(kind=="vis"&&!VER2()){const rp=ui.reply?P.posts.find(x=>x.id==ui.reply):null;visPara=rp?(rp.para||rp.by):"";if(!visPara||visPara==me.id)return toast("Toque em Responder na mensagem da pessoa para a resposta chegar nela.")}
 if(!text&&!ui.pend)return toast("Escreva algo ou anexe foto/áudio.");
 if(kind=="fb"&&!text)return toast("Escreva o feedback.");
 const id=uid(),o={kind,by:me.id||"",nm:me.name||"",at:now(),text:text};
 if(ui.reply)o.reply=ui.reply;if(ui.pend){if(ui.pend.t=="img")o.img=ui.pend.d;else o.aud=ui.pend.d}
-if(kind=="fb"){o.st="aberto";o.para=Q("#cpara").value||""}
+if(kind=="fb"){o.st="aberto";o.para=Q("#cpara").value||""}if(kind=="vis"&&visPara)o.para=visPara;
 Q("#ctx").value="";ui.reply="";ui.pend=null;drawDraft();ui.stick=true;
 await setDoc(base()+"posts/"+id,o)};
 Q("#ckind").addEventListener("change",()=>{const fb=Q("#ckind").value=="fb",s=Q("#cpara");s.style.display=fb?"":"none";if(fb)s.innerHTML=`<option value="">Para: Coordenação</option>`+G.team.filter(t=>t.id!=me.id).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(t=>`<option value="${t.id}">Para: ${esc(t.nome||"Pessoa")}</option>`).join("")});
@@ -1028,17 +1054,19 @@ v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><
 ${L.length?L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(x.funcao||"Inventariante")}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":"visto "+ago(x.seen)}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe">🗑</button>`:""}</div>`).join(""):`<div class="empty">Ninguém abriu o app ainda.</div>`}
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
 function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
-function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel)}</select>`}
-const papOpts=(v)=>[1,2,3,4].map(n=>`<option value="${n}"${(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
+function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel,a.ver&&(a.nivel||1)<2)}</select>`}
+const papOpts=(v,ver)=>`<option value="v"${ver?" selected":""}>Só visualizar</option>`+[1,2,3,4].map(n=>`<option value="${n}"${!ver&&(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
+const papVal=x=>x=="v"?{nivel:1,ver:true,nome:"Só visualizar"}:{nivel:+x||1,ver:false,nome:PAP[+x||1]};
+const papNome=a=>a&&a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[(a&&a.nivel)||1];
 function admBox(nm0){if(!isAdm)return"";
 return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><span class="mav">${avHtml(p,48)}</span><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><select data-apn="${esc(p.id)}" aria-label="Função">${papOpts(1)}</select><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
-<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${PAP[a.nivel||1]}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
+<h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${papNome(a)}</span><button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
 if(!isAdm&&e.target.closest("[data-ap],[data-rp],[data-addm],[data-rm],[data-rmeq]"))return toast("Só o administrador pode liberar acesso e mudar funções.");
-const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const nv=+(Q('[data-apn="'+p.id+'"]')||{}).value||1;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+PAP[nv]+".")}return}
+const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const pv=papVal((Q('[data-apn="'+p.id+'"]')||{}).value),nv=pv.nivel;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,ver:pv.ver,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+pv.nome+".")}return}
 const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
-const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:+Q("#nmnv").value||1,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
+const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:papVal(Q("#nmnv").value).nivel,ver:papVal(Q("#nmnv").value).ver,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado como "+papVal(Q("#nmnv").value).nome+".");draw();return}
 const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
 if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}if(e.target.closest("[data-pcam]")){const b=await camera("user");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");const i=Q("#pfcam");if(i)i.click();return}if(!b)return;
@@ -1054,7 +1082,7 @@ document.addEventListener("change",async e=>{if(!e.target.dataset||!e.target.dat
 try{const d=await window.NC_ENCOLHE_FOTO(f);if(!fotoOk(d))throw Error("grande");await salvaPerfil({foto:d},"Foto salva ✓")}catch(er){toast("Não consegui usar essa foto.")}});
 document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.pnome=e.target.value;const b=Q("[data-psave]");const mine=G.team.find(x=>x.id==me.id)||{};if(b)b.disabled=e.target.value.trim()==(mine.nome||me.name||"")}});
 document.addEventListener("keydown",e=>{if(e.target.id=="pnome"&&e.key=="Enter"){e.preventDefault();salvaNome()}});
-document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const nv=+f.value;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:PAP[nv]});toast("Função alterada para "+PAP[nv]+".")}});
+document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const pv=papVal(f.value),nv=pv.nivel;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv,ver:pv.ver});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:pv.nome});toast("Função alterada para "+pv.nome+".")}});
 /* Só grava depois de ler a equipe no servidor: antes disso o app achava que o perfil não existia e voltava o desenho padrão. */
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
@@ -1089,6 +1117,7 @@ const ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).leng
 inv=`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Inventário atual · ${esc(D.nome)}</h2>
 <div class="g2c" style="margin:0 0 10px">${["Loja","Estoque"].map(ar=>{const a=AR[ar];return `<div class="dc clk" data-go="end" data-area="${ar}"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-size:15px">${ar}</b><span class="mu">${a.ok} de ${a.at} contados · ${a.pc}%</span></div><div class="pbr"><i style="width:${a.pc}%"></i></div>${a.cg?`<div class="mu" style="font-size:12px;margin-top:4px">${a.cg} em contagem</div>`:""}</div>`}).join("")}</div>
 <div class="kp"><button class="cd" data-go="end" data-area="Loja"><b>${AR.Loja.at}</b><span>Endereços loja</span></button><button class="cd" data-go="end" data-area="Estoque"><b>${AR.Estoque.at}</b><span>Endereços estoque</span></button>${NV2()>=2?`<button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
+if(VER2()){v.innerHTML=banner()+inv;return}
 v.innerHTML=banner()+inv+`<div class="kp"><button class="cd" data-go="tar"><b>${minhas.length}</b><span>Minhas tarefas</span></button><button class="cd${atr.length?" alerta":""}" data-go="tar"><b>${atr.length}</b><span>Atrasadas</span></button><button class="cd${comNaoLidos().length?" alerta":""}" data-go="com"><b>${comNaoLidos().length}</b><span>Comunicados novos</span></button><button class="cd" data-go="esc"><b>${esc7.length}</b><span>Turnos hoje</span></button><button class="cd" data-go="rec"><b>${recM.length}</b><span>Reconhecimentos no mês</span></button></div>
 <div class="g2c"><div class="box" style="padding:12px"><h2 class="h2">Escala de hoje</h2>${esc7.length?esc7.map(s=>`<div class="li"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}</span></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
 <div class="box" style="padding:12px"><h2 class="h2">Comunicados</h2>${G.comunicados.slice().sort(ordCom).slice(0,3).map(c=>`<div class="li"><b>${c.imp?"❗ ":""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
@@ -1251,6 +1280,9 @@ if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:tru
 if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
+window.NC_AVISA=txt=>{ui.cv="vis";showTab("conv");setTimeout(()=>{const t=Q("#ctx");if(t){t.value=txt;t.focus();t.setSelectionRange(txt.length,txt.length)}},80)};
+if(dbm&&me.email&&NV2()<2){gsubs.push(dbm.doc("acesso/"+String(me.email).toLowerCase()).onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.ver;try{localStorage.setItem("nc-ver",v?"1":"0")}catch(e){}if(v!=!!window.NC_VER){window.NC_VER=v;if(typeof RA=="function")RA();showTab(tab)}},()=>{}))}
+else if(NV2()>=2){window.NC_VER=false;try{localStorage.setItem("nc-ver","0")}catch(e){}}
 showTab(tab);
 })();
 </script>
