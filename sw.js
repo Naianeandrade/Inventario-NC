@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir sem internet.
-const VERSAO = "nc-v15";
-const APP = ["./", "./index.html", "./config.js", "./shim.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+const VERSAO = "nc-v17";
+const APP = ["./", "./index.html", "./config.js", "./shim.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./logo-nc.jpg", "./logo-marca.jpg", "./logo-barra.jpg"];
 const SDK = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",

@@ -211,9 +211,28 @@ input[type=checkbox]{accent-color:#f5b400;width:17px;height:17px}
 .icb{min-width:42px;padding:8px 10px!important;font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .avt{display:flex;gap:4px;overflow-x:auto;margin-bottom:6px}.avt button{font-size:12px;padding:4px 10px;border-radius:99px;white-space:nowrap}.avt button.on{background:var(--y);color:#111;border-color:var(--y)}
 .avs{max-height:190px;overflow:auto}
+/* fundo da conversa com a logo */
+.feed{background:linear-gradient(rgba(9,9,11,.45),rgba(9,9,11,.45)),url(logo-barra.jpg) center bottom 4px/100% 11vh no-repeat,url(logo-marca.jpg) center bottom calc(11vh + 10px)/auto 26vh no-repeat,#000;border-radius:12px}
+@media(max-width:700px){.feed{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url(logo-barra.jpg) center bottom 4px/100% 8vh no-repeat,url(logo-marca.jpg) center bottom calc(8vh + 8px)/78% auto no-repeat,#000}}
+.pbub[data-post]{cursor:pointer}.pbub[data-post]:hover{filter:brightness(1.12)}
+/* tela de abertura */
+#splash{position:fixed;inset:0;z-index:200;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .5s}
+#splash img{width:min(78vw,460px);height:auto;animation:spIn .8s ease-out both}
+#splash.sai{opacity:0;pointer-events:none}
+@keyframes spIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+/* câmera */
+#cam{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px}
+#cam video{max-width:100%;max-height:70vh;border-radius:14px;border:2px solid var(--y);background:#000}
+#cam .fa{justify-content:center;margin:0}
+/* cadastro geral - equipe em destaque */
+.chp.cg{border-color:#14b8a6;color:#2dd4bf;font-weight:700}.chp.cg.on{background:#0d9488;border-color:#0d9488;color:#fff}
+.cgh{display:flex;align-items:center;gap:8px;background:rgba(20,184,166,.12);border:1px solid #14b8a6;color:#5eead4;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700}
+.box.cgb{border-color:#14b8a6}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="logo-nc.jpg" alt=""></div>
+<script>(()=>{const t0=Date.now(),s=document.getElementById("splash");const fim=()=>setTimeout(()=>{s.classList.add("sai");setTimeout(()=>s.remove(),600)},Math.max(0,1600-(Date.now()-t0)));if(document.readyState=="complete")fim();else window.addEventListener("load",fim);setTimeout(()=>{if(s.isConnected)s.classList.add("sai")},5000)})();</script>
 <div class="wrap">
 <div id="net" class="noprint"></div>
 <div id="er" class="noprint" style="display:none;background:#450a0a;color:#fca5a5;border-radius:8px;padding:8px 12px;margin-bottom:10px"></div>
@@ -653,7 +672,7 @@ if(!v.dataset.built){v.dataset.built="1";v.innerHTML=`<div id="cb"></div><div cl
 <form id="comp" class="comp"><div id="rdraft" class="rdraft" hidden></div><div id="pdraft" class="pdraft" hidden></div>
 <textarea id="ctx" rows="2" maxlength="2000" placeholder="Escreva uma mensagem…"></textarea>
 <div class="crow"><select id="ckind" aria-label="Tipo"><option value="msg">Mensagem</option><option value="fb">Feedback</option></select><select id="cpara" aria-label="Feedback para" style="display:none"></select>
-<button type="button" id="cemo" class="ib" title="Emojis e figurinhas">😀</button><label class="ib" title="Tirar foto">📷<input type="file" id="cph" accept="image/*" capture="environment" hidden></label><label class="ib" title="Foto da galeria">🖼️<input type="file" id="cgl" accept="image/*" hidden></label><button type="button" id="cmic" class="ib" title="Gravar áudio">🎙️</button>
+<button type="button" id="cemo" class="ib" title="Emojis e figurinhas">😀</button><button type="button" id="ccam" class="ib" title="Tirar foto" aria-label="Tirar foto">📷</button><input type="file" id="cph" accept="image/*" capture="environment" hidden><label class="ib" title="Foto da galeria">🖼️<input type="file" id="cgl" accept="image/*" hidden></label><button type="button" id="cmic" class="ib" title="Gravar áudio">🎙️</button>
 <span class="sp"></span><button class="yb" type="submit">Enviar</button></div><div id="cpick" class="pkr" hidden></div></form>`;wireComp()}
 Q("#cb").innerHTML=banner();
 Q("#cchips").innerHTML=[["conv","Conversas"],["fb","Feedbacks"]].map(c=>`<button class="chp${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}</button>`).join("");
@@ -671,7 +690,7 @@ ${p.text?`<div class="ptx">${esc(p.text)}</div>`:""}${p.stk&&p.stk in STK?stkHtm
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x" data-react="${p.id}">😀</button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x" data-delp="${p.id}">Excluir</button>`:""}`:"";
-return `<div class="post${mine?" mine":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}<div class="prx">${rxHtml(p)}</div><div class="pact">${acts}</div></div></div>`}
+return `<div class="post${mine?" mine":""}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}<div class="prx">${rxHtml(p)}</div><div class="pact">${acts}</div></div></div>`}
 function wireComp(){
 const f=Q("#comp");
 Q("#cchips").addEventListener("click",e=>{const b=e.target.closest("[data-cv]");if(b){ui.cv=b.dataset.cv;drawConv()}});
@@ -695,6 +714,8 @@ try{const d=await shrink(file);ui.pend={t:"img",d};drawDraft()}catch(err){toast(
 Q("#cgl").onchange=usaFoto;
 Q("#cph").onchange=async e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
 try{const d=await shrink(file);ui.pend={t:"img",d};drawDraft()}catch(err){toast("Não consegui usar essa foto.")}};
+Q("#ccam").onclick=async()=>{const b=await camera("environment");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");Q("#cph").click();return}if(!b)return;
+try{const d=await shrink(b);ui.pend={t:"img",d};drawDraft();toast("Foto pronta ✓ Toque em Enviar.")}catch(err){toast("Não consegui usar essa foto.")}};
 Q("#cmic").onclick=toggleRec;
 Q("#v-conv").addEventListener("click",async e=>{
 const rep=e.target.closest("[data-reply]");if(rep){ui.reply=rep.dataset.reply;drawDraft();Q("#ctx").focus();return}
@@ -702,7 +723,8 @@ const dp=e.target.closest("[data-delp]");if(dp){if(await perguntar("A mensagem s
 const rx=e.target.closest("[data-rx]");if(rx){react(rx.dataset.p,rx.dataset.rx);return}
 const rc=e.target.closest("[data-react]");if(rc){pickReact(rc.dataset.react);return}
 const rs=e.target.closest("[data-resolve]");if(rs){resolveFb(rs.dataset.resolve);return}
-const z=e.target.closest("[data-zoom]");if(z){const p=P.posts.find(x=>x.id==z.dataset.zoom);if(p&&imgOk(p.img))modal(`<img src="${p.img}" style="width:100%;border-radius:10px" alt="Foto">${podeEd()?`<div class="cpick2" style="justify-content:center">${EMO.slice(0,8).map(x=>`<button type="button" data-ex="${x}" data-pid="${p.id}">${x}</button>`).join("")}<button type="button" data-ex="nc" data-pid="${p.id}">${rxLab("nc")}</button><button type="button" data-react2="${p.id}">➕</button></div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}})}
+const z=e.target.closest("[data-zoom]");if(z){const p=P.posts.find(x=>x.id==z.dataset.zoom);if(p&&imgOk(p.img))modal(`<img src="${p.img}" style="width:100%;border-radius:10px" alt="Foto">${podeEd()?`<div class="cpick2" style="justify-content:center">${EMO.slice(0,8).map(x=>`<button type="button" data-ex="${x}" data-pid="${p.id}">${x}</button>`).join("")}<button type="button" data-ex="nc" data-pid="${p.id}">${rxLab("nc")}</button><button type="button" data-react2="${p.id}">➕</button></div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`);return}
+const pb=e.target.closest(".pbub[data-post]");if(pb&&podeEd()&&!e.target.closest("button,audio,a,input,textarea,select")){pickReact(pb.dataset.post)}})}
 function drawDraft(){
 const r=Q("#rdraft"),p=Q("#pdraft");
 const rp=ui.reply?P.posts.find(x=>x.id==ui.reply):null;
@@ -716,6 +738,21 @@ function pickReact(id,cat){ui.rpid=id;modal(`<h2>Reagir</h2><div class="cpick2">
 function resolveFb(id){const p=P.posts.find(x=>x.id==id);if(!p)return;
 if(p.st=="resolvido"){updDoc(base()+"posts/"+id,{st:"aberto",nota:""});return}
 modal(`<h2>Resolver feedback</h2><label>O que foi feito? (opcional)</label><input id="rsn" maxlength="300"><div class="fa"><button class="yb" data-m="res" data-pid="${id}">Marcar resolvido</button><button data-m="x">Cancelar</button></div>`)}
+/* Abre a câmera do aparelho (webcam no computador). Devolve a foto, null se cancelar, ou false se não houver câmera. */
+function camera(lado){return new Promise(async res=>{
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return res(false);
+let st=null,face=lado||"environment";const ov=document.createElement("div");ov.id="cam";
+ov.innerHTML=`<video autoplay playsinline muted></video><div class="fa"><button type="button" class="yb" data-c="tirar" style="font-size:16px;padding:10px 22px">📸 Tirar foto</button><button type="button" class="ba icb" data-c="virar" title="Trocar câmera" aria-label="Trocar câmera">🔄</button><button type="button" data-c="sair">Cancelar</button></div>`;
+document.body.appendChild(ov);const vd=ov.querySelector("video");
+const para=()=>{if(st)st.getTracks().forEach(t=>t.stop());st=null};
+const fim=v=>{para();ov.remove();document.removeEventListener("keydown",kd,true);res(v)};
+const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(null)}};document.addEventListener("keydown",kd,true);
+const liga=async()=>{para();try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1280},height:{ideal:1280}},audio:false})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}catch(e2){return false}}vd.srcObject=st;return true};
+if(!await liga()){fim(false);return}
+ov.onclick=async e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;
+if(c=="sair")return fim(null);
+if(c=="virar"){face=face=="user"?"environment":"user";if(!await liga())fim(false);return}
+if(c=="tirar"){if(!vd.videoWidth)return;const cv=document.createElement("canvas");cv.width=vd.videoWidth;cv.height=vd.videoHeight;const g=cv.getContext("2d");if(face=="user"){g.translate(cv.width,0);g.scale(-1,1)}g.drawImage(vd,0,0);cv.toBlob(bl=>fim(bl||null),"image/jpeg",.9)}}})}
 async function shrink(file){
 const bmp=await createImageBitmap(file);let max=1280,q=0.65,out="";
 for(let i=0;i<5;i++){const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<190000)return out;max*=0.8;q-=0.08}
@@ -747,7 +784,7 @@ const dis=podeEd()?"":" disabled";
 if(ui.invv=="geral")return drawGeral(v);
 v.innerHTML=banner()+invChips()+(bd.length?`<div class="nb bd">🎂 Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
 `<div class="kp">${[["Total",tot,""],["Com entrada",ent,"ent"],["Com saída",sai,"sai"],["Sem saída",semSai,"semsai"],["Sem entrada",tot-ent,"sement"],["Hora extra",ex,"extra"]].map(k=>`<button class="cd${ui.finv==k[2]&&k[2]?" on":""}" data-fi="${k[2]}"><b>${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div>
-<div class="tb2"><input id="qinv" placeholder="Buscar nome, CPF, horário (ex.: 16:44) ou situação (entrada, saída, concluído…)" title="Busca por nome, CPF, horário de entrada ou saída e situação do registro" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do cadastro geral</button></div>
+<div class="tb2"><input id="qinv" placeholder="Buscar nome, CPF, horário (ex.: 16:44) ou situação (entrada, saída, concluído…)" title="Busca por nome, CPF, horário de entrada ou saída e situação do registro" value="${esc(ui.qinv)}"><button class="yb" data-i="new"${dis}>+ Cadastrar</button><button class="ba" data-i="paste"${dis}>Colar do Excel</button><button class="ba" data-i="glob"${dis}>Escalar do Cadastro geral - Equipe</button></div>
 <div class="tb2"><span class="mu" id="selc"></span><button class="ba icb" data-i="ent"${dis} title="Confirmar entrada dos marcados" aria-label="Confirmar entrada">✓</button><button class="ba" data-i="sai"${dis}>OK Saída</button><button class="ba" data-i="extra"${dis}>Hora extra</button><button class="ba dg icb" data-i="tirar"${dis} title="Tirar os marcados deste inventário" aria-label="Tirar selecionados">🗑</button><button class="ba" data-i="exp">Exportar</button></div>
 <div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th><th></th></tr></thead><tbody id="invb"></tbody></table></div>`;
 drawInvList()}
@@ -759,19 +796,19 @@ const f=ui.finv;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="sem
 function drawInvList(){const b=Q("#invb");if(!b)return;const L=invVisible();
 b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário">🗑</button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do cadastro geral\" ou \"+ Cadastrar\"."}</td></tr>`;
 const s=Q("#selc");if(s)s.textContent=ui.sel.size?ui.sel.size+" selecionados":"Marque as pessoas para confirmar entrada, saída ou hora extra."}
-function invChips(){return `<div class="chips"><button class="chp${ui.invv!="geral"?" on":""}" data-iv="loja">Escalados neste inventário (${P.people.length})</button><button class="chp${ui.invv=="geral"?" on":""}" data-iv="geral">Cadastro geral (${G.pessoas.length})</button>${NV2()<3?`<span class="mu" style="font-size:12px">Cadastro novo e edição: coordenação</span>`:""}</div>`}
+function invChips(){return `<div class="chips"><button class="chp${ui.invv!="geral"?" on":""}" data-iv="loja">Escalados neste inventário (${P.people.length})</button><button class="chp cg${ui.invv=="geral"?" on":""}" data-iv="geral">👥 Cadastro geral - Equipe (${G.pessoas.length})</button>${NV2()<3?`<span class="mu" style="font-size:12px">Cadastro novo e edição: coordenação</span>`:""}</div>`}
 function drawGeral(v){const dis=NV2()>=3&&canW?"":" disabled";
-v.innerHTML=banner()+invChips()+`<div class="tb2"><input id="qger" placeholder="Buscar nome ou CPF no cadastro geral…" value="${esc(ui.qger||"")}"><button class="yb" data-g2="new"${dis}>+ Cadastrar</button><button class="ba" data-g2="paste"${dis}>Colar do Excel</button><button class="ba" data-g2="exp">Exportar</button></div>
+v.innerHTML=banner()+invChips()+`<div class="cgh">👥 Cadastro geral - Equipe · ${G.pessoas.length} pessoa${G.pessoas.length==1?"":"s"}</div><div class="tb2"><input id="qger" placeholder="Buscar nome ou CPF no cadastro geral - equipe…" value="${esc(ui.qger||"")}"><button class="yb" data-g2="new"${dis}>+ Cadastrar</button><button class="ba" data-g2="paste"${dis}>Colar do Excel</button><button class="ba" data-g2="exp">Exportar</button></div>
 <div class="mu" style="margin-bottom:8px">Todas as pessoas cadastradas, de todas as lojas. Toque em <b>Escalar</b> para colocar a pessoa no inventário aberto (${esc(lojaNome()||"nenhum")}).</div>
-<div class="box tw2"><table><thead><tr><th>Nome</th><th>CPF</th><th>PIX</th><th>Nascimento</th><th></th></tr></thead><tbody id="gerb"></tbody></table></div>`;drawGerList()}
+<div class="box tw2 cgb"><table><thead><tr><th>Nome</th><th>CPF</th><th>PIX</th><th>Nascimento</th><th></th></tr></thead><tbody id="gerb"></tbody></table></div>`;drawGerList()}
 function drawGerList(){const b=Q("#gerb");if(!b)return;const q=norm(ui.qger||""),have=new Set(P.people.map(p=>p.id));
 const L=G.pessoas.filter(p=>!q||norm(p.nome).includes(q)||cpfD(p.cpf).includes(cpfD(q)||"@@")).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
 b.innerHTML=L.length?L.map(p=>`<tr><td>${esc(p.nome)}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td class="mu">${esc(p.pix||"—")}</td><td class="mu">${nasT(p.nasc)}</td><td>${have.has(p.id)?`<span class="rb ok">Escalado</span>`:`<button class="yb" data-esc="${p.id}"${pid&&podeEd()?"":" disabled"}>Escalar</button>`} ${NV2()>=3?`<button class="x" data-ged="${p.id}">Editar</button>`:""}${isAdm?` <button class="nci sm ghost" data-gdel="${p.id}" title="Excluir ${esc(p.nome)} do cadastro geral" aria-label="Excluir">🗑</button>`:""}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">${G.pessoas.length?"Nenhum resultado.":"Cadastro geral vazio. Toque em + Cadastrar ou Colar do Excel."}</td></tr>`}
 function editGeral(id){const p=G.pessoas.find(x=>x.id==id)||{};
-modal(`<h2>${id?"Editar":"Cadastrar"} no cadastro geral</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
+modal(`<h2>${id?"Editar":"Cadastrar"} no Cadastro geral - Equipe</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
 async function saveGeral(id){const nome=Q("#gnome").value.trim(),cpf=id||cpfD(Q("#gcpf").value),pix=Q("#gpix").value.trim(),nasc=Q("#gnas").value||"",alerta=Q("#gal").checked;
 if(!nome)return toast("Informe o nome.");if(!cpfOk(cpf))return toast("CPF inválido. Confira os 11 números.");
-if(!id&&G.pessoas.some(p=>p.id==cpf))return toast("Esse CPF já está no cadastro geral.");
+if(!id&&G.pessoas.some(p=>p.id==cpf))return toast("Esse CPF já está no Cadastro geral - Equipe.");
 const o={nome,cpf,pix,nasc,alerta};await setDoc("pessoas/"+cpf,o);
 if(pid&&P.people.some(p=>p.id==cpf))await updDoc(base()+"people/"+cpf,{nome,pix,nasc,alerta});mclose();toast("Cadastro salvo.")}
 async function invClick(e){
@@ -821,7 +858,7 @@ let nasc="";const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(c[3]||"");if(
 const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(!ui.pasteG)await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}));if(NV2()>=3)await setDoc("pessoas/"+cpf,o);ok++}
 mclose();toast(ok+" importados"+(dup?", "+dup+" já existiam":"")+(bad.length?", "+bad.length+" com CPF inválido":"")+".")}
 function globModal(){const have=new Set(P.people.map(p=>p.id));const L=G.pessoas.filter(p=>!have.has(p.id)).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
-modal(`<h2>Escalar do cadastro geral</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div class="ncsb"><span class="ncc zero" id="gcnt">0 selecionados de ${L.length}</span><span><button type="button" data-gsel="all">${ICN.all} Marcar todos</button><button type="button" data-gsel="none">${ICN.clear} Limpar</button></span></div><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob" id="gbtn">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
+modal(`<h2>Escalar do Cadastro geral - Equipe</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div class="ncsb"><span class="ncc zero" id="gcnt">0 selecionados de ${L.length}</span><span><button type="button" data-gsel="all">${ICN.all} Marcar todos</button><button type="button" data-gsel="none">${ICN.clear} Limpar</button></span></div><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob" id="gbtn">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
 function gCount(){const bx=QA("#gl [data-g]"),n=bx.filter(c=>c.checked).length,c=Q("#gcnt"),b=Q("#gbtn");if(c){c.textContent=n+" selecionado"+(n==1?"":"s")+" de "+bx.length;c.classList.toggle("zero",!n)}if(b)b.textContent=n?"Escalar marcados ("+n+")":"Escalar marcados"}
 function stPag(p){if(issueOf(p.id))return"prob";if(p.pago)return"pago";if(p.sai)return"pend";if(!p.ent)return"falta";return"sem"}
 function drawPag(){
@@ -857,7 +894,7 @@ const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.fi
 const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
 const ac=+(ui.avcat||0),lb="border:1.5px solid #fff;border-radius:10px;cursor:pointer";
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
-<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--y);display:grid;place-items:center;font-size:40px;background:var(--z2)">${avHtml(pf,84)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="ba icb" style="${lb}" title="Tirar foto" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="user" data-pfoto="1" hidden></label><label class="ba icb" style="${lb}" title="Escolher foto da galeria" aria-label="Foto da galeria">🖼️<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba dg icb" data-pfx="1" title="Remover foto" aria-label="Remover foto">🗑</button>`:""}</div></div>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:2px solid var(--y);display:grid;place-items:center;font-size:40px;background:var(--z2)">${avHtml(pf,84)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ba icb" style="${lb}" data-pcam="1" title="Tirar foto" aria-label="Tirar foto">📷</button><input type="file" id="pfcam" accept="image/*" capture="user" data-pfoto="1" hidden><label class="ba icb" style="${lb}" title="Escolher foto da galeria" aria-label="Foto da galeria">🖼️<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba dg icb" data-pfx="1" title="Remover foto" aria-label="Remover foto">🗑</button>`:""}</div></div>
 <div class="mu" style="font-size:12px;margin-bottom:6px">Escolha uma foto ou um desenho. Vale o último que você escolher, e já fica salvo na hora.</div>
 <div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i==ac?"on":""}" data-avc="${i}">${c[0]}</button>`).join("")}</div>
 <div class="avs">${emoList(AVC[ac][1]).map(a=>`<button class="av${!pf.foto&&pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>
@@ -880,7 +917,9 @@ const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa conti
 const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim().toLowerCase();if(!/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(v))return toast("Digite um e-mail válido.");await setDoc("acesso/"+v,{nome:"",uid:"",nivel:+Q("#nmnv").value||1,por:me.id||"",em:now()});Q("#nmail").value="";toast(v+" liberado.");draw();return}
 const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
-if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}const ca=e.target.closest("[data-avc]");if(ca){ui.avcat=+ca.dataset.avc;drawEq();return}
+if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}if(e.target.closest("[data-pcam]")){const b=await camera("user");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");const i=Q("#pfcam");if(i)i.click();return}if(!b)return;
+try{const d=await window.NC_ENCOLHE_FOTO(b);if(!fotoOk(d))throw Error("grande");await salvaPerfil({foto:d},"Foto salva ✓")}catch(er){toast("Não consegui usar essa foto.")}return}
+const ca=e.target.closest("[data-avc]");if(ca){ui.avcat=+ca.dataset.avc;drawEq();return}
 const a=e.target.closest("[data-av]");if(a){await salvaPerfil({av:a.dataset.av,foto:""},"Desenho salvo ✓");return}
 if(e.target.closest("[data-pfx]")){await salvaPerfil({foto:""},"Foto removida ✓");return}
 if(e.target.closest("[data-psave]")){await salvaNome();return}}
