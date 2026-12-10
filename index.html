@@ -758,7 +758,7 @@ $("pl").innerHTML=L.map(e=>{const d=String(e.n).length>2;return `<div class="lbl
 close();document.body.classList.add("pl");setTimeout(()=>window.print(),150)}
 window.addEventListener("afterprint",()=>document.body.classList.remove("pl"));
 $("lb").onclick=()=>askLabels(D.r.filter(x=>x.area==area&&match(x)));
-let view="mapa",selX=null,selN=null,mr="",mfs="",multi=false,oarea="Loja";const msel=new Set();
+let view="lista",selX=null,selN=null,mr="",mfs="",multi=false,oarea="Loja";const msel=new Set();
 const eff=(x,n)=>(x.ov&&x.ov[n])||x.cont;
 function ML(){const rs=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a);if(!rs.some(x=>x.id==mr))mr="";
 const L=[];(mr?rs.filter(x=>x.id==mr):rs).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)L.push({x:x,n:n,s:c.has(n)?"cancelado":eff(x,n)})});
@@ -1357,8 +1357,11 @@ const w=e.target.closest("[data-ew]");if(w){const n=+w.dataset.ew;ui.wk=n?addDia
 if(e.target.closest("[data-em]")){ui.minhaEsc=!ui.minhaEsc;drawEsc();return}
 const n=e.target.closest("[data-e=new]");if(n)return escModal("",n.dataset.d||"");
 const ed=e.target.closest("[data-ee]");if(ed)escModal(ed.dataset.ee)}
+function escNomes(){const m=new Map(),add=(n,o)=>{n=String(n||"").trim();if(!n)return;const k=norm(n);if(!m.has(k))m.set(k,{n,o})};
+(P.people||[]).forEach(p=>add(p.nome,"Neste inventário"));(G.pessoas||[]).forEach(p=>add(p.nome,"Cadastro Geral - Equipe"));(G.team||[]).forEach(t=>add(t.nome,"Equipe do app"));
+return[...m.values()].sort((a,b)=>norm(a.n)<norm(b.n)?-1:1)}
 function escModal(id,dia){const s=G.escala.find(x=>x.id==id)||{};
-modal(`<h2>${id?"Editar":"Novo"} turno</h2><label>Pessoa</label><input id="en" list="el" maxlength="80" value="${esc(s.nome||"")}" placeholder="Nome"><datalist id="el">${G.team.map(t=>`<option value="${esc(t.nome||"")}">`).join("")}</datalist>
+modal(`<h2>${id?"Editar":"Novo"} turno</h2><label>Pessoa</label><input id="en" list="el" maxlength="80" value="${esc(s.nome||"")}" placeholder="Nome"><datalist id="el">${escNomes().map(x=>`<option value="${esc(x.n)}" label="${esc(x.o)}">`).join("")}</datalist>
 <div class="g2"><div><label>Data</label><input id="ed" type="date" value="${esc(s.data||dia||hoje())}"></div><div><label>Loja</label><select id="el2"><option value="">—</option>${lojasOpt(s.loja||(typeof D!=="undefined"&&D?D.id:""))}</select></div></div>
 <div class="g2"><div><label>Início</label><input id="ei" type="time" value="${esc(s.ini||"08:00")}"></div><div><label>Fim</label><input id="ef" type="time" value="${esc(s.fim||"17:00")}"></div></div>
 <label>Observação (opcional)</label><input id="eo" maxlength="120" value="${esc(s.obs||"")}">
