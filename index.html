@@ -587,6 +587,50 @@ label.icb.tbl,button.icb.tbl[data-pcam],button.icb.tbl[data-pfx]{border:1px soli
  #tabs.g2 .sbw .tab{white-space:nowrap;flex:none}
 }
 @media(max-width:600px){#tabs.g2 .grw{flex-wrap:wrap}#tabs.g2 .grw .tfx{flex:1 1 100%;justify-content:center;border:1px solid var(--bd)!important;border-radius:8px}}
+
+/* endereços: resumo no topo, rolagem única, menos cor */
+.rsb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 14px}
+.rs2{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;background:var(--pn);cursor:pointer}
+.rs2.on{border-color:var(--bd2,#3f3f46);box-shadow:inset 0 0 0 1px var(--bd2,#3f3f46)}
+.rs2.tt{cursor:default;background:transparent}
+.r2h{display:flex;align-items:baseline;gap:8px}.r2h b{font-size:15px}.r2n{color:var(--mu);font-size:13px}.r2p{margin-left:auto;font-weight:750;font-size:18px;font-variant-numeric:tabular-nums}
+.rs2 .pb{margin:8px 0 8px;height:6px}
+.r2l{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mu);min-height:17px}
+.r2l .clk{cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}.r2l .clk:hover{color:var(--tx);text-decoration-color:currentColor}
+.r2l .r2a{color:#fca5a5}.r2l .r2ok{color:#86efac}
+@media(max-width:820px){.rsb{grid-template-columns:1fr 1fr}.rs2.tt{grid-column:1/-1}}
+@media(max-width:480px){.rs2{padding:10px 11px}.r2h{flex-wrap:wrap;gap:2px 8px}.r2p{font-size:16px}.r2l{gap:4px 10px}}
+.tb>.tbi{height:auto!important}
+@media(min-width:901px){.tw{max-height:none!important;overflow:visible!important}.tw thead th{position:sticky;top:0;z-index:2;background:var(--pn)}}
+#v-end .sit.cancelado{color:#fca5a5;font-weight:600}
+#tbd select.cs{min-width:128px}
+.ob .ic{background:transparent!important;border:1.5px solid var(--bd2,#3f3f46);color:var(--mu)}
+.ob .ic.alerta{border-color:#6b5a12;color:var(--y)}.ob .ic.cancel{border-color:#5c2620;color:#fca5a5}
+.ob .x{color:var(--mu);opacity:.55}.ob:hover .x{opacity:1}
+#lgd>div[style]{border-color:var(--bd)!important}
+
+.r4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.r4c{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:transparent;border:1px solid var(--bd);border-radius:8px;padding:7px 9px;color:var(--mu);font:inherit;font-size:11.5px;text-align:left;min-width:0}
+button.r4c{cursor:pointer}button.r4c:hover{border-color:var(--bd2,#3f3f46);color:var(--tx)}
+.r4c span{font-size:11.5px!important;font-weight:500;display:flex;align-items:flex-start;gap:5px;line-height:1.2;min-height:28px;max-width:100%}.r4c .r4d{margin-top:3px}
+@media(max-width:480px){.r4{gap:4px}.r4c{padding:6px 5px}.r4c span{font-size:10.5px!important;gap:4px}.r4c b{font-size:17px}}
+.r4c b{font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums;font-weight:750;line-height:1}
+.r4d{width:8px;height:8px;border-radius:50%;flex:none;background:#52525b}.r4d.pendente{background:var(--c-pendente)}.r4d.contagem{background:var(--c-contagem)}.r4d.contado{background:var(--c-contado)}
+
+/* mapa: janelinha mostra a situação atual, sem rolagem interna */
+.pk .pkb{position:relative}
+.pk .pkb.on{border:3px solid var(--tx)!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.pk:has(.pkb.on) .pkb:not(.on){opacity:.6}.pk .pkb:not(.on):hover{opacity:1}
+.pka{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:700;background:rgba(0,0,0,.35);padding:3px 9px;border-radius:99px}
+.mg{max-height:none!important;overflow:visible!important}
+
+/* quadro do endereço no mapa */
+.dcw .dc{border-color:var(--bd)!important;box-shadow:inset 3px 0 0 var(--y)}
+.dst{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tx)}
+.dca{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
+.dca button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;font-weight:600;min-width:0;white-space:nowrap}
+.dca .ico{width:16px;height:16px;flex:none}.dca .sh{display:none}
+@media(max-width:600px){.dca .dl{display:none}.dca .sh{display:inline}}
 </style>
 </head>
 <body>
@@ -619,11 +663,11 @@ label.icb.tbl,button.icb.tbl[data-pcam],button.icb.tbl[data-pfx]{border:1px soli
 <button class="ba icb tbl" id="vw" title="Ver mapa" aria-label="Ver mapa"></button>
 <span class="tbi"><button class="ba icb tbl" id="lb" title="Etiquetas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiquetas</button><button class="ba icb tbl" id="im" title="Importar do Excel"><span data-ic="entra"></span>Importar</button><button class="ba icb tbl" id="ex" title="Exportar para Excel"><span data-ic="sai"></span>Exportar</button><button class="ba icb tbl" id="pr" title="Imprimir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir</button><button class="ba icb tbl" id="co" title="Escolher as cores das situações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Cores</button></span>
 </div>
+<div class="rsb" id="cards"></div>
 <div class="mn">
 <div class="mcol">
 <div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Situação</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
 <div class="box" id="mp" style="display:none;padding:12px"></div>
-<div class="box obsb"><h2 id="rt">Resumo</h2><div class="cards" id="cards"></div></div>
 </div>
 <aside>
 <div class="box"><h2 id="ot">Observações / regras</h2><div id="obs"></div></div>
@@ -758,15 +802,17 @@ if(ft&&x.tipo!=ft)return false;
 if(fs&&!(fs=="ativo"||fs=="cancelado"?x.sit==fs:x.sit=="ativo"&&x.cont==fs))return false;
 if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b))return false}else if(!(x.desc+" "+x.tipo+" "+x.resp+" "+x.canc+" "+(LADO[x.lado]||"")).toLowerCase().includes(s))return false}
 return true}
+function dvc(x){const e=expand([x]);if(!e.length)return x.cont;const v=e.map(z=>eff(x,z.n));return v.every(k=>k=="contado")?"contado":v.every(k=>k=="pendente")?"pendente":"contagem"}
 function RT(){
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td><span class="sit ${x.sit}">${x.sit=="ativo"?"✓ Ativo":"✕ Cancelado"}</span></td><td>${VER()?`<span class="cs ${x.cont}" style="display:inline-block;text-align:center">${CT[x.cont]}</span>`:`<select class="cs ${x.cont}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==x.cont?" selected":""}>${CT[k]}</option>`).join("")}</select>`}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${x.sit=="ativo"?"":`<span class="sit ${x.sit}">Cancelado</span>`}</td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
 const cam=act.filter(x=>x.tipo=="Câmara Fria").length,pc=tot?Math.round(ct/tot*100):0;
 const seg=[];act.forEach(x=>{const z=seg[seg.length-1];if(z&&x.a-z[1]<=10)z[1]=Math.max(z[1],x.b);else seg.push([x.a,x.b])});
 const rg=seg.map(z=>z[0]==z[1]?pad(z[0]):pad(z[0])+" a "+z[1]).join(", ");
+const C4=(o,go)=>`<div class="r4">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r4c clk" data-go="map:${k[0]}"`:'div class="r4c"'}><span><i class="r4d ${k[0]}"></i>${k[1]}</span><b>${k[2]}</b></${go?"button":"div"}>`).join("")}</div>`;
 const sm=ar=>{const al=D.r.filter(x=>x.area==ar),ac=al.filter(x=>x.sit=="ativo");
 let pe=0,cg=0,ck=0;ac.forEach(x=>expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")ck++;else if(v=="contagem")cg++;else pe++}));
 const tt=pe+cg+ck,cc=al.reduce((q,x)=>q+nc(x),0),cf=ac.filter(x=>x.tipo=="Câmara Fria").length,pp=tt?Math.round(ck/tt*100):0;
@@ -775,8 +821,9 @@ const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))
 const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length} cancelado${cn.length==1?"":"s"}: ${cn.slice(0,12).map(pad).join(", ")}${cn.length>12?" +"+(cn.length-12):""}</div>`:"";
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
-return `<div class="rs ${sk}${ar==area?" on":""}" data-ar="${ar}"><div class="rh"><b>${ar}</b><span class="mu">${ck} de ${tt} contados · ${pp}%</span></div><div class="rbs">${bd?`<div class="rb clk ${sk}" data-go="map:${sk=="bad"?"pendente":sk=="mid"?"contagem":"contado"}">${bd}</div>`:""}${cb}</div>${na?`<div class="mu clk" data-go="obs" style="font-size:12px;margin-bottom:8px">${na} alerta${na==1?"":"s"} nas observações</div>`:""}<div class="cards"><div class="cd clk" data-go="list"><b>${al.length}</b><span>Faixas</span></div><div class="cd clk" data-go="map:"><b>${tt}</b><span>Endereços</span></div><div class="cd clk" data-go="map:cancelado"><b>${cc}</b><span>Cancelados</span></div><div class="cd clk" data-go="tipo:Câmara Fria"><b>${cf}</b><span>Câmaras frias</span></div></div><div class="pb"><i style="width:${pp}%"></i></div></div>`};
-$("cards").innerHTML=sm("Loja")+sm("Estoque");RG();
+return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C4({pe,cg,ck,cc},1)}</div>`};
+{const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.round(z.ck/t*100):0;
+$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C4(z,0)}</div>`}RG();
 $("h1").innerHTML="<b>Controle de Inventário</b>";
 $("h2").textContent=D.nome}
 const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
@@ -917,7 +964,7 @@ if(!on)return;
 const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Não aberto",contagem:"Em contagem",contado:"Contado"};
-mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select><div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados</div><div class="pb"><i style="width:${pc}%"></i></div><div class="dcw">${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="mu">${cl[sel.s]}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${FECH||VER()?"":`<div class="g3"><button data-m="c" data-v="pendente">Não aberto</button><button data-m="c" data-v="contagem">Em contagem</button><button class="yb" data-m="c" data-v="contado">Contado</button></div>`}${VER()?`<button class="avb" data-m="av"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>Avisar sobre este endereço</button>`:`<div class="g3" style="grid-template-columns:1fr 1fr;margin-top:6px">${PODE(2)?'<button data-m="e">Editar faixa</button>':""}<button data-m="l">Etiqueta</button></div>`}${!VER()&&window.NC_PODE_PRINT&&NC_PODE_PRINT()?'<button class="prb" data-m="pr">Enviar print na conversa</button>':""}</div>`:'<div class="mu" style="font-size:13px">Toque em um endereço para ver os detalhes aqui.</div>'}</div><div class="chips">${[["","Todos"],["pendente","Não abertos"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Não aberto</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>`}
+mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select>${mr?`<div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados nesta faixa</div><div class="pb"><i style="width:${pc}%"></i></div>`:`<div style="height:12px"></div>`}<div class="dcw">${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="dst"><i class="r4d ${sel.s}"></i>${cl[sel.s]||"Cancelado"}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${VER()?`<button class="avb" data-m="av"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>Avisar sobre este endereço</button>`:`<div class="dca">${PODE(2)?'<button data-m="e"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span class="dl">Editar faixa</span><span class="sh">Editar</span></button>':""}<button data-m="l"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Etiqueta</span></button>${window.NC_PODE_PRINT&&NC_PODE_PRINT()?'<button data-m="pr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="dl">Enviar print</span><span class="sh">Print</span></button>':""}</div>`}</div>`:'<div class="mu" style="font-size:13px">Toque em um endereço para ver os detalhes aqui.</div>'}</div><div class="chips">${[["","Todos"],["pendente","Não abertos"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Não aberto</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>`}
 $("mp").addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t)return;const m=t.dataset.m;
 if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
@@ -986,7 +1033,7 @@ function cancDialog(id,n){const x=D.r.filter(r=>r.id==id)[0];if(!x)return;cdX=id
 f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="rb" style="margin-top:12px;background:#3f3f46;color:#e4e4e7">Cancelado</div><div class="mu" style="margin-top:8px">Este endereço não entra na contagem. Para voltar a contar, reative.</div><div class="fa">${PODE(2)?'<button class="yb" data-a="ra">Reativar endereço</button>':""}<button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
 function pickAddr(){const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;const cur=eff(x,selN),f=$("fm");f.dataset.id="";
-f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="pk">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}">${k[1]}</button>`).join("")}</div><div class="fa">${PODE(2)?`<button class="dg" data-a="cn1">Cancelar só o ${pad(selN)}</button>`:""}<span class="sp"></span><button data-a="cx">Fechar</button></div>`;
+f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="pk">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}"${cur==k[0]?' aria-current="true"':""}>${k[1]}${cur==k[0]?`<span class="pka">✓ agora</span>`:""}</button>`).join("")}</div><div class="fa">${PODE(2)?`<button class="dg" data-a="cn1">Cancelar só o ${pad(selN)}</button>`:""}<span class="sp"></span><button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
 $("co").onclick=()=>{const f=$("fm");f.dataset.id="";
 f.innerHTML=`<h2>Cores das situações</h2><div class="mu">Toque na cor para escolher. Vale só neste aparelho.</div>${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="color" data-k="${k[0]}" value="${CORES[k[0]]}" style="width:56px;height:36px;padding:2px"><span class="tp" style="background:var(--c-${k[0]});color:var(--t-${k[0]})">${k[1]}</span></div>`).join("")}<div class="fa"><button class="yb" data-a="cx">Pronto</button><button data-a="rc">Restaurar cores</button></div>`;
