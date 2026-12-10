@@ -729,7 +729,16 @@ button.tg.tgb{cursor:pointer;font-family:inherit}button.tg.tgb:hover{filter:brig
 .psys .pdel{opacity:0;transition:opacity .15s;padding:2px!important;min-height:0!important;height:auto!important}.psys:hover .pdel,.psys .pdel:focus{opacity:1}.psys .pdel svg{width:14px;height:14px}
 #comp .ib svg{width:18px;height:18px}#comp .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px}#cmic.rec{color:#ef6b5d;border-color:#ef6b5d;font-size:13px;padding:0 10px}.rcb{display:inline-flex;align-items:center}.rcb svg{width:15px;height:15px}#v-tar .tvz{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:36px 16px;border:1px dashed #34322e;border-radius:12px;margin-top:6px}
 #v-tar .tvz b{font-size:16px}#v-tar .tvi svg{width:30px;height:30px;stroke:#6fcf86}#v-tar .tvb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;justify-content:center}
-#v-tar .chp.z{opacity:.55}</style>
+#v-tar .chp.z{opacity:.55}.top .tt{flex:1 1 230px;min-width:0}.top .logo{width:44px;height:44px;border-radius:10px}
+.tt h1#h1{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8f8b84;margin:0 0 2px}
+.pjw{display:flex;align-items:center;gap:10px;min-width:0}
+.top #pj{all:unset;box-sizing:border-box;cursor:pointer;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#f2f0eb;height:auto!important;padding:2px 30px 2px 8px;margin-left:-8px;border-radius:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8b84' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 6px center/18px no-repeat}
+.top #pj:hover{background-color:#1f1e1c}.top #pj:focus-visible{outline:2px solid #f5b400;outline-offset:2px}
+.top #pj option{font-size:15px;font-weight:400;background:#171716;color:#e8e6e1}
+#pjst{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#c9c5be;border:1px solid #3a3830;border-radius:999px;padding:3px 10px;flex:none}#pjst[hidden]{display:none}#pjst .ico{width:13px;height:13px}
+.tt #h2{display:none}@media print{.tt #h2{display:block}}
+@media(max-width:600px){.top #pj{font-size:19px}}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><img src="logo-nc.jpg" alt=""></div>
@@ -739,9 +748,8 @@ button.tg.tgb{cursor:pointer;font-family:inherit}button.tg.tgb:hover{filter:brig
 <div id="er" class="noprint" style="display:none;background:#450a0a;color:#fca5a5;border-radius:8px;padding:8px 12px;margin-bottom:10px"></div>
 <div class="top">
 <img class="logo" src="icon-512.png" alt="NC Inventário" width="104" height="104">
-<div class="tt"><h1 id="h1"></h1><div id="h2"></div></div>
+<div class="tt"><h1 id="h1"></h1><div class="pjw noprint"><select id="pj" aria-label="Trocar de inventário" title="Trocar de inventário"></select><span id="pjst" hidden></span></div><div id="h2"></div></div>
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
-<select id="pj" aria-label="Inventário" class="ba noprint" style="max-width:240px"></select>
 <button class="yb noprint" id="pn">+ Novo inventário</button>
 <button class="ba noprint icb" id="pe" title="Editar inventário (nome e data)" aria-label="Editar inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
 <button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
@@ -923,7 +931,7 @@ const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}$
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C4({pe,cg,ck,cc},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
 $("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C4(z,0)}</div>`}RG();
-$("h1").innerHTML="<b>Controle de Inventário</b>";
+$("h1").textContent="Controle de Inventário";
 $("h2").textContent=D.nome}
 const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
@@ -933,7 +941,7 @@ $("obs").innerHTML=[oarea].map(ar=>{const l=D.o.filter(x=>x.area==ar);
 return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?l.map(x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação"${oed?"":" disabled"}>${IC[x.k]}</button><input data-f="t" value="${esc(x.t)}"${oed?"":" readonly"}>${oed?`<button class="x" data-a="od" aria-label="Remover">✕</button>`:"<span></span>"}</div>`).join(""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("")}
 const FE={},FES={};
 function subFE(){if(!db)return;ROOT.p.forEach(p=>{if(FES[p.id])return;FES[p.id]=db.doc("projects/"+p.id+"/meta/estado").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.fechado;if(FE[p.id]!==v){FE[p.id]=v;if(ready&&D)RP()}},()=>{})})}
-function RP(){subFE();$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${(p.id==D.id?FECH:FE[p.id])?" · fechado":""}</option>`).join("")}
+function RP(){subFE();$("pjst").innerHTML=FECH?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechado':"";$("pjst").hidden=!FECH;$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${p.id!=D.id&&FE[p.id]?" · fechado":""}</option>`).join("")}
 function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()))}
 function limTw(){const tw=document.querySelector(".tw"),as=document.querySelector(".mn>aside");if(!tw||!as)return;const h=as.offsetHeight;tw.style.setProperty("--twh",(innerWidth>900&&h>0?Math.max(h,420)+"px":"none"))}
 if(window.ResizeObserver){new ResizeObserver(limTw).observe(document.querySelector(".mn>aside"))}addEventListener("resize",limTw);
