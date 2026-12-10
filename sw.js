@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet.
-const VERSAO = "nc-v30";
+const VERSAO = "nc-v31";
 const APP = ["./", "./index.html", "./config.js", "./shim.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./logo-nc.jpg", "./fundo-marca.jpg", "./fundo-barra.jpg"];
 const SDK = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
   }
   // Arquivos do app: tenta a internet primeiro (para pegar atualizações) e usa a cópia guardada se estiver offline.
   e.respondWith(
-    fetch(r).then(res => {
+    fetch(r, { cache: "no-cache" }).then(res => {
       if (res.ok) { const cp = res.clone(); caches.open(VERSAO).then(c => c.put(r, cp)); }
       return res;
     }).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match("./index.html")))
