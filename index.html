@@ -419,6 +419,27 @@ td.m::before{content:"";display:inline-block;width:3px;height:14px;background:va
 .mem{border-bottom:1px solid var(--bd)}
 .mu.noprint[style*="text-align:center"]{color:#6d6a63}
 @media print{.mq::before,td.m::before{display:none}}
+/* painel: melhorias */
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icb{color:#c9c6be}.icb:hover{color:var(--tx)}
+.icb.dg{color:#c9c6be;border-color:var(--bd2)}.icb.dg:hover{color:#f2a69c;border-color:#5c2620;background:#2c1614}
+.tab.icb.tfx{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:12px 12px!important;min-width:0}
+.pal{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#221513;border:1px solid #4a231e;border-left:3px solid var(--rd);border-radius:10px;padding:12px 16px;margin-bottom:16px;color:#c9c6be;cursor:pointer}
+.pal:hover{background:#2a1815;border-color:#5c2620}.pal b{color:#f2a69c}.pal .ico{color:#f2a69c}.pal .go{margin-left:auto;color:#f2a69c;font-weight:650;white-space:nowrap}
+#v-pn .h2{color:var(--mu);font-size:14px;font-weight:650}
+.pgh{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.pgh big{font-size:40px;font-weight:750;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pgh b{font-size:16px}.pgh .mu{margin-left:auto;font-size:13px}
+.pgh.z big{color:#5f5c56}
+#v-pn .dc{padding:16px 20px}
+#v-pn .pbr{height:10px;border-radius:5px;background:var(--bd)}#v-pn .pbr i{border-radius:5px}
+#v-pn .cd.z b,#v-pn .cd.z span{color:#5f5c56}
+#v-pn .cd.hi{border-color:#5a4a14;background:#1f1c12}#v-pn .cd.hi b{color:var(--y)}
+.kpm{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpm .cd{flex-direction:row;justify-content:flex-start;gap:10px;min-height:0;padding:10px 14px}
+.kpm .cd b{font-size:18px;min-width:18px;text-align:left}.kpm .cd span{font-size:13px}
+#v-pn .empty{padding:0;text-align:left;color:#6d6a63;font-size:14px}
+#v-pn .box{padding:16px 20px!important}
 </style>
 </head>
 <body>
@@ -433,9 +454,9 @@ td.m::before{content:"";display:inline-block;width:3px;height:14px;background:va
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <select id="pj" aria-label="Inventário" class="ba noprint" style="max-width:240px"></select>
 <button class="yb noprint" id="pn">+ Novo inventário</button>
-<button class="ba noprint icb" id="pe" title="Editar inventário (nome e data)" aria-label="Editar inventário">✎</button>
-<button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário">🗑</button>
-<button class="ba noprint icb" id="shb" title="Compartilhar o app (link e QR Code)" aria-label="Compartilhar o app">📲</button>
+<button class="ba noprint icb" id="pe" title="Editar inventário (nome e data)" aria-label="Editar inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
+<button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+<button class="ba noprint icb" id="shb" title="Compartilhar o app (link e QR Code)" aria-label="Compartilhar o app"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </div>
 <div id="fbar" class="noprint"></div>
 <div id="tabs" class="tabs noprint"></div>
@@ -919,7 +940,7 @@ function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 function drawTabs(){
 Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>{const n=t[0]=="conv"?totConv():t[0]=="eq"&&isAdm?G.pedidos.length:0;return `<button class="tab${t[0]==tab?" on":""}${n?" tal":""}" data-tab="${t[0]}">${t[1]}${n?`<span class="tbd">${n>99?"99+":n}</span>`:t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:""}</button>`}).join("")+
-`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?"🔓":"🔒"}</button>`:""}`;updTitulo();permBanner()}
+`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb tfx" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Reabrir':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechar'}</button>`:""}`;updTitulo();permBanner()}
 function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";if(t!="end")ui.volta=null;tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
@@ -1282,18 +1303,18 @@ const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("
 const h=hoje(),mes=h.slice(0,7);
 const minhas=G.tarefas.filter(t=>t.resp==me.id&&t.st!="feito"),atr=G.tarefas.filter(tarAtraso);
 const esc7=G.escala.filter(s=>s.data==h).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
-const recM=G.rec.filter(r=>(r.at||"").slice(0,7)==mes);
+const recM=G.rec.filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
 let inv="";
 if(typeof D!=="undefined"&&D){
 const AR={};["Loja","Estoque"].forEach(ar=>{let at=0,ok=0,cg=0;D.r.filter(x=>x.area==ar).forEach(x=>expand([x]).forEach(e=>{at++;const v=eff(x,e.n);if(v=="contado")ok++;else if(v=="contagem")cg++}));AR[ar]={at,ok,cg,pc:at?Math.round(ok/at*100):0}});
 const tot=AR.Loja.at+AR.Estoque.at,canc=0,ok=AR.Loja.ok+AR.Estoque.ok;
 const act=tot-canc,pc=act?Math.round(ok/act*100):0;
 const ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,apagar=ppl.filter(p=>stPag(p)=="pend").length,prob=ppl.filter(p=>stPag(p)=="prob").length,fb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length;
-inv=`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Inventário atual · ${esc(D.nome)}</h2>
-<div class="g2c" style="margin:0 0 10px">${["Loja","Estoque"].map(ar=>{const a=AR[ar];return `<div class="dc clk" data-go="end" data-area="${ar}"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><b style="font-size:15px">${ar}</b><span class="mu">${a.ok} de ${a.at} contados · ${a.pc}%</span></div><div class="pbr"><i style="width:${a.pc}%"></i></div>${a.cg?`<div class="mu" style="font-size:12px;margin-top:4px">${a.cg} em contagem</div>`:""}</div>`}).join("")}</div>
-<div class="kp"><button class="cd" data-go="end" data-area="Loja"><b>${AR.Loja.at}</b><span>Endereços loja</span></button><button class="cd" data-go="end" data-area="Estoque"><b>${AR.Estoque.at}</b><span>Endereços estoque</span></button>${NV2()>=2?`<button class="cd" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
+inv=`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Inventário atual</h2>
+<div class="g2c" style="margin:0 0 10px">${["Loja","Estoque"].map(ar=>{const a=AR[ar];return `<div class="dc clk" data-go="end" data-area="${ar}"><div class="pgh${a.pc?"":" z"}"><big>${a.pc}%</big><b>${ar}</b><span class="mu">${a.ok} de ${a.at} contados</span></div><div class="pbr"><i style="width:${a.pc}%"></i></div>${a.cg?`<div class="mu" style="font-size:12px;margin-top:4px">${a.cg} em contagem</div>`:""}</div>`}).join("")}</div>
+<div class="kp"><button class="cd${zz(AR.Loja.at)}" data-go="end" data-area="Loja"><b>${AR.Loja.at}</b><span>Endereços loja</span></button><button class="cd${zz(AR.Estoque.at)}" data-go="end" data-area="Estoque"><b>${AR.Estoque.at}</b><span>Endereços estoque</span></button>${NV2()>=2?`<button class="cd${zz(ppl.length)}" data-go="inv"><b>${ent}/${ppl.length}</b><span>Com entrada</span></button><button class="cd${zz(sai)}" data-go="inv"><b>${sai}</b><span>Com saída</span></button>`:""}${NV2()>=4?`<button class="cd${apagar?" hi":" z"}" data-go="pag"><b>${apagar}</b><span>A pagar</span></button><button class="cd${prob?" alerta":" z"}" data-go="pag"><b>${prob}</b><span>Com problema</span></button>`:""}<button class="cd${zz(fb)}" data-go="conv"><b>${fb}</b><span>Feedbacks abertos</span></button></div></div>`}
 if(VER2()){v.innerHTML=banner()+inv;return}
-v.innerHTML=banner()+inv+`<div class="kp"><button class="cd" data-go="tar"><b>${minhas.length}</b><span>Minhas tarefas</span></button><button class="cd${atr.length?" alerta":""}" data-go="tar"><b>${atr.length}</b><span>Atrasadas</span></button><button class="cd${comNaoLidos().length?" alerta":""}" data-go="com"><b>${comNaoLidos().length}</b><span>Comunicados novos</span></button><button class="cd" data-go="esc"><b>${esc7.length}</b><span>Turnos hoje</span></button><button class="cd" data-go="rec"><b>${recM.length}</b><span>Reconhecimentos no mês</span></button></div>
+v.innerHTML=banner()+(atr.length?`<button class="pal" data-go="tar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg><b>${atr.length} ${atr.length==1?"tarefa atrasada":"tarefas atrasadas"}</b><span>precisa${atr.length==1?"":"m"} de atenção</span><span class="go">Ver tarefas →</span></button>`:"")+inv+`<div class="kp kpm"><button class="cd${zz(minhas.length)}" data-go="tar"><b>${minhas.length}</b><span>Minhas tarefas</span></button><button class="cd${comNaoLidos().length?" alerta":" z"}" data-go="com"><b>${comNaoLidos().length}</b><span>Comunicados novos</span></button><button class="cd${zz(esc7.length)}" data-go="esc"><b>${esc7.length}</b><span>Turnos hoje</span></button><button class="cd${zz(recM.length)}" data-go="rec"><b>${recM.length}</b><span>Reconhecimentos no mês</span></button></div>
 <div class="g2c"><div class="box" style="padding:12px"><h2 class="h2">Escala de hoje</h2>${esc7.length?esc7.map(s=>`<div class="li"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||"")}<span class="mu"> · ${esc(lojaNm(s.loja)||"")}</span></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
 <div class="box" style="padding:12px"><h2 class="h2">Comunicados</h2>${G.comunicados.slice().sort(ordCom).slice(0,3).map(c=>`<div class="li"><b>${c.imp?'<span class="tg imp">Importante</span>':""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
 <div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Reconhecimentos recentes</h2>${G.rec.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li">${selo(r.selo)} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`}
