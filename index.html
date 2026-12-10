@@ -641,6 +641,21 @@ button.r4c{cursor:pointer}button.r4c:hover{border-color:var(--bd2,#3f3f46);color
 .tb .seg button:hover{color:var(--tx)}
 .tb .seg button.on{background:#27272a;color:var(--tx)}
 @media(max-width:600px){.tb .seg{flex:1 1 100%}.tb .seg button{flex:1;min-height:36px}}
+
+/* inventariantes: chips, barra de marcados, lixeira discreta */
+#v-inv .ich{margin:6px 0 12px}
+#v-inv .selbar{background:var(--pn);border:1px solid var(--bd2,#3f3f46);border-radius:10px;padding:8px 10px;align-items:center}
+#v-inv .selbar[hidden]{display:none!important}
+#v-inv .selbar #selc{color:var(--tx);margin-right:6px;align-self:center;white-space:nowrap}#v-inv .selbar>*{margin-top:0!important;margin-bottom:0!important}#v-inv .selbar #selc b{color:var(--y)}
+#v-inv .bi.lp{color:var(--mu)}
+#v-inv .selbar #selc{display:inline-flex!important;align-items:center;gap:5px;min-height:38px;padding:0!important}
+@media(max-width:600px){#v-inv .tb2 .sbx{flex:1 1 100%!important;max-width:none}#v-inv .selbar #selc{flex:1 1 100%;min-height:0}}
+@media(hover:hover){#invb [data-tira]{opacity:0;transition:opacity .15s}#invb tr:hover [data-tira],#invb [data-tira]:focus-visible{opacity:1}}
+@media(hover:none){#invb [data-tira]{opacity:.5}}
+
+.mcw{display:flex;justify-content:flex-end;margin:-4px 0 12px}
+.mcan{display:inline-flex;align-items:center;gap:7px;background:transparent;border:1px solid #5c2620;color:#fca5a5;border-radius:8px;padding:8px 14px;font-weight:650}
+.mcan:hover:not([disabled]){background:#2a1815}.mcan[disabled]{opacity:.45;cursor:default}.mcan .ico{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -986,6 +1001,7 @@ if(m=="mt"){multi=!multi;msel.clear();RM();return}
 if(m=="mall"){ML().vis.filter(e=>e.s!="cancelado").forEach(e=>msel.add(e.x.id+":"+e.n));RM();return}
 if(m=="mclr"){msel.clear();RM();return}
 if(m=="ma"){applyMulti(t.dataset.v);return}
+if(m=="mcan"){cancMulti();return}
 if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;RM();{const dc=document.querySelector("#mp .dc");if(dc&&dc.scrollIntoView)dc.scrollIntoView({block:"nearest",behavior:"smooth"})}if(!FECH&&!VER())pickAddr();return}
 const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;
 if(m=="c"){if(FECH)return;const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
@@ -1039,10 +1055,16 @@ document.addEventListener("change",e=>{const k=e.target&&e.target.dataset&&e.tar
 function selKeys(){const ok=new Set(ML().L.filter(e=>e.s!="cancelado").map(e=>e.x.id+":"+e.n));return[...msel].filter(k=>ok.has(k))}
 function mBar(){if(FECH||VER())return"";if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
 const n=selKeys().length;
-return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button></div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>`}
+return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button></div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>${PODE(2)?`<div class="mcw"><button class="mcan" data-m="mcan"${n?"":" disabled"}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Cancelar ${n?n+" endereço"+(n==1?"":"s"):"marcados"}</button></div>`:""}`}
 function applyMulti(v){const ks=selKeys();if(!ks.length)return;
 ks.forEach(k=>{const i=k.lastIndexOf(":"),id=k.slice(0,i),n=k.slice(i+1),x=D.r.filter(r=>r.id==id)[0];if(x){x.ov=x.ov||{};x.ov[n]=v}});
 msel.clear();save();RS();RT();RM()}
+async function cancMulti(){if(!PODE(2))return;const ks=selKeys();if(!ks.length)return;
+const by={};ks.forEach(k=>{const i=k.lastIndexOf(":"),id=k.slice(0,i),n=+k.slice(i+1);(by[id]=by[id]||[]).push(n)});
+const nums=Object.values(by).flat().sort((a,b)=>a-b);
+if(!await perguntar("Os endereços "+nums.slice(0,15).map(pad).join(", ")+(nums.length>15?" e mais "+(nums.length-15):"")+" deixam de entrar na contagem. Dá para reativar cada um depois tocando nele no mapa.",{titulo:"Cancelar "+nums.length+" endereço"+(nums.length==1?"":"s")+"?",ok:"Cancelar "+nums.length,nao:"Voltar",perigo:true}))return;
+Object.keys(by).forEach(id=>{const x=D.r.filter(r=>r.id==id)[0];if(!x)return;const q=cset(x);by[id].forEach(n=>{q.add(n);if(x.ov)delete x.ov[n]});x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ")});
+msel.clear();save();RS();RT();RM();if(typeof toast=="function")toast(nums.length+" endereço"+(nums.length==1?"":"s")+" cancelado"+(nums.length==1?"":"s")+".")}
 let cdX=null,cdN=0;
 function cancDialog(id,n){const x=D.r.filter(r=>r.id==id)[0];if(!x)return;cdX=id;cdN=n;const f=$("fm");f.dataset.id="";
 f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="rb" style="margin-top:12px;background:#3f3f46;color:#e4e4e7">Cancelado</div><div class="mu" style="margin-top:8px">Este endereço não entra na contagem. Para voltar a contar, reative.</div><div class="fa">${PODE(2)?'<button class="yb" data-a="ra">Reativar endereço</button>':""}<button data-a="cx">Fechar</button></div>`;
@@ -1313,9 +1335,9 @@ const bd=ppl.filter(p=>p.nasc&&p.nasc.slice(5)==md&&p.alerta!==false);
 const dis=podeEd()?"":" disabled";
 if(ui.invv=="geral")return drawGeral(v);
 v.innerHTML=banner()+invChips()+(bd.length?`<div class="nb bd">Aniversariante${bd.length>1?"s":""} do dia: ${bd.map(p=>esc(p.nome)).join(", ")}</div>`:"")+
-`<div class="kp kf">${[["Total",tot,""],["Com entrada",ent,"ent"],["Com saída",sai,"sai"],["Sem saída",semSai,"semsai"],["Sem entrada",tot-ent,"sement"],["Hora extra",ex,"extra"]].map(k=>`<button class="cd${(ui.finv||"")==k[2]?" on":""}" data-fi="${k[2]}" title="${k[2]?"Mostrar só: "+k[0]:"Mostrar todos"}"><b>${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div><div class="mu fhint">Toque num quadro para filtrar a lista.</div>
-<div class="tb2"><span class="sbx">${IV.busca}<input id="qinv" placeholder="Buscar nome, CPF, horário (ex.: 16:44) ou situação (entrada, saída, concluído…)" title="Busca por nome, CPF, horário de entrada ou saída e situação do registro" value="${esc(ui.qinv)}"></span><button class="yb bi" data-i="new"${dis}>${IV.cad}Cadastrar</button><button class="bi tl" data-i="paste"${dis} title="Colar uma lista do Excel">${ICX.entra}Colar do Excel</button><button class="cgbt bi" data-i="glob"${dis}>${IV.equipe}Escalar do Cadastro Geral - Equipe</button></div>
-<div class="tb2"><span class="mu" id="selc"></span><button class="bi vd" data-i="ent"${dis} title="Confirmar entrada dos marcados">${IV.ent}Entrada</button><button class="bi az" data-i="sai"${dis} title="Confirmar saída dos marcados">${IV.sai}Saída</button><button class="bi rx" data-i="extra"${dis} title="Hora extra dos marcados">${IV.extra}Hora extra</button><button class="bi vm" data-i="tirar"${dis} title="Tirar os marcados deste inventário">${IV.lixo}Tirar</button><button class="bi br" data-i="exp" title="Exportar para Excel">${ICX.sai}Exportar</button></div>
+`<div class="chips ich">${[["Todos",tot,""],["Sem entrada",tot-ent,"sement"],["Trabalhando",semSai,"semsai"],["Concluído",sai,"sai"],["Hora extra",ex,"extra"]].map(k=>`<button class="chp${(ui.finv||"")==k[2]?" on":""}" data-fi="${k[2]}">${k[0]} <span class="cn">${k[1]}</span></button>`).join("")}</div>
+<div class="tb2"><span class="sbx">${IV.busca}<input id="qinv" placeholder="Buscar nome, CPF, horário (ex.: 16:44) ou situação (entrada, saída, concluído…)" title="Busca por nome, CPF, horário de entrada ou saída e situação do registro" value="${esc(ui.qinv)}"></span><button class="yb bi" data-i="new"${dis}>${IV.cad}Cadastrar</button><button class="bi tl" data-i="paste"${dis} title="Colar uma lista do Excel">${ICX.entra}Colar do Excel</button><button class="cgbt bi" data-i="glob"${dis}>${IV.equipe}Escalar do Cadastro Geral - Equipe</button><button class="bi br" data-i="exp" title="Exportar para Excel">${ICX.sai}Exportar</button></div>
+<div class="tb2 selbar" id="selbar" hidden><span id="selc"></span><button class="bi vd" data-i="ent"${dis} title="Confirmar entrada dos marcados">${IV.ent}Entrada</button><button class="bi az" data-i="sai"${dis} title="Confirmar saída dos marcados">${IV.sai}Saída</button><button class="bi rx" data-i="extra"${dis} title="Hora extra dos marcados">${IV.extra}Hora extra</button><button class="bi vm" data-i="tirar"${dis} title="Tirar os marcados deste inventário">${IV.lixo}Tirar</button><span class="sp"></span><button class="bi lp" data-i="limpar">Limpar</button></div>
 <div class="box tw2"><table><thead><tr><th style="width:34px"><input type="checkbox" data-all="1" aria-label="Marcar todos"></th><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th>Registrar</th><th>Trabalhado</th><th>Extra</th><th></th></tr></thead><tbody id="invb"></tbody></table></div>`;
 drawInvList()}
 const invFx=s=>s.replace(/\b(sem|com) (entrada|saida)\b/g,"$1_$2").replace(/hora extra/g,"hora_extra").replace(/em andamento/g,"em_andamento");
@@ -1324,8 +1346,9 @@ return invFx(norm([p.nome,cpfT(p.cpf),cpfD(p.cpf),p.ent?"entrada "+hm(p.ent):"",
 function invVisible(){const tk=invFx(norm(ui.qinv).trim().replace(/\s+/g," ")).split(" ").filter(Boolean);return peopleSorted().filter(p=>{if(tk.length){const h=invTxt(p);if(!tk.every(t=>h.includes(t)))return false}
 const f=ui.finv;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="semsai")return p.ent&&!p.sai;if(f=="sement")return !p.ent;if(f=="extra")return !!p.extra;return true})}
 function drawInvList(){const b=Q("#invb");if(!b)return;const L=invVisible();
-b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?"em andamento":"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do Cadastro Geral - Equipe\" ou \"+ Cadastrar\"."}</td></tr>`;
-const s=Q("#selc");if(s)s.textContent=ui.sel.size?ui.sel.size+" selecionados":"Marque as pessoas para confirmar entrada, saída ou hora extra."}
+b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td>${!p.ent?`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Entrada</button>`:!p.sai?`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Saída</button>`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?`<span class="mu">${dur(Math.max(0,Math.round((Date.now()-new Date(p.ent))/60000)))} até agora</span>`:"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Escalar do Cadastro Geral - Equipe\" ou \"+ Cadastrar\"."}</td></tr>`;
+selUpd()}
+function selUpd(){const n=ui.sel.size,b=Q("#selbar"),s=Q("#selc");if(b)b.hidden=!n;if(s)s.innerHTML=`<b>${n}</b> marcada${n==1?"":"s"}`;const a=Q("[data-all]");if(a){const L=invVisible();a.checked=L.length>0&&L.every(p=>ui.sel.has(p.id))}}
 function invChips(){return `<div class="chips"><button class="chp${ui.invv!="geral"?" on":""}" data-iv="loja">Escalados neste inventário (${P.people.length})</button><button class="chp cg${ui.invv=="geral"?" on":""}" data-iv="geral">Cadastro Geral - Equipe (${G.pessoas.length})</button>${NV2()<3?`<span class="mu" style="font-size:12px">Cadastro novo e edição: coordenação</span>`:""}</div>`}
 function drawGeral(v){const dis=NV2()>=3&&canW?"":" disabled";
 v.innerHTML=banner()+invChips()+`<div class="cgh">Cadastro Geral - Equipe · ${G.pessoas.length} pessoa${G.pessoas.length==1?"":"s"}</div><div class="tb2"><input id="qger" placeholder="Buscar nome ou CPF no Cadastro Geral - Equipe…" value="${esc(ui.qger||"")}"><button class="yb" data-g2="new"${dis}>+ Cadastrar</button><button class="ba icb tbl" data-g2="paste"${dis} title="Colar uma lista do Excel">${ICX.entra}Colar do Excel</button><button class="ba icb tbl" data-g2="exp" title="Exportar para Excel">${ICX.sai}Exportar</button></div>
@@ -1376,8 +1399,8 @@ const pe=e.target.closest("[data-pe]");if(pe){if(pode2()){updDoc(base()+"people/
 const ps=e.target.closest("[data-ps]");if(ps){if(pode2()){updDoc(base()+"people/"+ps.dataset.ps,{sai:now()});const p=P.people.find(x=>x.id==ps.dataset.ps);toast("Saída de "+(p?p.nome:"")+" às "+hm(now())+".")}return}
 const fi=e.target.closest("[data-fi]");if(fi){ui.finv=ui.finv==fi.dataset.fi?"":fi.dataset.fi;drawInv();return}
 const all=e.target.closest("[data-all]");if(all){const L=invVisible();if(all.checked)L.forEach(p=>ui.sel.add(p.id));else L.forEach(p=>ui.sel.delete(p.id));drawInvList();return}
-const ck=e.target.closest("[data-ck]");if(ck){if(ck.checked)ui.sel.add(ck.dataset.ck);else ui.sel.delete(ck.dataset.ck);const s=Q("#selc");s.textContent=ui.sel.size?ui.sel.size+" selecionados":"";return}
-const a=e.target.closest("[data-i]");if(a){invAct(a.dataset.i);return}
+const ck=e.target.closest("[data-ck]");if(ck){if(ck.checked)ui.sel.add(ck.dataset.ck);else ui.sel.delete(ck.dataset.ck);selUpd();return}
+const a=e.target.closest("[data-i]");if(a){if(a.dataset.i=="limpar"){ui.sel.clear();drawInvList();return}invAct(a.dataset.i);return}
 const tr=e.target.closest("tr[data-pid]");if(tr&&!e.target.closest("input")&&podeEd())editPerson(tr.dataset.pid)}
 function selected(){return [...ui.sel].map(id=>P.people.find(p=>p.id==id)).filter(Boolean)}
 async function invAct(a){
