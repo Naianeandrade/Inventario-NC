@@ -793,6 +793,20 @@ button.tg.tgb{cursor:pointer;font-family:inherit}button.tg.tgb:hover{filter:brig
 #fm [data-a=ftc] .ico{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
 #mp .dca{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 @media(max-width:600px){#mp .dca{grid-template-columns:1fr 1fr}}
+.fvw{position:relative}
+.fvn{position:absolute;top:50%;margin-top:-20px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 3px}
+.fvn:hover{background:rgba(0,0,0,.75)}.fvn.pv{left:8px}.fvn.nx{right:8px}
+.fvt{display:flex;gap:8px;margin:10px 0 6px;flex-wrap:wrap}
+.fvt button{all:unset;cursor:pointer;width:58px;height:58px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px #34322e;opacity:.7}
+.fvt button.on{box-shadow:0 0 0 2px #f5b400;opacity:1}.fvt button:hover{opacity:1}
+.fvt img{width:100%;height:100%;object-fit:cover;display:block}
+.fvv{width:58px;height:58px;border-radius:8px;border:1px dashed #3a3830;display:grid;place-items:center;color:#8f8b84;font-size:14px}
+.pfs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pfs button{all:unset;cursor:zoom-in;width:48px;height:48px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px #34322e}
+.pfs button:hover{box-shadow:0 0 0 1px #8f8b84}.pfs img{width:100%;height:100%;object-fit:cover;display:block}
+.pfq{width:40px;height:40px;object-fit:cover;border-radius:6px;margin-left:6px;vertical-align:bottom}
+.lbq{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#lbgo:disabled{opacity:.5;cursor:default}
 </style>
 </head>
 <body>
@@ -906,7 +920,7 @@ if(subId){const pre="projects/"+subId+"/";[...REM.keys()].forEach(k=>{if(k.index
 subId=D?D.id:null;kidsReady=false;FECH=false;saveCur();aplTipos(null);
 if(!D)return;const id=D.id,eh=()=>ERR("Não foi possível carregar os endereços. Verifique a internet e se você tem acesso a este painel.");
 unsubs.push(db.collection("projects/"+id+"/ranges").onSnapshot(sn=>{if(subId!=id)return;if(!sn.metadata.fromCache||!sn.empty)kidsReady=true;onCol("projects/"+id+"/ranges",sn)},eh));
-FOTOS={};unsubs.push(db.collection("projects/"+id+"/fotos").onSnapshot(sn=>{if(subId!=id)return;const F={};sn.docs.forEach(d=>{const o=d.data()||{};if(o.rid&&o.n!=null)F[o.rid+":"+o.n]=o});FOTOS=F;if(ready&&D)RM()},()=>{}));
+FOTOS={};unsubs.push(db.collection("projects/"+id+"/fotos").onSnapshot(sn=>{if(subId!=id)return;const F={};sn.docs.forEach(d=>{const o=d.data()||{};if(o.rid&&o.n!=null){const k=o.rid+":"+o.n;(F[k]=F[k]||[]).push(Object.assign({id:d.id},o))}});for(const k in F)F[k].sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);FOTOS=F;if(ready&&D)RM()},()=>{}));
 unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh));
 unsubs.push(db.doc("projects/"+id+"/meta/tipos").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};aplTipos(d.lista);if(ready&&D)RAs();if($("mdt")&&$("mdt").classList.contains("on"))tiposDraw()},()=>{}));
 unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}))}
@@ -1050,7 +1064,7 @@ const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").valu
 if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const ld=t.closest&&t.closest("[data-lado]");if(ld){$("f9").value=ld.dataset.lado;document.querySelectorAll("#lds [data-lado]").forEach(b=>b.classList.toggle("on",b===ld));return}const a=t.dataset.a;if(a=="tnew"){tiposAbre(true);return}if(a=="tman"){tiposAbre(false);return}
-if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="lbu")doLabels(1);else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
+if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
@@ -1106,16 +1120,21 @@ $("pd").onclick=async()=>{if(NVL()<4||!D)return;const alvo=D,n=alvo.r.length;
 if(!await perguntar("Vai apagar o inventário inteiro de "+alvo.nome+" ("+fd(alvo.data)+"): todos os "+n+" grupos de endereços, contagens e observações. Isso não pode ser desfeito. Para tirar só uma pessoa, use a lixeira na aba Inventariantes.",{titulo:"Excluir o inventário "+alvo.nome+"?",ok:"Excluir inventário inteiro",nao:"Cancelar",perigo:true,ico:"⚠️"}))return;
 if(D!==alvo)return;REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
 D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
-let lbRows=[];
+let lbRows=[],lbSel=null,lbQ="t";
 function cset(x){const o=new Set();if(x.sit=="cancelado"){for(let n=x.a;n<=x.b;n++)o.add(n)}else String(x.canc||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)o.add(n)});return o}
 function expand(rows){const o=[];rows.slice().sort((p,q)=>p.a-q.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(!c.has(n))o.push({n:n,x:x})});return o}
-function askLabels(rows){lbRows=rows;new Image().src="logo-marca.jpg";const t=expand(rows).length;$("fm").dataset.id="";
-$("fm").innerHTML=`<h2>Etiquetas das prateleiras</h2><div class="mu">${t} etiquetas, uma por endereço. Os cancelados ficam de fora.</div><label>Tamanho</label><select id="l1"><option value="g">Grande – 1 por folha</option><option value="m" selected>Média – 4 por folha</option><option value="p">Pequena – 12 por folha</option><option value="t1">Etiqueta 100 × 50 mm – 1 por etiqueta</option><option value="t2">Etiqueta 80 × 30 mm – 1 por etiqueta</option></select><div class="mu" id="l1h" style="margin-top:8px;font-size:12px"></div><div class="fa"><button class="yb" data-a="lbp">Imprimir todas</button><button data-a="lbu" title="Imprime só a primeira etiqueta, para conferir na impressora">Imprimir 1 para testar</button><button data-a="cx">Cancelar</button></div>`;
+function askLabels(rows,sel){lbRows=rows;lbSel=sel&&sel.size?sel:null;lbQ=lbSel?"s":"t";new Image().src="logo-marca.jpg";const t=expand(rows).length;$("fm").dataset.id="";
+$("fm").innerHTML=`<h2>Etiquetas das prateleiras</h2><div class="mu">Os cancelados ficam de fora.</div><label>Quais imprimir</label><div class="lbq">${lbSel?`<button class="chp" data-lq="s">Selecionados (${lbPick("s",1).length})</button>`:""}<button class="chp" data-lq="t">Todos (${t})</button><button class="chp" data-lq="n">Escolher números</button></div><input id="lnum" placeholder="Ex.: 1-10, 15, 22" autocomplete="off" hidden><label>Cópias de cada etiqueta</label><input id="lcp" type="number" min="1" max="20" value="1" inputmode="numeric" style="width:90px"><label>Tamanho</label><select id="l1"><option value="g">Grande – 1 por folha</option><option value="m" selected>Média – 4 por folha</option><option value="p">Pequena – 12 por folha</option><option value="t1">Etiqueta 100 × 50 mm – 1 por etiqueta</option><option value="t2">Etiqueta 80 × 30 mm – 1 por etiqueta</option></select><div class="mu" id="l1h" style="margin-top:8px;font-size:12px"></div><div class="fa"><button class="yb" data-a="lbp" id="lbgo">Imprimir</button><button data-a="cx">Cancelar</button></div>`;
 const l1=$("l1"),sv0=localStorage.getItem("nc_lbsz");if(sv0&&l1.querySelector(`option[value="${sv0}"]`))l1.value=sv0;
 const l1h=()=>{const v=l1.value,t=LBT[v];$("l1h").textContent=t?`Na tela de impressão, escolha a impressora de etiquetas, papel ${t[0]} × ${t[1]} mm, margens "Nenhuma" e escala 100%.`:"Use papel A4. Na tela de impressão, deixe a escala em 100%."};l1.onchange=l1h;l1h();
+const lq=()=>{$("fm").querySelectorAll("[data-lq]").forEach(b=>b.classList.toggle("on",b.dataset.lq==lbQ));$("lnum").hidden=lbQ!="n";const k=lbPick(lbQ).length,b=$("lbgo");b.textContent=k?"Imprimir "+k+" etiqueta"+(k==1?"":"s"):"Nada para imprimir";b.disabled=!k};
+$("fm").querySelector(".lbq").onclick=e=>{const b=e.target.closest("[data-lq]");if(!b)return;lbQ=b.dataset.lq;lq();if(lbQ=="n")$("lnum").focus()};$("lnum").oninput=lq;$("lcp").oninput=lq;lq();
 $("md").classList.add("on")}
+function lbNums(t){const o=new Set();String(t||"").split(/[^0-9-]+/).filter(Boolean).forEach(p=>{const r=p.split("-").filter(Boolean).map(Number),i=r[0],j=r[1]||r[0];for(let n=Math.min(i,j);n<=Math.max(i,j)&&o.size<5000;n++)o.add(n)});return o}
+function lbPick(q,sem){let L=expand(lbRows);if(q=="s"&&lbSel)L=L.filter(e=>lbSel.has(e.x.id+":"+e.n));else if(q=="n"){const N=lbNums($("lnum")&&$("lnum").value);L=L.filter(e=>N.has(+e.n))}
+if(sem)return L;const c=Math.max(1,Math.min(20,parseInt(($("lcp")||{}).value)||1));return c>1?L.flatMap(e=>Array(c).fill(e)):L}
 const LBT={t1:[100,50],t2:[80,30]};
-function doLabels(um){const sz=$("l1").value,th=!!LBT[sz];let L=expand(lbRows);if(!L.length){close();return}if(um)L=L.slice(0,1);
+function doLabels(){const sz=$("l1").value,th=!!LBT[sz];const L=lbPick(lbQ);if(!L.length)return;
 try{localStorage.setItem("nc_lbsz",sz)}catch(e){}
 let pg=$("pgsz");if(!pg){pg=document.createElement("style");pg.id="pgsz";document.head.appendChild(pg)}
 pg.textContent=LBT[sz]?`@page{size:${LBT[sz][0]}mm ${LBT[sz][1]}mm;margin:0}`:"";
@@ -1124,7 +1143,7 @@ $("pl").className="s"+sz;
 $("pl").innerHTML=L.map(e=>{const d=String(e.n).length>2;return `<div class="lbl"><div class="lbt" style="background:${TC[e.x.tipo]||"#555"};color:${txc(e.x.tipo)}">${th?'<img class="lbo" src="logo-marca.jpg" alt="NC Inventário">':""}<span>${esc(e.x.tipo)}</span>${th?"<i></i>":""}</div><div class="lbn" style="font-size:${FS[d?1:0]}mm">${pad(e.n)}</div><div class="lbd">${esc(e.x.desc)}${LADO[e.x.lado]?" · "+LADO[e.x.lado]:""}</div><div class="lbf">${esc(e.x.area)} ${esc(D.nome)} · ${fd(D.data)}</div></div>`}).join("");
 close();document.body.classList.add("pl");const im=$("pl").querySelector("img.lbo");(im&&!im.complete?new Promise(r=>{im.onload=im.onerror=r;setTimeout(r,3000)}):Promise.resolve()).then(()=>setTimeout(()=>window.print(),150))}
 window.addEventListener("afterprint",()=>{document.body.classList.remove("pl");const pg=$("pgsz");if(pg)pg.textContent=""});
-$("lb").onclick=()=>askLabels(D.r.filter(x=>x.area==area&&match(x)));
+$("lb").onclick=()=>{const k=multi?new Set(selKeys()):null;askLabels(k&&k.size?D.r.filter(x=>x.area==area):D.r.filter(x=>x.area==area&&match(x)),k)};
 let mTap=null,mScr=0,FOTOS={},fotoCur=null;const fOk=d=>typeof d=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d);let view="lista",selX=null,selN=null,mr="",mfs="",multi=false,oarea="Loja";const msel=new Set();
 const eff=(x,n)=>(x.ov&&x.ov[n])||x.cont;
 function ML(){const rs=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a);if(!rs.some(x=>x.id==mr))mr="";
@@ -1143,6 +1162,7 @@ if(m=="f"){mfs=t.dataset.v;RM();return}
 if(m=="mt"){multi=!multi;msel.clear();RM();return}
 if(m=="mall"){ML().vis.filter(e=>e.s!="cancelado").forEach(e=>msel.add(e.x.id+":"+e.n));RM();return}
 if(m=="mclr"){msel.clear();RM();return}
+if(m=="mlb"){const k=new Set(selKeys());if(k.size)askLabels(D.r.filter(x=>x.area==area),k);return}
 if(m=="ma"){applyMulti(t.dataset.v);return}
 if(m=="mcan"){cancMulti();return}
 if(m=="s"){if(t.classList.contains("cancelado")){cancDialog(t.dataset.id,+t.dataset.n);return}if(multi){const k=t.dataset.id+":"+t.dataset.n;if(msel.has(k))msel.delete(k);else msel.add(k);RM();return}selX=t.dataset.id;selN=+t.dataset.n;const k2=selX+":"+selN,nw=Date.now(),dbl=!!(mTap&&mTap.k==k2&&nw-mTap.t<550);mTap=dbl?null:{k:k2,t:nw};RM();clearTimeout(mScr);if(dbl){if(!FECH&&!VER())pickAddr();return}mScr=setTimeout(()=>{const dc=document.querySelector("#mp .dc");if(dc&&dc.scrollIntoView)dc.scrollIntoView({block:"nearest",behavior:"smooth"})},480);return}
@@ -1151,7 +1171,7 @@ const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;
 if(m=="c"){if(FECH)return;const L=ML().L,i=L.findIndex(q=>q.x.id==selX&&q.n==selN);x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();
 const nx=L.slice(i+1).filter(q=>q.s!="cancelado")[0];if(t.dataset.v=="contado"&&nx){selX=nx.x.id;selN=nx.n}RS();RT();RM()}
 else if(m=="av"){if(window.NC_AVISA)NC_AVISA("Endereço "+pad(selN)+" ("+area+"): ")}
-else if(m=="pr"){let d="";try{d=ncPrint(x,selN)}catch(er){ERR("Não consegui montar o print.");return}if(window.NC_PRINT)NC_PRINT(d)}
+else if(m=="pr"){const n0=selN;(async()=>{let d="",ft=[];try{d=ncPrint(x,n0);ft=await fotoMini(x,n0)}catch(er){ERR("Não consegui montar o print.");return}if(window.NC_PRINT)NC_PRINT(d,ft)})()}
 else if(m=="ft")fotoAddr(x,selN);
 else if(m=="e")form(x);
 else if(m=="l")askLabels([Object.assign({},x,{a:selN,b:selN,canc:"",sit:"ativo"})])});
@@ -1200,7 +1220,7 @@ document.addEventListener("change",e=>{const k=e.target&&e.target.dataset&&e.tar
 function selKeys(){const ok=new Set(ML().L.filter(e=>e.s!="cancelado").map(e=>e.x.id+":"+e.n));return[...msel].filter(k=>ok.has(k))}
 function mBar(){if(FECH||VER())return"";if(!multi)return `<div class="mb"><button class="chp" data-m="mt">Selecionar vários</button></div>`;
 const n=selKeys().length;
-return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button></div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>${PODE(2)?`<div class="mcw"><button class="mcan" data-m="mcan"${n?"":" disabled"}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Cancelar ${n?n+" endereço"+(n==1?"":"s"):"marcados"}</button></div>`:""}`}
+return `<div class="mb"><button class="chp on" data-m="mt">Seleção ativa</button><span class="mu">${n} selecionado${n==1?"":"s"}</span><button class="chp" data-m="mall">Todos os visíveis</button><button class="chp" data-m="mclr">Limpar</button>${n?`<button class="chp" data-m="mlb">Etiquetas (${n})</button>`:""}</div><div class="pk" style="grid-template-columns:repeat(3,1fr);margin:0 0 12px">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb" style="padding:12px 4px;font-size:14px;background:var(--c-${k[0]});color:var(--t-${k[0]})" data-m="ma" data-v="${k[0]}">${k[1]}${n?" ("+n+")":""}</button>`).join("")}</div>${PODE(2)?`<div class="mcw"><button class="mcan" data-m="mcan"${n?"":" disabled"}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Cancelar ${n?n+" endereço"+(n==1?"":"s"):"marcados"}</button></div>`:""}`}
 function applyMulti(v){const ks=selKeys();if(!ks.length)return;
 ks.forEach(k=>{const i=k.lastIndexOf(":"),id=k.slice(0,i),n=k.slice(i+1),x=D.r.filter(r=>r.id==id)[0];if(x){x.ov=x.ov||{};x.ov[n]=v}});
 msel.clear();save();RS();RT();RM()}
@@ -1211,18 +1231,31 @@ if(!await perguntar("Os endereços "+nums.slice(0,15).map(pad).join(", ")+(nums.
 Object.keys(by).forEach(id=>{const x=D.r.filter(r=>r.id==id)[0];if(!x)return;const q=cset(x);by[id].forEach(n=>{q.add(n);if(x.ov)delete x.ov[n]});x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ")});
 msel.clear();save();RS();RT();RM();if(typeof toast=="function")toast(nums.length+" endereço"+(nums.length==1?"":"s")+" cancelado"+(nums.length==1?"":"s")+".")}
 let cdX=null,cdN=0;
-function fotoBtn(sel){if(!sel||sel.s=="cancelado")return"";const f=FOTOS[sel.x.id+":"+sel.n],pode=!VER()&&!FECH&&!!window.NC_FOTO;if(!f&&!pode)return"";
-return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver a foto de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fOk(f.img)?`<img src="${f.img}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?"Ver foto":"Tirar foto"}</span></button>`}
-function fotoAddr(x,n){const f=FOTOS[x.id+":"+n];if(f)fotoVer(x,n);else fotoTira(x,n,"c")}
-async function fotoTira(x,n,modo){if(VER()||FECH||!window.NC_FOTO)return;const r=await NC_FOTO(modo);if(!r||!fOk(r.d))return;
-const o={rid:x.id,n:n,area:x.area||area,img:r.d,by:r.by||"",nm:r.nm||"",at:new Date().toISOString()},k=x.id+":"+n,old=FOTOS[k];FOTOS[k]=o;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n);
-if(db&&D){try{await db.doc("projects/"+D.id+"/fotos/"+x.id+"_"+n).set(o)}catch(e){if(old)FOTOS[k]=old;else delete FOTOS[k];RM();ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
-function fotoVer(x,n){const f=FOTOS[x.id+":"+n];if(!f)return;fotoCur={x,n};const pode=!VER()&&!FECH&&!!window.NC_FOTO,fm=$("fm");fm.dataset.id="";
+const FMAX=5,fLista=(x,n)=>FOTOS[x.id+":"+n]||[];
+function fotoBtn(sel){if(!sel||sel.s=="cancelado")return"";const L=fLista(sel.x,sel.n),f=L[0],pode=!VER()&&!FECH&&!!window.NC_FOTO;if(!f&&!pode)return"";
+return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver as fotos de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fOk(f.img)?`<img src="${f.img}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?(L.length>1?"Fotos ("+L.length+")":"Ver foto"):"Tirar foto"}</span></button>`}
+function fotoMini(x,n){return Promise.all(fLista(x,n).filter(f=>fOk(f.img)).slice(0,FMAX).map(f=>new Promise(ok=>{const im=new Image();im.onload=()=>{let mx=900,q=.7,o="";for(let t=0;t<4;t++){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);o=c.toDataURL("image/jpeg",q);if(o.length<110000)break;mx*=.8;q-=.08}ok(o)};im.onerror=()=>ok("");im.src=f.img}))).then(a=>a.filter(fOk))}
+function fotoAddr(x,n){if(fLista(x,n).length)fotoVer(x,n,0);else fotoTira(x,n,"c")}
+async function fotoTira(x,n,modo){if(VER()||FECH||!window.NC_FOTO)return;const k=x.id+":"+n;if(fLista(x,n).length>=FMAX){ERR("Este endereço já tem "+FMAX+" fotos. Apague uma para colocar outra.");return}
+const r=await NC_FOTO(modo);if(!r||!fOk(r.d))return;
+const at=new Date().toISOString(),id=x.id+"_"+n+"_"+Date.now().toString(36),o={rid:x.id,n:n,area:x.area||area,img:r.d,by:r.by||"",nm:r.nm||"",at};
+FOTOS[k]=fLista(x,n).concat([Object.assign({id},o)]);const i=FOTOS[k].length-1;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n,i);
+if(db&&D){try{await db.doc("projects/"+D.id+"/fotos/"+id).set(o)}catch(e){FOTOS[k]=fLista(x,n).filter(f=>f.id!=id);RM();if(fotoCur)fotoVer(x,n,0);ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
+function fotoVer(x,n,i){const L=fLista(x,n);if(!L.length){close();return}i=Math.max(0,Math.min(L.length-1,i||0));const f=L[i];fotoCur={x,n,i};const pode=!VER()&&!FECH&&!!window.NC_FOTO,cheio=L.length>=FMAX,fm=$("fm");fm.dataset.id="";
 let quando="";try{quando=new Date(f.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}catch(e){}
-fm.innerHTML=`<h2>Endereço ${pad(n)} · foto</h2><div class="mu">${esc(x.area||area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>${fOk(f.img)?`<img class="fvi" src="${f.img}" alt="Foto do endereço ${pad(n)}">`:""}<div class="mu" style="font-size:12px;margin-top:6px">Tirada${f.nm?" por "+esc(f.nm):""}${quando?" em "+quando:""}</div><div class="fa">${pode?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar outra</button><button data-a="ftg">Da galeria</button><button class="dg" data-a="ftx">Apagar</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on")}
-async function fotoApaga(){if(!fotoCur)return;const {x,n}=fotoCur,k=x.id+":"+n,old=FOTOS[k];if(!old)return;close();const ok=window.NC_PERG?await NC_PERG("A foto some para todo mundo.",{titulo:"Apagar a foto do endereço "+pad(n)+"?",ok:"Apagar",perigo:true}):confirm("Apagar a foto do endereço "+pad(n)+"?");if(!ok){fotoVer(x,n);return}delete FOTOS[k];RM();
-if(db&&D){try{await db.doc("projects/"+D.id+"/fotos/"+x.id+"_"+n).delete()}catch(e){FOTOS[k]=old;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
-$("fm").addEventListener("click",e=>{const b=e.target.closest("[data-a^=ft]");if(!b||!fotoCur)return;const a=b.dataset.a,{x,n}=fotoCur;if(a=="ftc")fotoTira(x,n,"c");else if(a=="ftg")fotoTira(x,n,"g");else if(a=="ftx")fotoApaga()});
+fm.innerHTML=`<h2>Endereço ${pad(n)} · ${L.length>1?"foto "+(i+1)+" de "+L.length:"foto"}</h2><div class="mu">${esc(x.area||area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>
+<div class="fvw">${fOk(f.img)?`<img class="fvi" src="${f.img}" alt="Foto ${i+1} do endereço ${pad(n)}">`:""}${L.length>1?`<button class="fvn pv" data-a="ftp" aria-label="Foto anterior">‹</button><button class="fvn nx" data-a="ftn" aria-label="Próxima foto">›</button>`:""}</div>
+<div class="mu" style="font-size:12px;margin-top:6px">Tirada${f.nm?" por "+esc(f.nm):""}${quando?" em "+quando:""}</div>
+<div class="fvt">${L.map((g,j)=>`<button class="${j==i?"on":""}" data-a="fts" data-i="${j}" aria-label="Foto ${j+1}">${fOk(g.img)?`<img src="${g.img}" alt="">`:""}</button>`).join("")}${pode&&!cheio?`<span class="fvv" title="Ainda cabe${FMAX-L.length>1?"m":""} ${FMAX-L.length}">+${FMAX-L.length}</span>`:""}</div>
+<div class="mu" style="font-size:12px">${L.length} de ${FMAX} fotos${cheio&&pode?" · apague uma para colocar outra":""}</div>
+<div class="fa">${pode&&!cheio?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button><button data-a="ftg">Da galeria</button>':""}${pode?'<button class="dg" data-a="ftx">Apagar esta</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on")}
+async function fotoApaga(){if(!fotoCur)return;const {x,n,i}=fotoCur,k=x.id+":"+n,L=fLista(x,n),f=L[i];if(!f)return;close();
+const ok=window.NC_PERG?await NC_PERG("A foto some para todo mundo.",{titulo:"Apagar esta foto do endereço "+pad(n)+"?",ok:"Apagar",perigo:true}):confirm("Apagar esta foto do endereço "+pad(n)+"?");if(!ok){fotoVer(x,n,i);return}
+FOTOS[k]=L.filter(g=>g!==f);if(!FOTOS[k].length)delete FOTOS[k];RM();if(FOTOS[k])fotoVer(x,n,Math.min(i,FOTOS[k].length-1));
+if(db&&D&&f.id){try{await db.doc("projects/"+D.id+"/fotos/"+f.id).delete()}catch(e){FOTOS[k]=L;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
+$("fm").addEventListener("click",e=>{const b=e.target.closest("[data-a^=ft]");if(!b||!fotoCur)return;const a=b.dataset.a,{x,n,i}=fotoCur,L=fLista(x,n).length;
+if(a=="ftc")fotoTira(x,n,"c");else if(a=="ftg")fotoTira(x,n,"g");else if(a=="ftx")fotoApaga();else if(a=="fts")fotoVer(x,n,+b.dataset.i);else if(a=="ftp")fotoVer(x,n,(i-1+L)%L);else if(a=="ftn")fotoVer(x,n,(i+1)%L)});
+document.addEventListener("keydown",e=>{if(!fotoCur||!$("md").classList.contains("on")||!$("fm").querySelector(".fvw"))return;const {x,n,i}=fotoCur,L=fLista(x,n).length;if(L<2)return;if(e.key=="ArrowRight")fotoVer(x,n,(i+1)%L);else if(e.key=="ArrowLeft")fotoVer(x,n,(i-1+L)%L)});
 function cancDialog(id,n){const x=D.r.filter(r=>r.id==id)[0];if(!x)return;cdX=id;cdN=n;const f=$("fm");f.dataset.id="";
 f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div><div class="rb" style="margin-top:12px;background:#3f3f46;color:#e4e4e7">Cancelado</div><div class="mu" style="margin-top:8px">Este endereço não entra na contagem. Para voltar a contar, reative.</div><div class="fa">${PODE(2)?'<button class="yb" data-a="ra">Reativar endereço</button>':""}<button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
@@ -1326,6 +1359,8 @@ try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&
 const b=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()};
 const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
+modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 const GRP=[["gi","Inventário",["pn","end","inv","pag","rel"]],["ge","Equipe",["tar","esc","rec","eq"]],["gc","Comunicação",["com","conv"]]];
@@ -1395,7 +1430,7 @@ if(p.sys)return `<div class="psys ${p.sys}"><span class="psi">${p.sys=="reaberto
 const mine=p.by==me.id,col=colorOf(p.by),nm=nameOf(p.by)||p.nm||"Equipe";
 const rp=p.reply?P.posts.find(x=>x.id==p.reply):null;
 const body=`${rp?`<div class="quote"><b>${esc(nameOf(rp.by)||rp.nm||"")}</b> ${esc((rp.text||(rp.img?"📷 Foto":rp.aud?"🎙️ Áudio":rp.stk?"Figurinha":"")).slice(0,90))}</div>`:""}
-${p.text?`<div class="ptx${soEmo(p.text)?" big":""}">${menHtml(lnkEnd(esc(p.text),p.id),p)}</div>`:""}${p.stk&&p.stk in STK?stkHtml(p.stk):""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
+${p.text?`<div class="ptx${soEmo(p.text)?" big":""}">${menHtml(lnkEnd(esc(p.text),p.id),p)}</div>`:""}${p.stk&&p.stk in STK?stkHtml(p.stk):""}${imgOk(p.img)?`<img class="pimg" src="${p.img}" alt="Foto enviada" data-zoom="${p.id}">`:""}${Array.isArray(p.fts)&&p.fts.some(imgOk)?`<div class="pfs">${p.fts.filter(imgOk).map((f,i)=>`<button type="button" data-zf="${p.id}" data-i="${i}" aria-label="Abrir foto ${i+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}${audOk(p.aud)?`<audio controls preload="none" src="${p.aud}"></audio>`:""}`;
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x rcb" data-react="${p.id}" title="Reagir" aria-label="Reagir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x pdel" data-delp="${p.id}" title="Excluir mensagem" aria-label="Excluir mensagem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}`:"";
@@ -1409,7 +1444,7 @@ const text=Q("#ctx").value.trim();let kind=Q("#ckind").value;if(ui.cv=="vis"||VE
 if(!text&&!ui.pend)return toast("Escreva algo ou anexe foto/áudio.");
 if(kind=="fb"&&!text)return toast("Escreva o feedback.");
 const id=uid(),o={kind,by:me.id||"",nm:me.name||"",at:now(),text:text};
-if(ui.reply)o.reply=ui.reply;{const mm=[...ui.men].filter(i=>text.includes("@"+nameOf(i)));if(mm.length&&kind!="vis")o.men=mm}if(ui.pend){if(ui.pend.t=="img")o.img=ui.pend.d;else o.aud=ui.pend.d}
+if(ui.reply)o.reply=ui.reply;{const mm=[...ui.men].filter(i=>text.includes("@"+nameOf(i)));if(mm.length&&kind!="vis")o.men=mm}if(ui.pend){if(ui.pend.t=="img"){o.img=ui.pend.d;if(ui.pend.fts&&ui.pend.fts.length)o.fts=ui.pend.fts}else o.aud=ui.pend.d}
 if(kind=="fb"){o.st="aberto";o.para=Q("#cpara").value||""}if(kind=="vis"&&visPara)o.para=visPara;
 Q("#ctx").value="";ui.reply="";ui.pend=null;ui.men.clear();menFecha();drawDraft();ui.stick=true;
 await setDoc(base()+"posts/"+id,o)};
@@ -1449,6 +1484,7 @@ const dp=e.target.closest("[data-delp]");if(dp){if(await perguntar("A mensagem s
 const rx=e.target.closest("[data-rx]");if(rx){react(rx.dataset.p,rx.dataset.rx);return}
 const rc=e.target.closest("[data-react]");if(rc){rxBar(rc.dataset.react,rc.closest(".pbub")||rc);return}
 const rs=e.target.closest("[data-resolve]");if(rs){resolveFb(rs.dataset.resolve);return}
+const zf=e.target.closest("[data-zf]");if(zf){fotoGrande(zf.dataset.zf,+zf.dataset.i);return}
 const z=e.target.closest("[data-zoom]");if(z){const p=P.posts.find(x=>x.id==z.dataset.zoom);if(p&&imgOk(p.img))modal(`<img src="${p.img}" style="width:100%;border-radius:10px" alt="Foto">${podeEd()?`<div class="cpick2" style="justify-content:center">${EMO.slice(0,8).map(x=>`<button type="button" data-ex="${x}" data-pid="${p.id}">${x}</button>`).join("")}<button type="button" data-ex="nc" data-pid="${p.id}">${rxLab("nc")}</button><button type="button" data-react2="${p.id}">➕</button></div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`);return}
 const pb=e.target.closest(".pbub[data-post]");if(pb&&podeEd()&&!e.target.closest("button,audio,a,input,textarea,select")){rxBar(pb.dataset.post,pb)}})}
 /* ===== Marcar pessoa (@) ===== */
@@ -1465,7 +1501,7 @@ function drawDraft(){
 const r=Q("#rdraft"),p=Q("#pdraft");
 const rp=ui.reply?P.posts.find(x=>x.id==ui.reply):null;
 r.hidden=!rp;if(rp)r.innerHTML=`Respondendo a <b>${esc(nameOf(rp.by)||rp.nm||"")}</b>: ${esc((rp.text||"").slice(0,70))} <button type="button" class="x" data-cancelr="1">✕</button>`;
-p.hidden=!ui.pend;if(ui.pend)p.innerHTML=ui.pend.t=="img"?`<img src="${ui.pend.d}" alt="Prévia" style="max-height:90px;border-radius:8px"> <button type="button" class="x" data-cancelp="1">Remover</button>`:`<audio controls src="${ui.pend.d}"></audio> <button type="button" class="x" data-cancelp="1">Remover</button>`}
+p.hidden=!ui.pend;if(ui.pend)p.innerHTML=ui.pend.t=="img"?`<img src="${ui.pend.d}" alt="Prévia" style="max-height:90px;border-radius:8px">${(ui.pend.fts||[]).map(f=>`<img class="pfq" src="${f}" alt="">`).join("")} <button type="button" class="x" data-cancelp="1">Remover</button>`:`<audio controls src="${ui.pend.d}"></audio> <button type="button" class="x" data-cancelp="1">Remover</button>`}
 document.addEventListener("click",e=>{if(e.target.closest("[data-cancelr]")){ui.reply="";drawDraft()}if(e.target.closest("[data-cancelp]")){ui.pend=null;drawDraft()}});
 async function react(id,emoji){if(!podeEd()||!me.id)return;const p=P.posts.find(x=>x.id==id);if(!p)return;
 const on=!!(p.rx&&p.rx[emoji]&&p.rx[emoji][me.id]);if(!on)emoUsa(emoji);
@@ -1965,6 +2001,7 @@ if(m=="prob"){const id=b.dataset.pid;await setDoc(base()+"issues/"+uid(),{pessoa
 Q("#fm2").addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[data-g]"))gCount()});
 Q("#fm2").addEventListener("input",e=>{if(e.target.id=="gq"){const q=norm(e.target.value);QA("#gl [data-n]").forEach(l=>{l.style.display=l.dataset.n.includes(q)?"":"none"})}});
 Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
+Q("#fm2").addEventListener("click",e=>{const b=e.target.closest(".fvt [data-zf]");if(b)fotoGrande(b.dataset.zf,+b.dataset.i)});
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
@@ -1998,7 +2035,7 @@ window.NC_PERG=(t,o)=>perguntar(t,o);
 window.NC_FOTO=async modo=>{const quem={by:me.id||"",nm:me.name||""};
 const doArq=()=>new Promise(res=>{const i=document.createElement("input");i.type="file";i.accept="image/*";if(modo!="g")i.setAttribute("capture","environment");i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return res(null);try{res(Object.assign({d:await shrink(f)},quem))}catch(e){toast("Não consegui usar essa foto.");res(null)}};i.click()});
 if(modo=="g")return doArq();const b=await camera("environment");if(b===false)return doArq();if(!b)return null;try{return Object.assign({d:await shrink(b)},quem)}catch(e){toast("Não consegui usar essa foto.");return null}};
-window.NC_PRINT=d=>{if(!imgOk(d))return toast("Não consegui montar o print.");ui.pend={t:"img",d:d};
+window.NC_PRINT=(d,ft)=>{if(!imgOk(d))return toast("Não consegui montar o print.");ui.pend={t:"img",d:d,fts:(ft||[]).filter(imgOk).slice(0,5)};
 if(ui.volta&&ui.volta.post){ui.cv=ui.volta.cv;ui.reply=ui.volta.post}else if(ui.cv=="vis"&&!ui.reply)ui.cv="conv";
 ui.volta=null;showTab("conv");setTimeout(()=>{drawDraft();const t=Q("#ctx");if(t)t.focus();const id=ui.reply;if(id)irPost(id)},150);toast("Print pronto ✓ Escreva algo, se quiser, e toque em Enviar.")};
 
