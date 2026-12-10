@@ -566,6 +566,27 @@ svg [fill="#22d3ee"]{fill:currentColor}
 .chp.vs.on{background:#2a2617!important;border-color:var(--y)!important;color:var(--y)!important}
 label.icb.tbl,button.icb.tbl[data-pcam],button.icb.tbl[data-pfx]{border:1px solid var(--bd2,#3a3a3a)!important;border-radius:8px!important;min-height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px!important;font-size:14px;font-weight:600;background:var(--z2)}
 .avb .ico{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+
+/* abas em grupos */
+#tabs.g2{display:block;border-bottom:0;margin:0 0 20px;padding:0;-webkit-mask-image:none;mask-image:none;overflow:visible}
+#tabs.g2 .grw{display:flex;gap:8px;align-items:center;margin:0 0 4px;padding-top:10px}
+#tabs.g2 .sbw .tab .tbd{top:4px;right:-8px}#tabs.g2 .sbw .tab.tal{padding-right:22px}
+#tabs.g2 .gb{position:relative;overflow:visible!important;height:auto!important;min-height:38px;line-height:1.2;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);background:transparent;color:var(--mu);border-radius:8px;padding:8px 14px;font-weight:650;font-size:14px;white-space:nowrap}
+#tabs.g2 .gb:hover{color:var(--tx);border-color:var(--bd2)}
+#tabs.g2 .gb.on{background:#27272a;color:var(--tx);border-color:#3f3f46}
+#tabs.g2 .gb .tbd{position:absolute;top:-8px;right:-6px;background:var(--rd);color:#fff;border-radius:99px;font-size:11px;font-weight:800;min-width:19px;height:19px;line-height:19px;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #09090b}
+#tabs.g2 .gb .dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--y)}
+#tabs.g2 .sbw{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--bd)}
+#tabs.g2 .tfx{padding:8px 12px!important}
+@media(max-width:820px){
+ #tabs.g2{overflow:visible!important;padding-top:0!important}
+ #tabs.g2 .grw .gb{flex:1;text-align:center;padding:9px 4px;font-size:13.5px;min-width:0}
+ #tabs.g2 .grw{gap:6px}
+ #tabs.g2 .grw .sp{display:none}
+ #tabs.g2 .sbw{overflow-x:auto;scrollbar-width:none}
+ #tabs.g2 .sbw .tab{white-space:nowrap;flex:none}
+}
+@media(max-width:600px){#tabs.g2 .grw{flex-wrap:wrap}#tabs.g2 .grw .tfx{flex:1 1 100%;justify-content:center;border:1px solid var(--bd)!important;border-radius:8px}}
 </style>
 </head>
 <body>
@@ -1064,15 +1085,25 @@ const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
+const GRP=[["gi","Inventário",["pn","end","inv","pag","rel"]],["ge","Equipe",["tar","esc","rec","eq"]],["gc","Comunicação",["com","conv"]]];
+function grpDe(t){const g=GRP.find(g=>g[2].includes(t));return g?g[0]:"gi"}
+function tabN(k){return k=="conv"?totConv():k=="eq"&&isAdm?G.pedidos.length:0}
 function drawTabs(){
-Q("#tabs").innerHTML=TABS.filter(t=>tabOk(t[0])).map(t=>{const n=t[0]=="conv"?totConv():t[0]=="eq"&&isAdm?G.pedidos.length:0;return `<button class="tab${t[0]==tab?" on":""}${n?" tal":""}" data-tab="${t[0]}">${t[1]}${n?`<span class="tbd">${n>99?"99+":n}</span>`:t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:""}</button>`}).join("")+
-`<span class="sp"></span>${dbm&&pid&&canEd?`<button class="tab icb tfx" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Reabrir':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechar'}</button>`:""}`;updTitulo();permBanner()}
+const ok=TABS.filter(t=>tabOk(t[0])),gs=GRP.map(g=>[g[0],g[1],ok.filter(t=>g[2].includes(t[0]))]).filter(g=>g[2].length),cur=grpDe(tab);
+ui.gl=ui.gl||{};ui.gl[cur]=tab;
+const fx=`${dbm&&pid&&canEd?`<button class="tab icb tfx" data-act="fechar" title="${fechado()?"Reabrir inventário":"Fechar inventário"}" aria-label="${fechado()?"Reabrir inventário":"Fechar inventário"}">${fechado()?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Reabrir':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechar'}</button>`:""}`;
+const bd=n=>n?`<span class="tbd">${n>99?"99+":n}</span>`:"";
+const grw=gs.length>1?`<div class="grw" role="tablist" aria-label="Grupos">${gs.map(g=>{const n=g[2].reduce((a,t)=>a+tabN(t[0]),0),dot=!n&&g[2].some(t=>t[0]=="com")&&comNaoLidos().length;return `<button class="gb${g[0]==cur?" on":""}" data-grp="${g[0]}" aria-pressed="${g[0]==cur}">${g[1]}${bd(n)}${dot?`<i class="dot"></i>`:""}</button>`}).join("")}<span class="sp"></span>${fx}</div>`:"";
+const sub=(gs.find(g=>g[0]==cur)||gs[0]||[0,0,[]])[2];
+Q("#tabs").classList.add("g2");
+Q("#tabs").innerHTML=grw+`<div class="sbw">${sub.map(t=>{const n=tabN(t[0]);return `<button class="tab${t[0]==tab?" on":""}${n?" tal":""}" data-tab="${t[0]}">${t[1]}${bd(n)||(t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:"")}</button>`}).join("")}${gs.length>1?"":`<span class="sp"></span>${fx}`}</div>`;updTitulo();permBanner()}
 function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";if(t!="end")ui.volta=null;tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
 ["pn","tar","esc","com","rec","conv","inv","pag","rel","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});{const vb=Q("#vbar");if(vb)vb.hidden=!(t=="end"&&ui.volta)}
 drawTabs();draw()}
 Q("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){showTab(b.dataset.tab);return}
+const g=e.target.closest("[data-grp]");if(g){const k=g.dataset.grp,gr=GRP.find(x=>x[0]==k),l=(ui.gl||{})[k];showTab(l&&tabOk(l)?l:gr[2].find(t=>tabOk(t)));return}
 if(e.target.closest("[data-act=fechar]"))toggleFechar()});
 async function toggleFechar(){
 if(!await perguntar(fechado()?"A equipe volta a poder marcar contagens e alterar endereços, inventariantes, pagamentos e conversas.":"Ninguém poderá alterar endereços, contagens, inventariantes, pagamentos e conversas até a coordenação reabrir. Tudo continua visível para consulta.",fechado()?{titulo:"Reabrir "+lojaNome()+"?",ok:"Reabrir",ico:"🔓"}:{titulo:"Fechar "+lojaNome()+"?",ok:"Fechar inventário",perigo:true,ico:"🔒"}))return;
