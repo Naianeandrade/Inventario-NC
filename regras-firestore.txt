@@ -94,11 +94,17 @@ service cloud.firestore {
       match /people/{c} {
         allow read: if nv() >= 2;
         allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 2 && !mexe(['pago'])));
+        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
         allow delete: if (aberto(p) && nv() >= 2) || adm();
       }
       match /issues/{i} {
         allow read, write: if adm();
+      }
+      // Foto de onde fica cada endereço (botão "Tirar foto" no quadro do endereço).
+      match /fotos/{f} {
+        allow read: if nv() >= 1 && projOk(p);
+        allow create, update: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
+        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
       }
       match /posts/{id} {
         allow read: if nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
