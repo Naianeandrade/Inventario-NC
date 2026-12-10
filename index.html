@@ -631,6 +631,16 @@ button.r4c{cursor:pointer}button.r4c:hover{border-color:var(--bd2,#3f3f46);color
 .dca button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;font-weight:600;min-width:0;white-space:nowrap}
 .dca .ico{width:16px;height:16px;flex:none}.dca .sh{display:none}
 @media(max-width:600px){.dca .dl{display:none}.dca .sh{display:inline}}
+
+#tbd .cs.parcial{box-shadow:inset 3px 0 0 var(--c-pendente)}
+
+/* área Loja/Estoque dentro de Endereços */
+#ar{display:none!important}
+.tb .seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;padding:3px;gap:3px;background:var(--pn);flex:none;height:auto!important;align-self:stretch}
+.tb .seg button{border:0!important;background:transparent;color:var(--mu);padding:0 16px;border-radius:6px;font-weight:650;height:auto!important;min-height:32px}
+.tb .seg button:hover{color:var(--tx)}
+.tb .seg button.on{background:#27272a;color:var(--tx)}
+@media(max-width:600px){.tb .seg{flex:1 1 100%}.tb .seg button{flex:1;min-height:36px}}
 </style>
 </head>
 <body>
@@ -656,6 +666,7 @@ button.r4c{cursor:pointer}button.r4c:hover{border-color:var(--bd2,#3f3f46);color
 <div id="verb" class="nb vw noprint" style="display:none"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> Modo visualização: você acompanha os endereços, mas não altera nada. Viu algo errado? Toque no endereço no mapa e use "Avisar sobre este endereço".</div>
 <div id="fch" class="nb fe noprint" style="display:none">Inventário fechado: só consulta. Para alterar, a coordenação precisa reabrir.</div>
 <div class="tb">
+<div class="seg" id="arsg" role="group" aria-label="Área"><button type="button" data-ar2="Loja">Loja</button><button type="button" data-ar2="Estoque">Estoque</button></div>
 <input id="q" placeholder="Buscar módulo, corredor ou descrição…">
 <select id="ft"></select>
 <select id="fs"><option value="">Situação: Todos</option><option value="ativo">Ativo</option><option value="cancelado">Cancelado</option><option value="pendente">Não aberto</option><option value="contagem">Em contagem</option><option value="contado">Contado</option></select>
@@ -802,27 +813,27 @@ if(ft&&x.tipo!=ft)return false;
 if(fs&&!(fs=="ativo"||fs=="cancelado"?x.sit==fs:x.sit=="ativo"&&x.cont==fs))return false;
 if(q){const s=q.toLowerCase();if(/^\d+$/.test(s)){const n=+s;if(!(n>=x.a&&n<=x.b))return false}else if(!(x.desc+" "+x.tipo+" "+x.resp+" "+x.canc+" "+(LADO[x.lado]||"")).toLowerCase().includes(s))return false}
 return true}
-function dvc(x){const e=expand([x]);if(!e.length)return x.cont;const v=e.map(z=>eff(x,z.n));return v.every(k=>k=="contado")?"contado":v.every(k=>k=="pendente")?"pendente":"contagem"}
+function dvc(x){const e=expand([x]);if(!e.length)return x.cont;const v=e.map(z=>eff(x,z.n));return v.every(k=>k=="contado")?"contado":v.every(k=>k=="pendente")?"pendente":v.includes("contagem")?"contagem":"parcial"}
 function RT(){
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${x.sit=="ativo"?"":`<span class="sit ${x.sit}">Cancelado</span>`}</td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${x.sit=="ativo"?"":`<span class="sit ${x.sit}">Cancelado</span>`}</td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="5" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
-const cam=act.filter(x=>x.tipo=="Câmara Fria").length,pc=tot?Math.round(ct/tot*100):0;
+const cam=act.filter(x=>x.tipo=="Câmara Fria").length,pc=tot?Math.floor(ct/tot*100):0;
 const seg=[];act.forEach(x=>{const z=seg[seg.length-1];if(z&&x.a-z[1]<=10)z[1]=Math.max(z[1],x.b);else seg.push([x.a,x.b])});
 const rg=seg.map(z=>z[0]==z[1]?pad(z[0]):pad(z[0])+" a "+z[1]).join(", ");
 const C4=(o,go)=>`<div class="r4">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r4c clk" data-go="map:${k[0]}"`:'div class="r4c"'}><span><i class="r4d ${k[0]}"></i>${k[1]}</span><b>${k[2]}</b></${go?"button":"div"}>`).join("")}</div>`;
 const sm=ar=>{const al=D.r.filter(x=>x.area==ar),ac=al.filter(x=>x.sit=="ativo");
 let pe=0,cg=0,ck=0;ac.forEach(x=>expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")ck++;else if(v=="contagem")cg++;else pe++}));
-const tt=pe+cg+ck,cc=al.reduce((q,x)=>q+nc(x),0),cf=ac.filter(x=>x.tipo=="Câmara Fria").length,pp=tt?Math.round(ck/tt*100):0;
+const tt=pe+cg+ck,cc=al.reduce((q,x)=>q+nc(x),0),cf=ac.filter(x=>x.tipo=="Câmara Fria").length,pp=tt?Math.floor(ck/tt*100):0;
 const na=D.o.filter(o=>o.area==ar&&o.k=="alerta").length;
 const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))cn.push(n)});cn.sort((p,q)=>p-q);
 const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length} cancelado${cn.length==1?"":"s"}: ${cn.slice(0,12).map(pad).join(", ")}${cn.length>12?" +"+(cn.length-12):""}</div>`:"";
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C4({pe,cg,ck,cc},1)}</div>`};
-{const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.round(z.ck/t*100):0;
+{const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
 $("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C4(z,0)}</div>`}RG();
 $("h1").innerHTML="<b>Controle de Inventário</b>";
 $("h2").textContent=D.nome}
@@ -836,11 +847,12 @@ const FE={},FES={};
 function subFE(){if(!db)return;ROOT.p.forEach(p=>{if(FES[p.id])return;FES[p.id]=db.doc("projects/"+p.id+"/meta/estado").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.fechado;if(FE[p.id]!==v){FE[p.id]=v;if(ready&&D)RP()}},()=>{})})}
 function RP(){subFE();$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${(p.id==D.id?FECH:FE[p.id])?" · fechado":""}</option>`).join("")}
 function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()))}
-function RA(){perm();if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
+function segAr(){document.querySelectorAll("#arsg [data-ar2]").forEach(b=>{const on=b.dataset.ar2==area;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
+function RA(){perm();segAr();if(!ready||!D){gate();return}if(gateOn){gateOn=false;document.getElementById("md").classList.remove("on")}RP();RT();RS();RO();RM()}
 function RAs(){if(!ready||!D){RA();return}const a=document.activeElement;if(a&&a.closest&&a.closest("#obs")){RP();RT();RS();RM()}else RA()}
 function RG(){const z=()=>({contado:0,contagem:0,pendente:0,cancelado:0});
 const ST=[["contado","Contado","var(--c-contado)"],["contagem","Em contagem","var(--c-contagem)"],["pendente","Não aberto","var(--c-pendente)"],["cancelado","Cancelado","#3f3f46"]];
-const row=(ar,nome,cor,t,cls,tp)=>{const at=t.contado+t.contagem+t.pendente,all=at+t.cancelado,pc=at?Math.round(t.contado/at*100):0;
+const row=(ar,nome,cor,t,cls,tp)=>{const at=t.contado+t.contagem+t.pendente,all=at+t.cancelado,pc=at?Math.floor(t.contado/at*100):0;
 return `<div class="gr${cls?" "+cls:""}${tp&&ar==area&&ft==tp?" on":""}" data-ga="${ar}" data-gt="${esc(tp)}" title="${ST.map(s=>s[1]+": "+t[s[0]]).join(" · ")}"><div class="gh">${cor?`<i style="background:${cor}"></i>`:""}<b>${esc(nome)}</b><span class="mu">${t.contado} de ${at} · ${pc}%${t.cancelado?` · ${t.cancelado} canc.`:""}</span></div><div class="gb">${all?ST.map(s=>t[s[0]]?`<i style="width:${t[s[0]]/all*100}%;background:${s[2]}"></i>`:"").join(""):""}</div></div>`};
 const bloco=ar=>{const by={};D.r.filter(x=>x.area==ar).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++}});
 const tot=z();Object.values(by).forEach(t=>Object.keys(tot).forEach(k=>tot[k]+=t[k]));
@@ -899,6 +911,7 @@ $("q").addEventListener("input",e=>{q=e.target.value.trim();RT()});
 window.NC_SUG=window.NC_SUG||{};NC_SUG.q=()=>D?D.r.filter(x=>x.area==area).flatMap(x=>[x.desc,x.tipo,x.resp]).concat(T.map(t=>t[0])):[];
 $("ft").onchange=e=>{ft=e.target.value;RT();RG()};$("fs").onchange=e=>{fs=e.target.value;RT()};
 $("ar").onchange=e=>{area=e.target.value;RA()};
+$("arsg").addEventListener("click",e=>{const b=e.target.closest("[data-ar2]");if(!b||b.dataset.ar2==area)return;area=b.dataset.ar2;oarea=area;$("ar").value=area;selX=null;selN=null;mr="";RA()});
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
 $("ex").onclick=()=>{
 const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
@@ -961,7 +974,7 @@ function RM(){
 const tw=document.querySelector(".tw"),mp=$("mp"),on=view=="mapa";
 tw.style.display=on?"none":"";mp.style.display=on?"block":"none";{const vb=$("vw");vb.innerHTML=(on?ICX.lista:ICX.mapa)+(on?"Lista":"Mapa");vb.title=on?"Ver lista":"Ver mapa";vb.setAttribute("aria-label",vb.title)}
 if(!on)return;
-const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.round(ct/tot*100):0;
+const m=ML(),L=m.L,vis=m.vis,AL=L.filter(e=>e.s!="cancelado"),tot=AL.length,ct=AL.filter(e=>e.s=="contado").length,pc=tot?Math.floor(ct/tot*100):0;
 const sel=L.filter(e=>e.x.id==selX&&e.n==selN)[0];
 const cl={pendente:"Não aberto",contagem:"Em contagem",contado:"Contado"};
 mp.innerHTML=`<select id="mr" aria-label="Faixa"><option value="">Todos os endereços (${area})</option>${m.rs.map(x=>`<option value="${x.id}"${x.id==mr?" selected":""}>Endereços ${lab(x)} · ${esc(x.desc)}</option>`).join("")}</select>${mr?`<div style="margin:10px 0 0;font-weight:700">${ct} de ${tot} endereços contados nesta faixa</div><div class="pb"><i style="width:${pc}%"></i></div>`:`<div style="height:12px"></div>`}<div class="dcw">${sel?`<div class="dc"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">Endereço ${pad(sel.n)}</b><span class="dst"><i class="r4d ${sel.s}"></i>${cl[sel.s]||"Cancelado"}</span></div><div class="mu">${area} · ${esc(sel.x.tipo)}${LADO[sel.x.lado]?" · "+LADO[sel.x.lado]:""}</div><div>${esc(sel.x.desc)}</div>${VER()?`<button class="avb" data-m="av"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>Avisar sobre este endereço</button>`:`<div class="dca">${PODE(2)?'<button data-m="e"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span class="dl">Editar faixa</span><span class="sh">Editar</span></button>':""}<button data-m="l"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Etiqueta</span></button>${window.NC_PODE_PRINT&&NC_PODE_PRINT()?'<button data-m="pr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="dl">Enviar print</span><span class="sh">Print</span></button>':""}</div>`}</div>`:'<div class="mu" style="font-size:13px">Toque em um endereço para ver os detalhes aqui.</div>'}</div><div class="chips">${[["","Todos"],["pendente","Não abertos"],["contagem","Em contagem"],["contado","Contados"],["cancelado","Cancelados"]].map(k=>`<button class="chp${mfs==k[0]?" on":""}" data-m="f" data-v="${k[0]}">${k[1]}</button>`).join("")}</div>${mBar()}<div class="mg">${vis.length?vis.map(e=>`<button class="mq ${e.s}${(multi?msel.has(e.x.id+":"+e.n):e.x.id==selX&&e.n==selN)?" sel":""}" data-m="s" data-id="${e.x.id}" data-n="${e.n}">${pad(e.n)}</button>`).join(""):'<div class="empty" style="grid-column:1/-1">Nenhum endereço neste filtro.</div>'}</div><div class="lgn"><span><label class="sw" title="Escolher cor"><input type="color" data-k="contado" value="${CORES.contado}"><i style="background:var(--c-contado)"></i></label>Contado</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="contagem" value="${CORES.contagem}"><i style="background:var(--c-contagem)"></i></label>Em contagem</span><span><label class="sw" title="Escolher cor"><input type="color" data-k="pendente" value="${CORES.pendente}"><i style="background:var(--c-pendente)"></i></label>Não aberto</span><span><i style="background:#3f3f46"></i>Cancelado</span><span style="font-size:11px">Toque na cor para mudar</span></div>`}
@@ -1158,7 +1171,7 @@ const fechar=!fechado(),c=contados(),aviso=x=>setDoc(base()+"posts/"+uid(),{kind
 if(fechar)await aviso("fechado");
 await setDoc(base()+"meta/estado",{fechado:fechar,em:now(),por:me.id||""});
 if(!fechar)await aviso("reaberto")}
-function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.round(ok/at*100):0}}
+function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.floor(ok/at*100):0}}
 function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
 b.innerHTML=`<div class="fbar"><span class="fbi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div style="flex:1;min-width:180px"><b>Inventário fechado</b> por ${esc(quem)}${m.em?" em "+dhm(m.em):""}<div class="fbs2">Resultado: ${c.ok} de ${c.at} endereços contados (${c.pc}%). Só consulta.</div></div>${canEd&&dbm&&pid?`<button class="fbr" data-act="fechar">Reabrir</button>`:""}</div>`}
 Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar()});
@@ -1519,9 +1532,9 @@ const esc7=G.escala.filter(s=>s.data==h).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:
 const recM=G.rec.filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
 let inv="";
 if(typeof D!=="undefined"&&D){
-const AR={};["Loja","Estoque"].forEach(ar=>{let at=0,ok=0,cg=0;D.r.filter(x=>x.area==ar).forEach(x=>expand([x]).forEach(e=>{at++;const v=eff(x,e.n);if(v=="contado")ok++;else if(v=="contagem")cg++}));AR[ar]={at,ok,cg,pc:at?Math.round(ok/at*100):0}});
+const AR={};["Loja","Estoque"].forEach(ar=>{let at=0,ok=0,cg=0;D.r.filter(x=>x.area==ar).forEach(x=>expand([x]).forEach(e=>{at++;const v=eff(x,e.n);if(v=="contado")ok++;else if(v=="contagem")cg++}));AR[ar]={at,ok,cg,pc:at?Math.floor(ok/at*100):0}});
 const tot=AR.Loja.at+AR.Estoque.at,canc=0,ok=AR.Loja.ok+AR.Estoque.ok;
-const act=tot-canc,pc=act?Math.round(ok/act*100):0;
+const act=tot-canc,pc=act?Math.floor(ok/act*100):0;
 const ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,apagar=ppl.filter(p=>stPag(p)=="pend").length,prob=ppl.filter(p=>stPag(p)=="prob").length,fb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length;
 inv=`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Inventário atual</h2>
 <div class="g2c" style="margin:0 0 10px">${["Loja","Estoque"].map(ar=>{const a=AR[ar];return `<div class="dc clk" data-go="end" data-area="${ar}"><div class="pgh${a.pc?"":" z"}"><big>${a.pc}%</big><b>${ar}</b><span class="mu">${a.ok} de ${a.at} contados</span></div><div class="pbr"><i style="width:${a.pc}%"></i></div>${a.cg?`<div class="mu" style="font-size:12px;margin-top:4px">${a.cg} em contagem</div>`:""}</div>`}).join("")}</div>
@@ -1652,7 +1665,7 @@ await setDoc("reconhecimentos/"+uid(),{para,paraNm:nameOf(para),de:me.id||"",deN
 const RELS=[["resumo","Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","Endereços não abertos","O que ainda falta contar",2],["canc","Endereços cancelados","Números cancelados por área",2],["pres","Presença","Entrada, saída e horas",2],["pag","Pagamentos","A pagar, pagos e problemas",4]];
 function relAreas(){const R={};["Loja","Estoque"].forEach(ar=>{const by={},z=()=>({contado:0,contagem:0,pendente:0,cancelado:0}),tot=z(),pend=[],canc=[];
 D.r.filter(x=>x.area==ar).sort((a,b)=>a.a-b.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++;tot[s]++;if(s=="cancelado")canc.push({n,x});else if(s!="contado")pend.push({n,x,s})}});R[ar]={by,tot,pend,canc}});return R}
-const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+const pct=(a,b)=>b?Math.floor(a/b*100)+"%":"—";
 function relMonta(k){const nome=lojaNome(),R=relAreas(),cab=["Área","Tipo","Contados","Em contagem","Não abertos","Cancelados","Andamento"],L=[["contado","Contados"],["contagem","Em contagem"],["pendente","Não abertos"],["cancelado","Cancelados"]];let h="",csv=[];
 if(k=="resumo"){["Loja","Estoque"].forEach(ar=>{const r=R[ar],t=r.tot,at=t.contado+t.contagem+t.pendente;
 h+=`<div class="rh2">${ar} · ${t.contado} de ${at} contados (${pct(t.contado,at)})</div><table class="rt"><thead><tr><th>Tipo</th>${L.map(l=>`<th class="n">${l[1]}</th>`).join("")}<th class="n">Andamento</th></tr></thead><tbody>${Object.keys(r.by).map(tp=>{const b=r.by[tp],a=b.contado+b.contagem+b.pendente;csv.push([ar,tp,b.contado,b.contagem,b.pendente,b.cancelado,pct(b.contado,a)]);return `<tr><td>${esc(tp)}</td>${L.map(l=>`<td class="n">${b[l[0]]}</td>`).join("")}<td class="n">${pct(b.contado,a)}</td></tr>`}).join("")}<tr class="t"><td>Total ${ar}</td>${L.map(l=>`<td class="n">${t[l[0]]}</td>`).join("")}<td class="n">${pct(t.contado,at)}</td></tr></tbody></table>`;csv.push([ar,"TOTAL",t.contado,t.contagem,t.pendente,t.cancelado,pct(t.contado,at)])});
