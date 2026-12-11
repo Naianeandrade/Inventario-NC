@@ -913,18 +913,13 @@ details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!im
 #cpick{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;z-index:25;background:var(--pn);border-color:var(--bd2,#3f3f46);box-shadow:0 -10px 28px rgba(0,0,0,.5)}
 /* grafico de andamento + logo + observacoes (dez/2026) */
 #logoPn{cursor:pointer}#logoPn:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:12px}
-.grf{position:relative;border:1px solid var(--bd);border-radius:12px;background:var(--z1);padding:10px 12px 8px;margin:10px 0 0}
-.grf .gh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
-.grf .gh b{font-size:14px}.grf .gl{display:inline-flex;align-items:center;gap:5px;color:var(--mu);font-size:12.5px}
-.grf .gl i{width:10px;height:3px;border-radius:2px;display:inline-block}
-.grf .gn{margin-left:auto;color:var(--mu);font-size:12px}
-.grf svg{display:block;width:100%;height:150px;margin-top:6px;touch-action:pan-y}
-.grf svg text{font:11.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--mu)}
-.grf svg text.ge{fill:var(--tx);font-weight:700;font-size:12.5px}@media(max-width:600px){.grf svg text.ge{font-size:11.5px}}
-.grf .gv{color:var(--mu);font-size:12.5px;padding:10px 0 4px}
-.grf .gt{position:absolute;pointer-events:none;background:var(--pn);border:1px solid var(--bd2);border-radius:8px;padding:6px 9px;font-size:12.5px;box-shadow:0 8px 20px rgba(0,0,0,.45);white-space:nowrap;z-index:5}
-.grf .gt div{display:flex;align-items:center;gap:6px}.grf .gt b{color:var(--tx)}.grf .gt .gtt{color:var(--mu);font-size:11.5px;margin-bottom:2px}
-.grf .gt i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.spk{position:relative;margin:6px 0 6px;padding-bottom:13px}
+.spk svg{display:block;width:100%;height:30px;touch-action:pan-y;cursor:crosshair}
+@media screen{#cards .r5b{display:none}}
+.spk .spl,.spk .spr{position:absolute;bottom:0;font-size:10.5px;color:var(--mu);line-height:12px}.spk .spl{left:0}.spk .spr{right:0}
+.spk .spt{position:absolute;top:-22px;pointer-events:none;background:var(--pn);border:1px solid var(--bd2);border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.45);z-index:5;color:var(--mu)}
+.spk .spt b{color:var(--tx)}
+@media print{.spk{display:none!important}}
 .ob .ic,.olg .ic{display:inline-grid!important;place-items:center;width:20px!important;height:20px!important;padding:0!important;line-height:1!important;font-size:0!important;border-radius:50%;box-sizing:border-box}
 .ob .ic svg,.olg .ic svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 .ob .ic.ok,.olg .ic.ok{border-color:#3d3c37;color:var(--mu)}
@@ -964,7 +959,6 @@ details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!im
 <details class="mais noprint" id="mais"><summary class="ba">Mais <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><span class="tbi"><button class="ba icb tbl" id="lb" title="Etiquetas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiquetas</button><button class="ba icb tbl" id="im" title="Importar do Excel"><span data-ic="entra"></span>Importar</button><button class="ba icb tbl" id="ex" title="Exportar para Excel"><span data-ic="sai"></span>Exportar</button><button class="ba icb tbl" id="pr" title="Imprimir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir</button><button class="ba icb tbl" id="co" title="Escolher as cores das situações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Cores</button></span></details>
 </div>
 <div class="rsb" id="cards"></div>
-<div class="grf noprint" id="grf" hidden></div>
 <div class="mn">
 <div class="mcol">
 <div class="chips fsc noprint" id="fsc"></div>
@@ -1121,36 +1115,23 @@ const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
 function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
 const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
 let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
-const GC={Loja:"#338ced",Estoque:"#d28e05"};
-function RGR(){const el=$("grf");if(!el||!D)return;const nw=progNow();if(!nw.lt&&!nw.et){el.hidden=true;return}el.hidden=false;
-const pts=PROG.slice();if(!progIg(pts[pts.length-1],nw))pts.push(Object.assign({t:new Date().toISOString()},nw));
-const S=[["Loja","lc","lt"],["Estoque","ec","et"]].filter(z=>nw[z[2]]>0);
-const pc=(p,z)=>p[z[2]]?Math.floor(p[z[1]]/p[z[2]]*100):null;
-const lg=S.map(z=>`<span class="gl"><i style="background:${GC[z[0]]}"></i>${z[0]}</span>`).join("");
-const hd=`<div class="gh"><b>Andamento da contagem</b>${lg}<span class="gn">% contado · atualiza sozinho</span></div>`;
-const W=el.clientWidth-24;if(W<=0){el.innerHTML=hd;return}
-if(pts.length<2){el.innerHTML=hd+`<div class="gv">${S.map(z=>z[0]+" "+pc(nw,z)+"%").join(" · ")} — o gráfico vai se formando conforme a contagem anda.</div>`;return}
-const H=150,pl=36,pr=W<420?92:104,pt=10,pb=22,iw=Math.max(40,W-pl-pr),ih=H-pt-pb;
+function RGR(){const cs=$("cards");if(!cs||!D)return;const nw=progNow();const pts=PROG.slice();if(!progIg(pts[pts.length-1],nw))pts.push(Object.assign({t:new Date().toISOString()},nw));
 const T=pts.map(p=>Date.parse(p.t)),t0=T[0],t1=T[T.length-1],sp=Math.max(1,t1-t0);
-const X=i=>pl+(T[i]-t0)/sp*iw,Y=v=>pt+ih-(v/100)*ih;
 const dia=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")},hr=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
-const mesmoDia=dia(t0)==dia(t1),lx=t=>mesmoDia?hr(t):dia(t)+" "+hr(t);
-let g=[0,50,100].map(v=>`<line x1="${pl}" x2="${pl+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a3935" stroke-width="1"${v?' stroke-dasharray="2 4"':""}/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join("");
-g+=`<text x="${pl}" y="${H-5}">${lx(t0)}</text><text x="${pl+iw}" y="${H-5}" text-anchor="end">${lx(t1)}</text>`;
-const ends=[];S.forEach(z=>{const d=pts.map((p,i)=>{const v=pc(p,z);return v==null?null:[X(i),Y(v)]}).filter(Boolean);if(!d.length)return;
-g+=`<polyline fill="none" stroke="${GC[z[0]]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${d.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")}"/>`;const e=d[d.length-1];ends.push([z[0],e[0],e[1],pc(pts[pts.length-1],z)])});
-if(ends.length==2&&Math.abs(ends[0][2]-ends[1][2])<15){const up=ends[0][2]<=ends[1][2]?0:1,m=(ends[0][2]+ends[1][2])/2;ends[up].ly=m-8;ends[1-up].ly=m+8}
-ends.forEach(e=>{g+=`<circle cx="${e[1]}" cy="${e[2]}" r="4.5" fill="${GC[e[0]]}" stroke="var(--z1)" stroke-width="2"/><text class="ge" x="${e[1]+10}" y="${(e.ly??e[2])+4}">${e[0]} ${e[3]}%</text>`});
-g+=`<line class="gx" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" stroke="var(--mu)" stroke-width="1" visibility="hidden"/><rect x="${pl}" y="0" width="${iw}" height="${H}" fill="transparent"/>`;
-el.innerHTML=hd+`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Andamento da contagem: ${S.map(z=>z[0]+" "+pc(nw,z)+"%").join(", ")}">${g}</svg><div class="gt" hidden></div>`;
-const sv=el.querySelector("svg"),gx=sv.querySelector(".gx"),tt=el.querySelector(".gt");
-const mv=ev=>{const r=sv.getBoundingClientRect(),x=ev.clientX-r.left;let bi=0,bd=1e9;pts.forEach((p,i)=>{const dd=Math.abs(X(i)-x);if(dd<bd){bd=dd;bi=i}});
-gx.setAttribute("x1",X(bi));gx.setAttribute("x2",X(bi));gx.setAttribute("visibility","visible");tt.replaceChildren();const h=document.createElement("div");h.className="gtt";h.textContent=dia(T[bi])+" "+hr(T[bi]);tt.appendChild(h);
-S.forEach(z=>{const v=pc(pts[bi],z);if(v==null)return;const row=document.createElement("div"),i=document.createElement("i"),b=document.createElement("b"),sp2=document.createElement("span");i.style.background=GC[z[0]];b.textContent=v+"%";sp2.textContent=z[0]+" · "+pts[bi][z[1]]+" de "+pts[bi][z[2]];row.append(i,b,sp2);tt.appendChild(row)});
-tt.hidden=false;const tw=tt.offsetWidth;let lx2=X(bi)+12+12;if(lx2+tw>el.clientWidth-4)lx2=X(bi)+12-tw-12;tt.style.left=Math.max(4,lx2)+"px";tt.style.top="34px"};
-const out=()=>{gx.setAttribute("visibility","hidden");tt.hidden=true};
-sv.addEventListener("pointermove",mv);sv.addEventListener("pointerdown",mv);sv.addEventListener("pointerleave",out)}
-if(window.ResizeObserver){let rw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!=rw){rw=w;RGR()}}).observe(document.getElementById("grf"))}
+const K={Loja:["lc","lt"],Estoque:["ec","et"],Total:null},cnt=(p,k)=>k?[p[k[0]],p[k[1]]]:[(p.lc||0)+(p.ec||0),(p.lt||0)+(p.et||0)];
+cs.querySelectorAll(".spk").forEach(el=>{const k=K[el.dataset.sp];if(k===undefined)return;const V=pts.map(p=>{const c=cnt(p,k);return c[1]?Math.floor(c[0]/c[1]*100):null});
+if(!V.some(v=>v!=null)){el.hidden=true;el.innerHTML="";return}el.hidden=false;const W=el.clientWidth;if(W<=0)return;const H=30,py=3;
+const X=i=>(T[i]-t0)/sp*(W-6)+3,Y=v=>py+(H-2*py)*(1-v/100);let d=V.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);if(d.length<2){const yv=d[0][1];d=[[3,yv],[W-3,yv]]}
+const ln=d.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "),ar2=`${d[0][0].toFixed(1)},${H} ${ln} ${d[d.length-1][0].toFixed(1)},${H}`,e=d[d.length-1];
+el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Andamento ${el.dataset.sp}: de ${V.find(v=>v!=null)}% às ${hr(t0)} para ${V[V.length-1]}% agora"><line x1="0" x2="${W}" y1="${H-.5}" y2="${H-.5}" stroke="var(--bd)" stroke-width="1"/><polygon points="${ar2}" fill="var(--ok)" opacity=".12"/><polyline points="${ln}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><line class="gx" y1="0" y2="${H}" stroke="var(--mu)" stroke-width="1" visibility="hidden"/><circle class="gp" r="3.5" fill="var(--ok)" stroke="var(--z1)" stroke-width="2" visibility="hidden"/><circle cx="${e[0]}" cy="${e[1]}" r="3.5" fill="var(--ok)" stroke="var(--z1)" stroke-width="2"/></svg><span class="spl">${pts.length<2?"começou agora":hr(t0)}</span><span class="spr">agora</span><div class="spt" hidden></div>`;
+const sv=el.querySelector("svg"),gx=sv.querySelector(".gx"),gp=sv.querySelector(".gp"),tt=el.querySelector(".spt");
+const mv=ev=>{const r=sv.getBoundingClientRect(),x=ev.clientX-r.left;let bi=-1,bd=1e9;V.forEach((v,i)=>{if(v==null)return;const q=Math.abs(X(i)-x);if(q<bd){bd=q;bi=i}});if(bi<0)return;
+gx.setAttribute("x1",X(bi));gx.setAttribute("x2",X(bi));gx.setAttribute("visibility","visible");gp.setAttribute("cx",X(bi));gp.setAttribute("cy",Y(V[bi]));gp.setAttribute("visibility","visible");
+const c=cnt(pts[bi],k);tt.replaceChildren();const b=document.createElement("b"),sp2=document.createElement("span");b.textContent=V[bi]+"%";sp2.textContent=" "+(dia(T[bi])==dia(t1)?"":dia(T[bi])+" ")+hr(T[bi])+" · "+c[0]+" de "+c[1];tt.append(b,sp2);tt.hidden=false;
+const tw=tt.offsetWidth;tt.style.left=Math.max(0,Math.min(W-tw,X(bi)-tw/2))+"px"};
+const out=()=>{gx.setAttribute("visibility","hidden");gp.setAttribute("visibility","hidden");tt.hidden=true};
+sv.addEventListener("pointermove",mv);sv.addEventListener("pointerdown",e=>{e.stopPropagation();mv(e)});sv.addEventListener("click",e=>e.stopPropagation());sv.addEventListener("pointerleave",out)})}
+if(window.ResizeObserver){let rw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!=rw){rw=w;RGR()}}).observe(document.getElementById("cards"))}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -1167,9 +1148,9 @@ const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))
 const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length} cancelado${cn.length==1?"":"s"}: ${cn.slice(0,12).map(pad).join(", ")}${cn.length>12?" +"+(cn.length-12):""}</div>`:"";
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
-return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
+return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
-RGR();progRec();$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C5(Object.assign({tt:t},z),0)}</div>`}RG();
+$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div><div class="spk" data-sp="Total"></div>${C5(Object.assign({tt:t},z),0)}</div>`;RGR();progRec()}RG();
 $("h1").textContent="Controle de Inventário";
 $("h2").textContent=D.nome}
 const IC={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',alerta:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 19h.01"/></svg>',cancel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
