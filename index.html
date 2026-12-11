@@ -911,6 +911,25 @@ details.up>.tbi,details.up>.dmp,.pghelp.up>div{top:auto!important;bottom:calc(10
 details.alE>.tbi,details.alE>.dmp,.pghelp.alE>div{left:0!important;right:auto!important}
 details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!important}
 #cpick{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;z-index:25;background:var(--pn);border-color:var(--bd2,#3f3f46);box-shadow:0 -10px 28px rgba(0,0,0,.5)}
+/* grafico de andamento + logo + observacoes (dez/2026) */
+#logoPn{cursor:pointer}#logoPn:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:12px}
+.grf{position:relative;border:1px solid var(--bd);border-radius:12px;background:var(--z1);padding:10px 12px 8px;margin:10px 0 0}
+.grf .gh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+.grf .gh b{font-size:14px}.grf .gl{display:inline-flex;align-items:center;gap:5px;color:var(--mu);font-size:12.5px}
+.grf .gl i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.grf .gn{margin-left:auto;color:var(--mu);font-size:12px}
+.grf svg{display:block;width:100%;height:150px;margin-top:6px;touch-action:pan-y}
+.grf svg text{font:11.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--mu)}
+.grf svg text.ge{fill:var(--tx);font-weight:700;font-size:12.5px}@media(max-width:600px){.grf svg text.ge{font-size:11.5px}}
+.grf .gv{color:var(--mu);font-size:12.5px;padding:10px 0 4px}
+.grf .gt{position:absolute;pointer-events:none;background:var(--pn);border:1px solid var(--bd2);border-radius:8px;padding:6px 9px;font-size:12.5px;box-shadow:0 8px 20px rgba(0,0,0,.45);white-space:nowrap;z-index:5}
+.grf .gt div{display:flex;align-items:center;gap:6px}.grf .gt b{color:var(--tx)}.grf .gt .gtt{color:var(--mu);font-size:11.5px;margin-bottom:2px}
+.grf .gt i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.ob .ic,.olg .ic{display:inline-grid!important;place-items:center;width:20px!important;height:20px!important;padding:0!important;line-height:1!important;font-size:0!important;border-radius:50%;box-sizing:border-box}
+.ob .ic svg,.olg .ic svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ob .ic.ok,.olg .ic.ok{border-color:#3d3c37;color:var(--mu)}
+.olg{align-items:center;gap:6px 14px}.olg span{gap:6px;line-height:20px}
+.ob{grid-template-columns:24px 1fr 22px;column-gap:8px}.ob .ic{margin-top:3px}.ob textarea{padding:4px 2px;line-height:20px}
 @media print{.mais>.tbi{display:none!important}}
 </style>
 </head>
@@ -921,7 +940,7 @@ details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!im
 <div id="net" class="noprint"></div>
 <div id="er" class="noprint" style="display:none;background:#450a0a;color:#fca5a5;border-radius:8px;padding:8px 12px;margin-bottom:10px"></div>
 <div class="top">
-<img class="logo" src="icon-512.png" alt="NC Inventário" width="104" height="104">
+<img class="logo" id="logoPn" src="icon-512.png" alt="NC Inventário — ir para o Painel" title="Ir para o Painel" role="button" tabindex="0" width="104" height="104">
 <div class="tt"><h1 id="h1"></h1><div class="pjw noprint"><select id="pj" aria-label="Trocar de inventário" title="Trocar de inventário"></select><span id="pjst" hidden></span></div><div id="h2"></div></div>
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <button class="ba noprint pno" id="pn">+ Novo inventário</button>
@@ -945,6 +964,7 @@ details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!im
 <details class="mais noprint" id="mais"><summary class="ba">Mais <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><span class="tbi"><button class="ba icb tbl" id="lb" title="Etiquetas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Etiquetas</button><button class="ba icb tbl" id="im" title="Importar do Excel"><span data-ic="entra"></span>Importar</button><button class="ba icb tbl" id="ex" title="Exportar para Excel"><span data-ic="sai"></span>Exportar</button><button class="ba icb tbl" id="pr" title="Imprimir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir</button><button class="ba icb tbl" id="co" title="Escolher as cores das situações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>Cores</button></span></details>
 </div>
 <div class="rsb" id="cards"></div>
+<div class="grf noprint" id="grf" hidden></div>
 <div class="mn">
 <div class="mcol">
 <div class="chips fsc noprint" id="fsc"></div>
@@ -1029,7 +1049,8 @@ unsubs.push(db.collection("projects/"+id+"/ranges").onSnapshot(sn=>{if(subId!=id
 FOTOS={};unsubs.push(db.collection("projects/"+id+"/fotos").onSnapshot(sn=>{if(subId!=id)return;const F={};sn.docs.forEach(d=>{const o=d.data()||{};if(o.rid&&o.n!=null){const k=o.rid+":"+o.n;(F[k]=F[k]||[]).push(Object.assign({id:d.id},o))}});for(const k in F)F[k].sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);FOTOS=F;if(ready&&D)RM()},()=>{}));
 unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh));
 unsubs.push(db.doc("projects/"+id+"/meta/tipos").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};aplTipos(d.lista);if(ready&&D)RAs();if($("mdt")&&$("mdt").classList.contains("on"))tiposDraw()},()=>{}));
-unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}))}
+unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}));
+PROG=[];unsubs.push(db.doc("projects/"+id+"/meta/progresso").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};PROG=Array.isArray(d.p)?d.p.filter(x=>x&&typeof x.t=="string"):[];if(ready&&D)RGR()},()=>{}))}
 function onCol(pre,sn){
 const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
@@ -1091,6 +1112,45 @@ e.innerHTML=[["","Todos"],["pendente","Não aberto"],["contagem","Em contagem"],
 function RT(){RFS();
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
 $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+/* ===== gráfico de andamento da contagem (dez/2026) =====
+   Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
+   Todos os aparelhos leem e o gráfico se atualiza sozinho. */
+let PROG=[],prT=0;
+function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
+const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
+function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
+let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
+const GC={Loja:"#338ced",Estoque:"#d28e05"};
+function RGR(){const el=$("grf");if(!el||!D)return;const nw=progNow();if(!nw.lt&&!nw.et){el.hidden=true;return}el.hidden=false;
+const pts=PROG.slice();if(!progIg(pts[pts.length-1],nw))pts.push(Object.assign({t:new Date().toISOString()},nw));
+const S=[["Loja","lc","lt"],["Estoque","ec","et"]].filter(z=>nw[z[2]]>0);
+const pc=(p,z)=>p[z[2]]?Math.floor(p[z[1]]/p[z[2]]*100):null;
+const lg=S.map(z=>`<span class="gl"><i style="background:${GC[z[0]]}"></i>${z[0]}</span>`).join("");
+const hd=`<div class="gh"><b>Andamento da contagem</b>${lg}<span class="gn">% contado · atualiza sozinho</span></div>`;
+const W=el.clientWidth-24;if(W<=0){el.innerHTML=hd;return}
+if(pts.length<2){el.innerHTML=hd+`<div class="gv">${S.map(z=>z[0]+" "+pc(nw,z)+"%").join(" · ")} — o gráfico vai se formando conforme a contagem anda.</div>`;return}
+const H=150,pl=36,pr=W<420?92:104,pt=10,pb=22,iw=Math.max(40,W-pl-pr),ih=H-pt-pb;
+const T=pts.map(p=>Date.parse(p.t)),t0=T[0],t1=T[T.length-1],sp=Math.max(1,t1-t0);
+const X=i=>pl+(T[i]-t0)/sp*iw,Y=v=>pt+ih-(v/100)*ih;
+const dia=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")},hr=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const mesmoDia=dia(t0)==dia(t1),lx=t=>mesmoDia?hr(t):dia(t)+" "+hr(t);
+let g=[0,50,100].map(v=>`<line x1="${pl}" x2="${pl+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a3935" stroke-width="1"${v?' stroke-dasharray="2 4"':""}/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}%</text>`).join("");
+g+=`<text x="${pl}" y="${H-5}">${lx(t0)}</text><text x="${pl+iw}" y="${H-5}" text-anchor="end">${lx(t1)}</text>`;
+const ends=[];S.forEach(z=>{const d=pts.map((p,i)=>{const v=pc(p,z);return v==null?null:[X(i),Y(v)]}).filter(Boolean);if(!d.length)return;
+g+=`<polyline fill="none" stroke="${GC[z[0]]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${d.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")}"/>`;const e=d[d.length-1];ends.push([z[0],e[0],e[1],pc(pts[pts.length-1],z)])});
+if(ends.length==2&&Math.abs(ends[0][2]-ends[1][2])<15){const up=ends[0][2]<=ends[1][2]?0:1,m=(ends[0][2]+ends[1][2])/2;ends[up].ly=m-8;ends[1-up].ly=m+8}
+ends.forEach(e=>{g+=`<circle cx="${e[1]}" cy="${e[2]}" r="4.5" fill="${GC[e[0]]}" stroke="var(--z1)" stroke-width="2"/><text class="ge" x="${e[1]+10}" y="${(e.ly??e[2])+4}">${e[0]} ${e[3]}%</text>`});
+g+=`<line class="gx" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" stroke="var(--mu)" stroke-width="1" visibility="hidden"/><rect x="${pl}" y="0" width="${iw}" height="${H}" fill="transparent"/>`;
+el.innerHTML=hd+`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Andamento da contagem: ${S.map(z=>z[0]+" "+pc(nw,z)+"%").join(", ")}">${g}</svg><div class="gt" hidden></div>`;
+const sv=el.querySelector("svg"),gx=sv.querySelector(".gx"),tt=el.querySelector(".gt");
+const mv=ev=>{const r=sv.getBoundingClientRect(),x=ev.clientX-r.left;let bi=0,bd=1e9;pts.forEach((p,i)=>{const dd=Math.abs(X(i)-x);if(dd<bd){bd=dd;bi=i}});
+gx.setAttribute("x1",X(bi));gx.setAttribute("x2",X(bi));gx.setAttribute("visibility","visible");tt.replaceChildren();const h=document.createElement("div");h.className="gtt";h.textContent=dia(T[bi])+" "+hr(T[bi]);tt.appendChild(h);
+S.forEach(z=>{const v=pc(pts[bi],z);if(v==null)return;const row=document.createElement("div"),i=document.createElement("i"),b=document.createElement("b"),sp2=document.createElement("span");i.style.background=GC[z[0]];b.textContent=v+"%";sp2.textContent=z[0]+" · "+pts[bi][z[1]]+" de "+pts[bi][z[2]];row.append(i,b,sp2);tt.appendChild(row)});
+tt.hidden=false;const tw=tt.offsetWidth;let lx2=X(bi)+12+12;if(lx2+tw>el.clientWidth-4)lx2=X(bi)+12-tw-12;tt.style.left=Math.max(4,lx2)+"px";tt.style.top="34px"};
+const out=()=>{gx.setAttribute("visibility","hidden");tt.hidden=true};
+sv.addEventListener("pointermove",mv);sv.addEventListener("pointerdown",mv);sv.addEventListener("pointerleave",out)}
+if(window.ResizeObserver){let rw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!=rw){rw=w;RGR()}}).observe(document.getElementById("grf"))}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -1109,17 +1169,17 @@ const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
-$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C5(Object.assign({tt:t},z),0)}</div>`}RG();
+RGR();progRec();$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C5(Object.assign({tt:t},z),0)}</div>`}RG();
 $("h1").textContent="Controle de Inventário";
 $("h2").textContent=D.nome}
-const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
+const IC={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',alerta:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 19h.01"/></svg>',cancel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
 $("ot").textContent="Observações / regras";
 const oed=PODE(2);
 $("obs").innerHTML=[oarea].map(ar=>{const l=D.o.filter(x=>x.area==ar);
 const ord={cancel:0,alerta:1,ok:2},ls=l.slice().sort((a,b)=>(ord[a.k]??1)-(ord[b.k]??1)),nok=ls.filter(x=>x.k=="ok").length;
 const it=x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação"${oed?"":" disabled"}>${IC[x.k]}</button><textarea data-f="t" rows="1"${oed?"":" readonly"}>${esc(x.t)}</textarea>${oed?`<button class="x" data-a="od" aria-label="Remover">✕</button>`:"<span></span>"}</div>`;
-return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?`<div class="olg"><span><i class="ic alerta">!</i>Atenção</span><span><i class="ic cancel">✕</i>Problema</span><span><i class="ic ok">✓</i>Resolvido</span></div>`+ls.filter(x=>x.k!="ok").map(it).join("")+(nok?`<div class="ors">Resolvidas (${nok})</div>`+ls.filter(x=>x.k=="ok").map(it).join(""):""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("");$("obs").querySelectorAll("textarea").forEach(oaj)}
+return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?`<div class="olg"><span><i class="ic alerta">${IC.alerta}</i>Atenção</span><span><i class="ic cancel">${IC.cancel}</i>Problema</span><span><i class="ic ok">${IC.ok}</i>Resolvido</span></div>`+ls.filter(x=>x.k!="ok").map(it).join("")+(nok?`<div class="ors">Resolvidas (${nok})</div>`+ls.filter(x=>x.k=="ok").map(it).join(""):""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("");$("obs").querySelectorAll("textarea").forEach(oaj)}
 if(window.ResizeObserver)new ResizeObserver(()=>$("obs").querySelectorAll("textarea").forEach(oaj)).observe($("obs"));
 function oaj(t){t.style.height="auto";if(t.scrollHeight)t.style.height=t.scrollHeight+"px"}
 const FE={},FES={};
@@ -1483,6 +1543,7 @@ function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&!e.defaultPrevented&&Q("#md2")&&Q("#md2").classList.contains("on"))mclose()});
 const GRP=[["gi","Inventário",["pn","end","inv","pag","rel"]],["ge","Equipe",["tar","esc","rec","eq"]],["gc","Comunicação",["com","conv"]]];
 function grpDe(t){const g=GRP.find(g=>g[2].includes(t));return g?g[0]:"gi"}
 function tabN(k){return k=="conv"?totConv():k=="eq"&&isAdm?G.pedidos.length:0}
@@ -1907,6 +1968,7 @@ const teamOpt=(sel,semEu)=>G.team.filter(t=>!semEu||t.id!=me.id).sort((a,b)=>nor
 const ativo=x=>x&&x!=="";
 const tarAtraso=t=>t.st!="feito"&&t.prazo&&t.prazo<hoje();
 const comNaoLidos=()=>G.comunicados.filter(c=>!(c.lidos&&c.lidos[me.id]));
+(()=>{const lg=document.getElementById("logoPn");if(lg&&!lg.dataset.w){lg.dataset.w="1";const ir=()=>{if(typeof go=="function")go("pn")};lg.addEventListener("click",ir);lg.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();ir()}})}})();
 function go(t){const i=t.indexOf(":"),k=i<0?t:t.slice(0,i),v=i<0?null:t.slice(i+1);
 if(v!=null){if(k=="tar")ui.ftar=v;else if(k=="pag")ui.fpag=v;else if(k=="com")ui.fcom=v;else if(k=="conv"){ui.cv="fb";ui.fbSt=v}else if(k=="inv"){goInv(v,"");return}else if(k=="end"){goEndF(v);return}}
 showTab(k);window.scrollTo({top:0,behavior:"smooth"})}
