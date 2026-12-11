@@ -911,6 +911,20 @@ details.up>.tbi,details.up>.dmp,.pghelp.up>div{top:auto!important;bottom:calc(10
 details.alE>.tbi,details.alE>.dmp,.pghelp.alE>div{left:0!important;right:auto!important}
 details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!important}
 #cpick{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;z-index:25;background:var(--pn);border-color:var(--bd2,#3f3f46);box-shadow:0 -10px 28px rgba(0,0,0,.5)}
+/* grafico de andamento + logo + observacoes (dez/2026) */
+#logoPn{cursor:pointer}#logoPn:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:12px}
+.spk{position:relative;margin:6px 0 6px;padding-bottom:13px}
+.spk svg{display:block;width:100%;height:30px;touch-action:pan-y;cursor:crosshair}
+@media screen{#cards .r5b{display:none}}
+.spk .spl,.spk .spr{position:absolute;bottom:0;font-size:10.5px;color:var(--mu);line-height:12px}.spk .spl{left:0}.spk .spr{right:0}
+.spk .spt{position:absolute;top:-22px;pointer-events:none;background:var(--pn);border:1px solid var(--bd2);border-radius:6px;padding:2px 7px;font-size:12px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.45);z-index:5;color:var(--mu)}
+.spk .spt b{color:var(--tx)}
+@media print{.spk{display:none!important}}
+.ob .ic,.olg .ic{display:inline-grid!important;place-items:center;width:20px!important;height:20px!important;padding:0!important;line-height:1!important;font-size:0!important;border-radius:50%;box-sizing:border-box}
+.ob .ic svg,.olg .ic svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ob .ic.ok,.olg .ic.ok{border-color:#3d3c37;color:var(--mu)}
+.olg{align-items:center;gap:6px 14px}.olg span{gap:6px;line-height:20px}
+.ob{grid-template-columns:24px 1fr 22px;column-gap:8px}.ob .ic{margin-top:3px}.ob textarea{padding:4px 2px;line-height:20px}
 @media print{.mais>.tbi{display:none!important}}
 </style>
 </head>
@@ -921,7 +935,7 @@ details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!im
 <div id="net" class="noprint"></div>
 <div id="er" class="noprint" style="display:none;background:#450a0a;color:#fca5a5;border-radius:8px;padding:8px 12px;margin-bottom:10px"></div>
 <div class="top">
-<img class="logo" src="icon-512.png" alt="NC Inventário" width="104" height="104">
+<img class="logo" id="logoPn" src="icon-512.png" alt="NC Inventário — ir para o Painel" title="Ir para o Painel" role="button" tabindex="0" width="104" height="104">
 <div class="tt"><h1 id="h1"></h1><div class="pjw noprint"><select id="pj" aria-label="Trocar de inventário" title="Trocar de inventário"></select><span id="pjst" hidden></span></div><div id="h2"></div></div>
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <button class="ba noprint pno" id="pn">+ Novo inventário</button>
@@ -1029,7 +1043,8 @@ unsubs.push(db.collection("projects/"+id+"/ranges").onSnapshot(sn=>{if(subId!=id
 FOTOS={};unsubs.push(db.collection("projects/"+id+"/fotos").onSnapshot(sn=>{if(subId!=id)return;const F={};sn.docs.forEach(d=>{const o=d.data()||{};if(o.rid&&o.n!=null){const k=o.rid+":"+o.n;(F[k]=F[k]||[]).push(Object.assign({id:d.id},o))}});for(const k in F)F[k].sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);FOTOS=F;if(ready&&D)RM()},()=>{}));
 unsubs.push(db.collection("projects/"+id+"/obs").onSnapshot(sn=>{if(subId!=id)return;onCol("projects/"+id+"/obs",sn)},eh));
 unsubs.push(db.doc("projects/"+id+"/meta/tipos").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};aplTipos(d.lista);if(ready&&D)RAs();if($("mdt")&&$("mdt").classList.contains("on"))tiposDraw()},()=>{}));
-unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}))}
+unsubs.push(db.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const f=!!d.fechado;if(f!=FECH){FECH=f;RA()}},()=>{}));
+PROG=[];unsubs.push(db.doc("projects/"+id+"/meta/progresso").onSnapshot(sn=>{if(subId!=id)return;const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};PROG=Array.isArray(d.p)?d.p.filter(x=>x&&typeof x.t=="string"):[];if(ready&&D)RGR()},()=>{}))}
 function onCol(pre,sn){
 const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
@@ -1091,6 +1106,32 @@ e.innerHTML=[["","Todos"],["pendente","Não aberto"],["contagem","Em contagem"],
 function RT(){RFS();
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
 $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+/* ===== gráfico de andamento da contagem (dez/2026) =====
+   Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
+   Todos os aparelhos leem e o gráfico se atualiza sozinho. */
+let PROG=[],prT=0;
+function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
+const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
+function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
+let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
+function RGR(){const cs=$("cards");if(!cs||!D)return;const nw=progNow();const pts=PROG.slice();if(!progIg(pts[pts.length-1],nw))pts.push(Object.assign({t:new Date().toISOString()},nw));
+const T=pts.map(p=>Date.parse(p.t)),t0=T[0],t1=T[T.length-1],sp=Math.max(1,t1-t0);
+const dia=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")},hr=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const K={Loja:["lc","lt"],Estoque:["ec","et"],Total:null},cnt=(p,k)=>k?[p[k[0]],p[k[1]]]:[(p.lc||0)+(p.ec||0),(p.lt||0)+(p.et||0)];
+cs.querySelectorAll(".spk").forEach(el=>{const k=K[el.dataset.sp];if(k===undefined)return;const V=pts.map(p=>{const c=cnt(p,k);return c[1]?Math.floor(c[0]/c[1]*100):null});
+if(!V.some(v=>v!=null)){el.hidden=true;el.innerHTML="";return}el.hidden=false;const W=el.clientWidth;if(W<=0)return;const H=30,py=3;
+const X=i=>(T[i]-t0)/sp*(W-6)+3,Y=v=>py+(H-2*py)*(1-v/100);let d=V.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);if(d.length<2){const yv=d[0][1];d=[[3,yv],[W-3,yv]]}
+const ln=d.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "),ar2=`${d[0][0].toFixed(1)},${H} ${ln} ${d[d.length-1][0].toFixed(1)},${H}`,e=d[d.length-1];
+el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Andamento ${el.dataset.sp}: de ${V.find(v=>v!=null)}% às ${hr(t0)} para ${V[V.length-1]}% agora"><line x1="0" x2="${W}" y1="${H-.5}" y2="${H-.5}" stroke="var(--bd)" stroke-width="1"/><polygon points="${ar2}" fill="var(--ok)" opacity=".12"/><polyline points="${ln}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><line class="gx" y1="0" y2="${H}" stroke="var(--mu)" stroke-width="1" visibility="hidden"/><circle class="gp" r="3.5" fill="var(--ok)" stroke="var(--z1)" stroke-width="2" visibility="hidden"/><circle cx="${e[0]}" cy="${e[1]}" r="3.5" fill="var(--ok)" stroke="var(--z1)" stroke-width="2"/></svg><span class="spl">${pts.length<2?"começou agora":hr(t0)}</span><span class="spr">agora</span><div class="spt" hidden></div>`;
+const sv=el.querySelector("svg"),gx=sv.querySelector(".gx"),gp=sv.querySelector(".gp"),tt=el.querySelector(".spt");
+const mv=ev=>{const r=sv.getBoundingClientRect(),x=ev.clientX-r.left;let bi=-1,bd=1e9;V.forEach((v,i)=>{if(v==null)return;const q=Math.abs(X(i)-x);if(q<bd){bd=q;bi=i}});if(bi<0)return;
+gx.setAttribute("x1",X(bi));gx.setAttribute("x2",X(bi));gx.setAttribute("visibility","visible");gp.setAttribute("cx",X(bi));gp.setAttribute("cy",Y(V[bi]));gp.setAttribute("visibility","visible");
+const c=cnt(pts[bi],k);tt.replaceChildren();const b=document.createElement("b"),sp2=document.createElement("span");b.textContent=V[bi]+"%";sp2.textContent=" "+(dia(T[bi])==dia(t1)?"":dia(T[bi])+" ")+hr(T[bi])+" · "+c[0]+" de "+c[1];tt.append(b,sp2);tt.hidden=false;
+const tw=tt.offsetWidth;tt.style.left=Math.max(0,Math.min(W-tw,X(bi)-tw/2))+"px"};
+const out=()=>{gx.setAttribute("visibility","hidden");gp.setAttribute("visibility","hidden");tt.hidden=true};
+sv.addEventListener("pointermove",mv);sv.addEventListener("pointerdown",e=>{e.stopPropagation();mv(e)});sv.addEventListener("click",e=>e.stopPropagation());sv.addEventListener("pointerleave",out)})}
+if(window.ResizeObserver){let rw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!=rw){rw=w;RGR()}}).observe(document.getElementById("cards"))}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
@@ -1107,19 +1148,19 @@ const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))
 const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length} cancelado${cn.length==1?"":"s"}: ${cn.slice(0,12).map(pad).join(", ")}${cn.length>12?" +"+(cn.length-12):""}</div>`:"";
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
-return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
+return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
-$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div>${C5(Object.assign({tt:t},z),0)}</div>`}RG();
+$("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div><div class="spk" data-sp="Total"></div>${C5(Object.assign({tt:t},z),0)}</div>`;RGR();progRec()}RG();
 $("h1").textContent="Controle de Inventário";
 $("h2").textContent=D.nome}
-const IC={ok:"✓",alerta:"!",cancel:"✕"},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
+const IC={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',alerta:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 19h.01"/></svg>',cancel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
 $("ot").textContent="Observações / regras";
 const oed=PODE(2);
 $("obs").innerHTML=[oarea].map(ar=>{const l=D.o.filter(x=>x.area==ar);
 const ord={cancel:0,alerta:1,ok:2},ls=l.slice().sort((a,b)=>(ord[a.k]??1)-(ord[b.k]??1)),nok=ls.filter(x=>x.k=="ok").length;
 const it=x=>`<div class="ob" data-id="${x.id}"><button class="ic ${x.k}" data-a="k" aria-label="Mudar marcação"${oed?"":" disabled"}>${IC[x.k]}</button><textarea data-f="t" rows="1"${oed?"":" readonly"}>${esc(x.t)}</textarea>${oed?`<button class="x" data-a="od" aria-label="Remover">✕</button>`:"<span></span>"}</div>`;
-return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?`<div class="olg"><span><i class="ic alerta">!</i>Atenção</span><span><i class="ic cancel">✕</i>Problema</span><span><i class="ic ok">✓</i>Resolvido</span></div>`+ls.filter(x=>x.k!="ok").map(it).join("")+(nok?`<div class="ors">Resolvidas (${nok})</div>`+ls.filter(x=>x.k=="ok").map(it).join(""):""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("");$("obs").querySelectorAll("textarea").forEach(oaj)}
+return `<div class="og"><div class="oh"><select id="osel" aria-label="Escolher Loja ou Estoque" style="font-weight:700;font-size:15px;padding:4px 8px">${["Loja","Estoque"].map(a=>`<option${a==ar?" selected":""}>${a}</option>`).join("")}</select><span class="mu">${l.length} ${l.length==1?"item":"itens"}</span></div>${l.length?`<div class="olg"><span><i class="ic alerta">${IC.alerta}</i>Atenção</span><span><i class="ic cancel">${IC.cancel}</i>Problema</span><span><i class="ic ok">${IC.ok}</i>Resolvido</span></div>`+ls.filter(x=>x.k!="ok").map(it).join("")+(nok?`<div class="ors">Resolvidas (${nok})</div>`+ls.filter(x=>x.k=="ok").map(it).join(""):""):'<div class="mu" style="font-size:13px;padding:2px 0 6px">Nenhuma observação.</div>'}${oed?`<div class="add"><input data-oa="${ar}" placeholder="Nova observação de ${ar.toLowerCase()}"><button class="yb" data-a="oadd" data-ar="${ar}">+</button></div>`:""}</div>`}).join("");$("obs").querySelectorAll("textarea").forEach(oaj)}
 if(window.ResizeObserver)new ResizeObserver(()=>$("obs").querySelectorAll("textarea").forEach(oaj)).observe($("obs"));
 function oaj(t){t.style.height="auto";if(t.scrollHeight)t.style.height=t.scrollHeight+"px"}
 const FE={},FES={};
@@ -1483,6 +1524,7 @@ function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&!e.defaultPrevented&&Q("#md2")&&Q("#md2").classList.contains("on"))mclose()});
 const GRP=[["gi","Inventário",["pn","end","inv","pag","rel"]],["ge","Equipe",["tar","esc","rec","eq"]],["gc","Comunicação",["com","conv"]]];
 function grpDe(t){const g=GRP.find(g=>g[2].includes(t));return g?g[0]:"gi"}
 function tabN(k){return k=="conv"?totConv():k=="eq"&&isAdm?G.pedidos.length:0}
@@ -1907,6 +1949,7 @@ const teamOpt=(sel,semEu)=>G.team.filter(t=>!semEu||t.id!=me.id).sort((a,b)=>nor
 const ativo=x=>x&&x!=="";
 const tarAtraso=t=>t.st!="feito"&&t.prazo&&t.prazo<hoje();
 const comNaoLidos=()=>G.comunicados.filter(c=>!(c.lidos&&c.lidos[me.id]));
+(()=>{const lg=document.getElementById("logoPn");if(lg&&!lg.dataset.w){lg.dataset.w="1";const ir=()=>{if(typeof go=="function")go("pn")};lg.addEventListener("click",ir);lg.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();ir()}})}})();
 function go(t){const i=t.indexOf(":"),k=i<0?t:t.slice(0,i),v=i<0?null:t.slice(i+1);
 if(v!=null){if(k=="tar")ui.ftar=v;else if(k=="pag")ui.fpag=v;else if(k=="com")ui.fcom=v;else if(k=="conv"){ui.cv="fb";ui.fbSt=v}else if(k=="inv"){goInv(v,"");return}else if(k=="end"){goEndF(v);return}}
 showTab(k);window.scrollTo({top:0,behavior:"smooth"})}

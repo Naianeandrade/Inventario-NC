@@ -8,7 +8,7 @@
 
 ## O app
 - PWA em arquivo único: `index.html` (HTML+CSS+JS, ~2.300 linhas). `shim.js` liga ao Firebase e expõe `window.claude.use("db"/"user")`. `config.js` = chaves e admins. `sw.js` = cache offline.
-- **A cada mudança, aumentar `VERSAO` em `sw.js`** (última: `nc-v67`), senão os aparelhos não atualizam.
+- **A cada mudança, aumentar `VERSAO` em `sw.js`** (última: `nc-v69`), senão os aparelhos não atualizam.
 - Publicado pelo GitHub Pages a partir do `main` (repo Naianeandrade/Inventario-NC). Dados no Firestore (projeto inventario-nc-46116); regras em `firestore.rules` (vão no console do Firebase, não no Pages). Ver `LEIA-ME.txt`.
 - Abas por grupo: Inventário (Painel `drawPn`, Endereços `RT/RS/RO/RG/RM/RA`, Inventariantes `drawInv`, Pagamentos `drawPag`, Relatórios `drawRel`), Equipe (Tarefas `drawTar`, Escala `drawEsc`, Reconhecimento, Equipe `drawEq`), Comunicação (Comunicados `drawCom`, Conversas `drawConv`).
 - Permissões: `NV2()` 1–4 (Inventariante, Líder, Coordenação, Administrador), `VER()` só ver, `PODE(n)`, `podeEd()`, `canEd`, `isAdm`. Ao mover botões, manter a mesma condição.
@@ -26,4 +26,6 @@
 ## Histórico
 - dez/2026 — PR #1 (mergeado): ajustes visuais "menos informação sem tirar nada" em todas as abas. CSS novo fica no fim do `<style>`, comentário "ajustes visuais (dez/2026)". Principais: menu "Mais" e chips de situação em Endereços; resumo com barra; observações ordenadas em textarea; "Adicionar de…" e coluna Situação em Inventariantes; ajuda ⓘ e totais compactos em Pagamentos; blocos clicáveis em Relatórios; filtros numa linha em Tarefas/Escala/Comunicados; dias sem turno agrupados; "Trocar foto" em menu; fundo mais escuro nas Conversas; correção do texto letra por letra em Reconhecimento no celular.
 - dez/2026 — PR #3 (mergeado): fundo fosco (grafite `--bg:#1c1c1a`, override no fim do `<style>`, "fundo fosco (dez/2026)"); ícones `icon-*.png` refeitos do `logo-marca.jpg` (logo original, sem linha vermelha). Abertura (`#splash`, `logo-nc.jpg`) continua com a linha vermelha — ela pediu assim.
-- Pendente/ideias não feitas: lista de Endereços agrupada por situação (os chips cobrem); teste real com conta de nível 1 / só ver.
+- dez/2026 — PR #4 (mergeado): emojis da Conversa abrem acima da caixa; menus (`details.mais/.dmenu/.pghelp`) viram para cima/ajustam nas bordas (classes `up/alE/alD`); quadro `.box` ganha `.ovv` enquanto um menu está aberto.
+- dez/2026 — PR #5: linha de andamento (`.spk`, função `RGR`) dentro dos quadros Loja/Estoque/Total no lugar da barra (barra só na impressão). Histórico em `projects/{id}/meta/progresso` `{p:[{t,lc,lt,ec,et}]}`, gravado por quem tem nível ≥3 (`progRec`, regras atuais). Logo (`#logoPn`) leva ao Painel. Ícones das observações em SVG (`IC`). Janelas `#md2` fecham com Esc.
+- Pendente/ideias não feitas: lista de Endereços agrupada por situação (os chips cobrem); teste real com conta de nível 1 / só ver. O kit `.teste/fake.js` aceita `?nv=1&ver=1` na URL para testar como inventariante/só ver.
