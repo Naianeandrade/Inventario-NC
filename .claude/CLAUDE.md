@@ -25,5 +25,5 @@
 
 ## Histórico
 - dez/2026 — PR #1 (mergeado): ajustes visuais "menos informação sem tirar nada" em todas as abas. CSS novo fica no fim do `<style>`, comentário "ajustes visuais (dez/2026)". Principais: menu "Mais" e chips de situação em Endereços; resumo com barra; observações ordenadas em textarea; "Adicionar de…" e coluna Situação em Inventariantes; ajuda ⓘ e totais compactos em Pagamentos; blocos clicáveis em Relatórios; filtros numa linha em Tarefas/Escala/Comunicados; dias sem turno agrupados; "Trocar foto" em menu; fundo mais escuro nas Conversas; correção do texto letra por letra em Reconhecimento no celular.
-- dez/2026 — PR #3: fundo fosco (grafite `--bg:#1c1c1a`, override no fim do `<style>`, "fundo fosco (dez/2026)"); ícones `icon-*.png` refeitos do `logo-marca.jpg` (logo original, sem linha vermelha). Abertura (`#splash`, `logo-nc.jpg`) continua com a linha vermelha — ela pediu assim.
+- dez/2026 — PR #3 (mergeado): fundo fosco (grafite `--bg:#1c1c1a`, override no fim do `<style>`, "fundo fosco (dez/2026)"); ícones `icon-*.png` refeitos do `logo-marca.jpg` (logo original, sem linha vermelha). Abertura (`#splash`, `logo-nc.jpg`) continua com a linha vermelha — ela pediu assim.
 - Pendente/ideias não feitas: lista de Endereços agrupada por situação (os chips cobrem); teste real com conta de nível 1 / só ver.
