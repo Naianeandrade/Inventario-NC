@@ -1,5 +1,5 @@
 (function(){
-window.NC_NIVEL=4;window.NC_VER=false;window.NC_LOJAS=[];
+const _q=new URLSearchParams(location.search);window.NC_NIVEL=+(_q.get("nv")||4);window.NC_VER=_q.get("ver")=="1";window.NC_LOJAS=[];
 const ST=new Map(), L=new Set();
 const parent=p=>p.split('/').slice(0,-1).join('/');
 const snapDoc=p=>({id:p.split('/').pop(),exists:ST.has(p),data:()=>ST.has(p)?JSON.parse(JSON.stringify(ST.get(p))):undefined,ref:{path:p}});
@@ -8,7 +8,7 @@ function fire(){L.forEach(l=>l())}
 function deep(a,b){for(const k in b){if(b[k]&&typeof b[k]=='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]=='object')deep(a[k],b[k]);else a[k]=b[k]}return a}
 function col(p,ws){return{where:(f,o,v)=>col(p,ws.concat([[f,o,v]])),onSnapshot:function(){const cb=[...arguments].find(x=>typeof x=='function');const l=()=>{const docs=colDocs(p,ws);cb({docs,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]})};L.add(l);setTimeout(l,0);return()=>L.delete(l)}}}
 const DB={collection:p=>col(p,[]),doc:p=>({set:o=>{ST.set(p,JSON.parse(JSON.stringify(o)));setTimeout(fire);return Promise.resolve()},update:o=>{const cur=ST.get(p)||{};for(const k in o){if(k.includes('.')){const ks=k.split('.');let c=cur;ks.slice(0,-1).forEach(x=>c=c[x]=c[x]||{});c[ks.at(-1)]=o[k]}else if(o[k]&&typeof o[k]=='object'&&!Array.isArray(o[k]))cur[k]=deep(cur[k]||{},o[k]);else cur[k]=o[k]}ST.set(p,cur);setTimeout(fire);return Promise.resolve()},delete:()=>{ST.delete(p);setTimeout(fire);return Promise.resolve()},onSnapshot:function(){const cb=[...arguments].find(x=>typeof x=='function');const l=()=>cb(snapDoc(p));L.add(l);setTimeout(l,0);return()=>L.delete(l)}})};
-const U={me:()=>Promise.resolve({id:'u1',name:'Naiane',email:'admin@exemplo'}),isOwner:()=>Promise.resolve(true),canEdit:()=>Promise.resolve(true),can:()=>Promise.resolve(true),nivel:()=>Promise.resolve(4)};
+const U={me:()=>Promise.resolve({id:'u1',name:'Naiane',email:'admin@exemplo'}),isOwner:()=>Promise.resolve(true),canEdit:()=>Promise.resolve(true),can:()=>Promise.resolve(true),nivel:()=>Promise.resolve(window.NC_NIVEL)};
 window.NC_ST=ST;window.NC_FIRE=fire;window.NC_SAIR=()=>{};
 window.claude={use:k=>Promise.resolve(k=='db'?DB:k=='user'?U:null)};
 })();
