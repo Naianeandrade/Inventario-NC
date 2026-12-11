@@ -907,6 +907,7 @@ button.rtl{cursor:pointer}button.rtl:hover{border-color:#4a4843}button.rtl:focus
 .nci{background:var(--z2)}
 /* paineis que abriam para baixo e sumiam da tela (dez/2026) */
 details.up>.tbi,details.up>.dmp,.pghelp.up>div{top:auto!important;bottom:calc(100% + 6px)}
+.box.ovv{overflow:visible}
 details.alE>.tbi,details.alE>.dmp,.pghelp.alE>div{left:0!important;right:auto!important}
 details.alD>.tbi,details.alD>.dmp,.pghelp.alD>div{right:0!important;left:auto!important}
 #cpick{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;z-index:25;background:var(--pn);border-color:var(--bd2,#3f3f46);box-shadow:0 -10px 28px rgba(0,0,0,.5)}
@@ -1192,7 +1193,7 @@ window.NC_SUG=window.NC_SUG||{};NC_SUG.q=()=>D?D.r.filter(x=>x.area==area).flatM
 $("ft").onchange=e=>{ft=e.target.value;RT();RG()};$("fs").onchange=e=>{fs=e.target.value;RT()};
 $("fsc").addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!b)return;fs=b.dataset.fs;$("fs").value=fs;RT()});
 document.addEventListener("click",e=>{document.querySelectorAll("details.mais[open],details.dmenu[open],details.pghelp[open]").forEach(m=>{if(!m.contains(e.target)||e.target.closest(".tbi button,.dmp button"))m.open=false})});
-document.addEventListener("toggle",e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches(".mais,.dmenu,.pghelp"))return;d.classList.remove("up","alE","alD");if(!d.open)return;const pn=d.querySelector(":scope>.tbi,:scope>.dmp,:scope>div");if(!pn)return;let r=pn.getBoundingClientRect();const t=d.getBoundingClientRect().top;if(r.bottom>innerHeight-8&&t-r.height-6>8)d.classList.add("up");const W=document.documentElement.clientWidth;if(r.right>W-8){d.classList.add("alD");r=pn.getBoundingClientRect();if(r.left<8){d.classList.remove("alD");d.classList.add("alE")}}else if(r.left<8)d.classList.add("alE")},true);
+document.addEventListener("toggle",e=>{const d=e.target;if(!(d instanceof HTMLDetailsElement)||!d.matches(".mais,.dmenu,.pghelp"))return;const bx=d.closest(".box");if(bx)bx.classList.toggle("ovv",d.open);d.classList.remove("up","alE","alD");if(!d.open)return;const pn=d.querySelector(":scope>.tbi,:scope>.dmp,:scope>div");if(!pn)return;let r=pn.getBoundingClientRect();const t=d.getBoundingClientRect().top;if(r.bottom>innerHeight-8&&t-r.height-6>8)d.classList.add("up");const W=document.documentElement.clientWidth;if(r.right>W-8){d.classList.add("alD");r=pn.getBoundingClientRect();if(r.left<8){d.classList.remove("alD");d.classList.add("alE")}}else if(r.left<8)d.classList.add("alE")},true);
 document.addEventListener("pointerdown",e=>{const p=document.getElementById("cpick");if(p&&!p.hidden&&!e.target.closest("#cpick,#cemo"))p.hidden=true},true);
 document.addEventListener("keydown",e=>{const p=document.getElementById("cpick");if(e.key=="Escape"&&p&&!p.hidden)p.hidden=true});
 $("obs").addEventListener("input",e=>{if(e.target.tagName=="TEXTAREA")oaj(e.target)});
