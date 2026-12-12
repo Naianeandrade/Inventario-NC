@@ -47,8 +47,8 @@
   var tela = null, modo = "entrar", fotoNova = "";
   function escH(t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   var CSSI = "width:100%;padding:12px;font-size:16px;border-radius:10px;border:1.5px solid #3f3f46;background:#131316;color:#f3f4f6;margin-top:10px;box-sizing:border-box";
-  var CSSB = "width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;border:0;background:#f5b400;color:#111;cursor:pointer;margin-top:14px";
-  var CSSL = "background:none;border:0;color:#f5b400;cursor:pointer;font-size:14px;padding:6px";
+  var CSSB = "width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:12px;border:0;background:#cfae6b;color:#111;cursor:pointer;margin-top:14px";
+  var CSSL = "background:none;border:0;color:#cfae6b;cursor:pointer;font-size:14px;padding:6px";
   function erroAuth(e) {
     var c = (e && e.code) || "";
     var M = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "Não existe conta com esse e-mail. Toque em Criar conta.",
@@ -72,12 +72,12 @@
       tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
       document.body.appendChild(tela);
     }
-    var cab = '<img src="icon-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
+    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
     var h;
     if (modo === "criar") {
       h = cab + '<div style="color:#9ca3af">Criar conta</div>' +
-        '<label style="display:block;margin:14px auto 0;width:96px;height:96px;border-radius:50%;border:2px dashed #f5b400;cursor:pointer;overflow:hidden;position:relative;background:#131316">' +
-        (fotoNova ? '<img src="' + fotoNova + '" alt="Foto" style="width:100%;height:100%;object-fit:cover">' : '<span style="position:absolute;inset:0;display:grid;place-items:center;color:#f5b400;font-size:13px;line-height:1.3">📷<br>Foto</span>') +
+        '<label style="display:block;margin:14px auto 0;width:96px;height:96px;border-radius:50%;border:2px dashed #cfae6b;cursor:pointer;overflow:hidden;position:relative;background:#131316">' +
+        (fotoNova ? '<img src="' + fotoNova + '" alt="Foto" style="width:100%;height:100%;object-fit:cover">' : '<span style="position:absolute;inset:0;display:grid;place-items:center;color:#cfae6b;font-size:13px;line-height:1.3">📷<br>Foto</span>') +
         '<input id="ncFoto" type="file" accept="image/*" capture="user" style="display:none"></label>' +
         '<input id="ncNome" placeholder="Seu nome completo" autocomplete="name" style="' + CSSI + '">' +
         '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
@@ -163,7 +163,7 @@
       document.body.appendChild(espera);
     }
     espera.innerHTML = '<div style="max-width:380px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' +
-      '<img src="icon-192.png" alt="NC Inventário" width="110" height="110" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400">' +
+      '<img src="logo-app-192.png" alt="NC Inventário" width="110" height="110" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b">' +
       '<h1 style="font-size:22px;margin:18px 0 8px">' + (semNet ? "Conecte na internet" : "Aguardando autorização") + '</h1>' +
       '<div style="color:#9ca3af;line-height:1.5">' + (semNet ? "No primeiro acesso é preciso internet para conferir sua autorização." :
         "Seu pedido de acesso foi enviado para a administração. Assim que for aprovado, o app abre sozinho.") + '</div>' +
@@ -211,12 +211,12 @@
     }
     var bt = "width:100%;padding:12px;font-size:15px;font-weight:700;border-radius:12px;cursor:pointer;margin-top:10px;";
     verif.innerHTML = '<div style="max-width:380px;width:100%;text-align:center;color:#f3f4f6;font:15px system-ui,sans-serif">' +
-      '<img src="icon-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #f5b400">' +
+      '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b">' +
       '<h1 style="font-size:22px;margin:16px 0 8px">Confirme seu e-mail</h1>' +
       '<div style="color:#9ca3af;line-height:1.5">Enviamos um link de confirmação para:</div>' +
-      '<div style="margin:10px 0;padding:10px;border:1px solid #3f3f46;border-radius:10px;color:#f5b400;font-weight:700;overflow-wrap:anywhere">' + escH(u.email) + '</div>' +
+      '<div style="margin:10px 0;padding:10px;border:1px solid #3f3f46;border-radius:10px;color:#cfae6b;font-weight:700;overflow-wrap:anywhere">' + escH(u.email) + '</div>' +
       '<div style="color:#9ca3af;line-height:1.5;font-size:13px">Abra o e-mail (olhe também o spam), toque no link e volte aqui. O app abre sozinho.</div>' +
-      '<button id="ncJaConf" style="' + bt + 'border:0;background:#f5b400;color:#111">Já confirmei</button>' +
+      '<button id="ncJaConf" style="' + bt + 'border:0;background:#cfae6b;color:#111">Já confirmei</button>' +
       '<button id="ncReenv" style="' + bt + 'border:1.5px solid #3f3f46;background:transparent;color:#f3f4f6">Reenviar e-mail</button>' +
       '<div id="ncVerMsg" style="margin-top:12px;font-size:13px;color:' + (ok ? "#86efac" : "#fca5a5") + '">' + escH(msg || "") + '</div>' +
       '<button id="ncVerSair" style="' + CSSL + ';margin-top:8px">Entrar com outra conta</button></div>';
