@@ -1327,7 +1327,7 @@ function pv(){
 const nome=$("p1").value.trim();if(!nome){$("p1").style.borderColor="#ef4444";return}
 const data=$("p2").value||today();
 if($("fm").dataset.pe){D.nome=nome;D.data=data}
-else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,r:cp?D.r.map(x=>Object.assign({},x,{id:uid(),cont:"pendente",ov:null})):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl.map(t=>({n:t[0],c:t[1]}))}).catch(()=>{})},1500)}
+else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,ts:Date.now(),r:cp?D.r.map(x=>{const y=Object.assign({},x,{id:uid(),cont:"pendente",ov:null,resp:"",canc:"",sit:"ativo"});delete y.qm;return y}):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl.map(t=>({n:t[0],c:t[1]}))}).catch(()=>{})},1500)}
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
@@ -2010,7 +2010,12 @@ const lojasOpt=sel=>(typeof ROOT!=="undefined"?ROOT.p:[]).map(p=>`<option value=
 const teamOpt=(sel,semEu)=>G.team.filter(t=>!semEu||t.id!=me.id).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(t=>`<option value="${t.id}"${t.id==sel?" selected":""}>${esc(t.nome||"Pessoa")}</option>`).join("");
 const ativo=x=>x&&x!=="";
 const tarAtraso=t=>t.st!="feito"&&t.prazo&&t.prazo<hoje();
-const comNaoLidos=()=>G.comunicados.filter(c=>!(c.lidos&&c.lidos[me.id]));
+/* cada inventário começa do zero (dez/2026): tarefas, escala, comunicados e reconhecimentos mostram só os do inventário aberto.
+   Item com loja = desse inventário; sem loja = criado entre a criação deste inventário e a do seguinte (o mais antigo fica com tudo que veio antes). Nada é apagado. */
+const invAb=()=>{const d=(typeof D!=="undefined"&&D)||null;if(!d)return null;const L=((typeof ROOT!=="undefined"&&ROOT.p)||[]).filter(q=>q!==d),t=+d.ts||0,nx=L.filter(q=>+q.ts>t).map(q=>+q.ts),t0=L.some(q=>+q.ts&&+q.ts<t)?t:0;return{id:d.id,t0,t1:nx.length?Math.min(...nx):Infinity}};
+const noInv=x=>{const v=invAb();if(!v)return true;if(x.loja)return x.loja==v.id;const t=Date.parse(x.at||"")||0;return t>=v.t0&&t<v.t1};
+const comInv=()=>G.comunicados.filter(noInv),recInv=()=>G.rec.filter(noInv);
+const comNaoLidos=()=>comInv().filter(c=>!(c.lidos&&c.lidos[me.id]));
 (()=>{const lg=document.getElementById("logoPn");if(lg&&!lg.dataset.w){lg.dataset.w="1";const ir=()=>{if(typeof go=="function")go("pn")};lg.addEventListener("click",ir);lg.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();ir()}})}})();
 (()=>{let rt=0;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{try{RGR()}catch(e){}},150)})})();
 function go(t){const i=t.indexOf(":"),k=i<0?t:t.slice(0,i),v=i<0?null:t.slice(i+1);
@@ -2024,9 +2029,9 @@ function pessoaTxt(t){return t.resp?(nameOf(t.resp)||t.respNm||"Pessoa"):"Sem re
 function drawPn(){
 const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;if(g.dataset.area&&typeof area!=="undefined"){area=g.dataset.area;$("ar").value=area;RA()}go(g.dataset.go)})}
 const h=hoje(),mes=h.slice(0,7);
-const minhas=G.tarefas.filter(t=>t.resp==me.id&&t.st!="feito"),atr=G.tarefas.filter(tarAtraso);
-const esc7=G.escala.filter(s=>s.data==h).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
-const recM=G.rec.filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
+const TI=G.tarefas.filter(noInv),minhas=TI.filter(t=>t.resp==me.id&&t.st!="feito"),atr=TI.filter(tarAtraso);
+const esc7=G.escala.filter(s=>s.data==h&&noInv(s)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
+const recM=recInv().filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
 const pnFb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length,pnCn=comNaoLidos().length,pnIt=[[minhas.length,minhas.length==1?"tarefa sua aberta":"tarefas suas abertas","tar:minhas"],[pnCn,pnCn==1?"comunicado novo":"comunicados novos","com:nlidos"],[pnFb,pnFb==1?"feedback em aberto":"feedbacks em aberto","conv:aberto"]].filter(k=>k[0]);
 const escG=[];esc7.forEach(s=>{const k=(s.ini||"")+"|"+(s.fim||"")+"|"+(lojaNm(s.loja)||""),g=escG.find(x=>x.k==k);if(g)g.n.push(s.nome||"");else escG.push({k,ini:s.ini||"",fim:s.fim||"",lj:lojaNm(s.loja)||"",n:[s.nome||""]})});
 let inv="";
@@ -2038,10 +2043,10 @@ ${NV2()>=2?`<div class="pnq">${[[`${ent}/${ppl.length}`,"Com entrada","inv:",""]
 if(VER2()){v.innerHTML=banner()+inv;return}
 v.innerHTML=banner()+(atr.length?`<button class="pal" data-go="tar:atrasadas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg><b>${atr.length} ${atr.length==1?"tarefa atrasada":"tarefas atrasadas"}</b><span>precisa${atr.length==1?"":"m"} de atenção</span><span class="go">Ver tarefas →</span></button>`:"")+inv+`${(()=>{const it=pnIt;if(!it.length&&inv)return "";return `<div class="pna">${it.length?`<span class="pnt">Para você</span>${it.map(k=>`<button class="pnb" data-go="${k[2]}"><b>${k[0]}</b> ${k[1]} <span class="ar">→</span></button>`).join("")}`:`<span class="pnt">Para você</span><span class="pnok">Nada pendente</span>`}</div>`})()}
 <div class="g2c"><div class="box" style="padding:12px"><h2 class="h2 hgo">Escala de hoje${esc7.length?`<span class="mu" style="font-weight:400;margin:0 auto 0 6px">· ${esc7.length} ${esc7.length==1?"turno":"turnos"}</span>`:""}<button class="lnk" data-go="esc">Ver escala →</button></h2>${escG.length?escG.map(g=>`<div class="li clk" data-go="esc"><b>${esc(g.ini)}${g.fim?" – "+esc(g.fim):""}</b> <span class="mu">${g.lj?esc(g.lj)+" · ":""}${g.n.length} ${g.n.length==1?"pessoa":"pessoas"}</span><div>${g.n.map(esc).join(", ")}</div></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
-<div class="box" style="padding:12px"><h2 class="h2 hgo">Comunicados<button class="lnk" data-go="com">Ver todos →</button></h2>${G.comunicados.slice().sort(ordCom).slice(0,3).map(c=>`<div class="li clk" data-go="com"><b>${c.imp?'<span class="tg imp">Importante</span>':""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
-<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2 hgo">Reconhecimentos recentes<button class="lnk" data-go="rec">Ver todos →</button></h2>${G.rec.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li clk" data-go="rec">${selo(r.selo)} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`}
-function tarBase(){const r=ui.ftarResp||"",lj=ui.ftarLoja||"",tk=norm(ui.qtar||"").trim().split(/\s+/).filter(Boolean);
-return G.tarefas.filter(t=>NV2()>=2||t.resp==me.id).filter(t=>(!r||(r=="_sem"?!t.resp:t.resp==r))&&(!lj||t.loja==lj)&&(!tk.length||tk.every(w=>norm((t.titulo||"")+" "+(t.desc||"")+" "+pessoaTxt(t)).includes(w))))}
+<div class="box" style="padding:12px"><h2 class="h2 hgo">Comunicados<button class="lnk" data-go="com">Ver todos →</button></h2>${comInv().sort(ordCom).slice(0,3).map(c=>`<div class="li clk" data-go="com"><b>${c.imp?'<span class="tg imp">Importante</span>':""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
+<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2 hgo">Reconhecimentos recentes<button class="lnk" data-go="rec">Ver todos →</button></h2>${recInv().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li clk" data-go="rec">${selo(r.selo)} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`}
+function tarBase(){const r=ui.ftarResp||"",lj=ui.ftarLoja==null?pid:ui.ftarLoja,tk=norm(ui.qtar||"").trim().split(/\s+/).filter(Boolean);
+return G.tarefas.filter(t=>NV2()>=2||t.resp==me.id).filter(t=>(!r||(r=="_sem"?!t.resp:t.resp==r))&&(!lj||(lj==pid?noInv(t):t.loja==lj))&&(!tk.length||tk.every(w=>norm((t.titulo||"")+" "+(t.desc||"")+" "+pessoaTxt(t)).includes(w))))}
 const TARF={abertas:t=>t.st!="feito",minhas:t=>t.resp==me.id&&t.st!="feito",atrasadas:t=>tarAtraso(t),feitas:t=>t.st=="feito"};
 function tarFiltradas(){const f=TARF[ui.ftar||"abertas"]||TARF.abertas;
 return tarBase().filter(f).sort((a,b)=>{const pr={alta:0,"média":1,baixa:2};return(a.prazo||"9999")<(b.prazo||"9999")?-1:(a.prazo||"9999")>(b.prazo||"9999")?1:pr[a.prio]-pr[b.prio]})}
@@ -2049,7 +2054,7 @@ function drawTar(){
 const v=Q("#v-tar");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",tarClick);
 v.addEventListener("input",e=>{if(e.target.id=="qtar"){ui.qtar=e.target.value;drawTarList()}});
 v.addEventListener("change",e=>{if(e.target.id=="ftr"){ui.ftarResp=e.target.value;drawTarList()}if(e.target.id=="ftl"){ui.ftarLoja=e.target.value;drawTarList()}})}
-const lj=lojasOpt(ui.ftarLoja||"");
+const lj=lojasOpt(ui.ftarLoja==null?pid:ui.ftarLoja);
 v.innerHTML=banner()+`<div class="tb2 fl tar1"><div class="chips" id="tarCh" style="margin:0"></div><input id="qtar" type="search" placeholder="Buscar tarefa…" value="${esc(ui.qtar||"")}">${NV2()>=2?`<select id="ftr" aria-label="Responsável"><option value="">Todos os responsáveis</option><option value="_sem"${ui.ftarResp=="_sem"?" selected":""}>Sem responsável</option>${teamOpt(ui.ftarResp||"")}</select>`:""}${lj?`<select id="ftl" aria-label="Loja"><option value="">Todas as lojas</option>${lj}</select>`:""}${ui.qtar||ui.ftarResp||ui.ftarLoja?`<button class="x" data-tclr="1">Limpar filtros</button>`:""}<span class="sp"></span>${NV2()>=2?`<button class="yb" data-t="new"${canW?"":" disabled"}>+ Nova tarefa</button>`:""}</div>
 <div id="tarL"></div>`;drawTarList()}
 function tarVazio(f,B,tem){const nf=B.filter(TARF.feitas).length,na=B.filter(TARF.abertas).length,nova=NV2()>=2&&canW?`<button class="yb" data-t="new">+ Nova tarefa</button>`:"",ok='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
@@ -2063,13 +2068,13 @@ return `<div class="tvz${!tem&&f!="feitas"?" ok":""}">${!tem&&f!="feitas"?`<span
 function drawTarList(){const v=Q("#v-tar"),box=Q("#tarL");if(!v||!box)return;
 const f=ui.ftar||"abertas",B=tarBase(),L=tarFiltradas();
 Q("#tarCh").innerHTML=[["abertas","Abertas"],["minhas","Minhas"],["atrasadas","Atrasadas"],["feitas","Feitas"]].map(c=>{const n=B.filter(TARF[c[0]]).length;return `<button class="chp${f==c[0]?" on":""}${c[0]=="atrasadas"&&n?" al":""}${n||f==c[0]?"":" z"}" data-ft="${c[0]}">${c[1]} <span class="cn">${n}</span></button>`}).join("");
-const cl=Q("#v-tar [data-tclr]"),tem=ui.qtar||ui.ftarResp||ui.ftarLoja;if(cl&&!tem)cl.remove();else if(!cl&&tem){const fl=Q("#v-tar .tb2.fl");if(fl)fl.insertAdjacentHTML("beforeend",`<button class="x" data-tclr="1">Limpar filtros</button>`)}
+const cl=Q("#v-tar [data-tclr]"),tem=ui.qtar||ui.ftarResp||(ui.ftarLoja!=null&&ui.ftarLoja!=pid);if(cl&&!tem)cl.remove();else if(!cl&&tem){const fl=Q("#v-tar .tb2.fl");if(fl)fl.insertAdjacentHTML("beforeend",`<button class="x" data-tclr="1">Limpar filtros</button>`)}
 box.innerHTML=L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu"><button class="lnk sub" data-tfr="${t.resp||"_sem"}" title="Ver só as tarefas de ${esc(pessoaTxt(t))}">${esc(pessoaTxt(t))}</button>${t.loja?` · <button class="lnk sub" data-tfl="${esc(t.loja)}" title="Ver só as tarefas desta loja">${esc(lojaNm(t.loja))}</button>`:""} · ${tarAtraso(t)?`<button class="lnk sub" data-ft="atrasadas" title="Ver as tarefas atrasadas">prazo ${dBR(t.prazo)}</button>`:`prazo ${dBR(t.prazo)}`}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="ba" data-te="${t.id}">Editar</button>`:""}${(t.by==me.id&&NV2()>=2)||canEd?`<button class="ba del" data-tdx="${t.id}" title="Excluir tarefa" aria-label="Excluir tarefa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`:""}`:""}</div></div>`).join(""):tarVazio(f,B,tem)}
 async function tarClick(e){
 const ft=e.target.closest("[data-ft]");if(ft){ui.ftar=ft.dataset.ft;drawTarList();return}
 const tfr=e.target.closest("[data-tfr]");if(tfr){ui.ftarResp=tfr.dataset.tfr;drawTar();return}
 const tfl=e.target.closest("[data-tfl]");if(tfl){ui.ftarLoja=tfl.dataset.tfl;drawTar();return}
-if(e.target.closest("[data-tclr]")){ui.qtar="";ui.ftarResp="";ui.ftarLoja="";drawTar();return}
+if(e.target.closest("[data-tclr]")){ui.qtar="";ui.ftarResp="";ui.ftarLoja=null;drawTar();return}
 const ts=e.target.closest("[data-ts]");if(ts){const[id,st]=ts.dataset.ts.split(":");await updDoc("tarefas/"+id,{st,feitoEm:st=="feito"?now():""});return}
 if(e.target.closest("[data-t=new]")&&NV2()>=2)return tarModal("");
 const tx=e.target.closest("[data-tdx]");if(tx){const t=G.tarefas.find(x=>x.id==tx.dataset.tdx);if(t&&await perguntar("\""+t.titulo+"\" será apagada para todos.",{titulo:"Excluir tarefa?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("tarefas/"+t.id);return}
@@ -2077,7 +2082,7 @@ const te=e.target.closest("[data-te]");if(te)tarModal(te.dataset.te)}
 function tarModal(id){const t=G.tarefas.find(x=>x.id==id)||{};
 modal(`<h2>${id?"Editar":"Nova"} tarefa</h2><label>Título</label><input id="tt" maxlength="120" value="${esc(t.titulo||"")}"><label>Detalhes (opcional)</label><textarea id="td" rows="3" maxlength="500">${esc(t.desc||"")}</textarea>
 <div class="g2"><div><label>Responsável</label><select id="tr"><option value="">Sem responsável</option>${teamOpt(t.resp)}</select></div><div><label>Prazo</label><input id="tp" type="date" value="${esc(t.prazo||"")}"></div></div>
-<div class="g2"><div><label>Prioridade</label><select id="tq">${["baixa","média","alta"].map(p=>`<option${(t.prio||"média")==p?" selected":""}>${p}</option>`).join("")}</select></div><div><label>Loja (opcional)</label><select id="tl"><option value="">—</option>${lojasOpt(t.loja)}</select></div></div>
+<div class="g2"><div><label>Prioridade</label><select id="tq">${["baixa","média","alta"].map(p=>`<option${(t.prio||"média")==p?" selected":""}>${p}</option>`).join("")}</select></div><div><label>Loja (opcional)</label><select id="tl"><option value="">—</option>${lojasOpt(t.id?t.loja:pid)}</select></div></div>
 <div class="fa">${id&&((t.by==me.id&&NV2()>=2)||canEd)?`<button class="dg" data-m="tdel" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="tsave" data-pid="${id}">Salvar</button></div>`)}
 async function tarSave(id){const titulo=Q("#tt").value.trim();if(!titulo)return toast("Dê um título para a tarefa.");
 const resp=Q("#tr").value,o={titulo,desc:Q("#td").value.trim(),resp,respNm:nameOf(resp),prazo:Q("#tp").value,prio:Q("#tq").value,loja:Q("#tl").value};
@@ -2085,9 +2090,9 @@ if(id)await updDoc("tarefas/"+id,o);else await setDoc("tarefas/"+uid(),Object.as
 function drawEsc(){
 const v=Q("#v-esc");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",escClick);v.addEventListener("change",e=>{if(e.target.id=="fel"){ui.escLoja=e.target.value;drawEsc()}if(e.target.id=="fep"){ui.escPes=e.target.value;drawEsc()}})}
 ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n));
-const so=ui.minhaEsc,fL=ui.escLoja||"",fP=ui.escPes||"",fil=!!(fL||fP),semana=G.escala.filter(s=>dias.includes(s.data));
+const so=ui.minhaEsc,fL=ui.escLoja==null?pid||"":ui.escLoja,fP=ui.escPes||"",fil=!!((fL&&fL!=pid)||fP),semana=G.escala.filter(s=>dias.includes(s.data));
 const pes=[...new Map(G.escala.map(s=>[norm(s.nome||nameOf(s.uid)||""),s.nome||nameOf(s.uid)||""]).filter(x=>x[0])).values()].sort((a,b)=>norm(a)<norm(b)?-1:1);
-const lj=lojasOpt(fL),okS=s=>(!so||s.uid==me.id)&&(!fL||(fL=="_sem"?!s.loja:s.loja==fL))&&(!fP||norm(s.nome||nameOf(s.uid)||"")==norm(fP));
+const lj=lojasOpt(fL),okS=s=>(!so||s.uid==me.id)&&(!fL||(fL=="_sem"?!s.loja:fL==pid?noInv(s):s.loja==fL))&&(!fP||norm(s.nome||nameOf(s.uid)||"")==norm(fP));
 const vis=dias.filter(d=>!ui.escHide||semana.some(s=>s.data==d&&okS(s)));
 const escRuns=(ds,fn)=>{const out=[];let run=[];const fl=()=>{if(run.length){out.push(`<div class="dia vz vzr"><div class="dh"><span class="mu vzt">Sem turnos</span>${run.map(d=>`<button class="chp vzc"${canEd?` data-e="new" data-d="${d}" title="Adicionar turno"`:" disabled"}>${DIAS[new Date(d+"T12:00:00").getDay()].slice(0,3)} ${dBR(d).slice(0,5)}${canEd?' <span class="vzp">+</span>':""}</button>`).join("")}</div></div>`);run=[]}};
 ds.forEach(d=>{if(d!=hoje()&&!G.escala.some(s=>s.data==d&&okS(s)))run.push(d);else{fl();out.push(fn(d))}});fl();return out.join("")};
@@ -2104,7 +2109,7 @@ const ex=e.target.closest("[data-edx]");if(ex&&canEd){const s=G.escala.find(x=>x
 const w=e.target.closest("[data-ew]");if(w){const n=+w.dataset.ew;ui.wk=n?addDias(ui.wk||segunda(hoje()),n):segunda(hoje());drawEsc();return}
 if(e.target.closest("[data-em]")){ui.minhaEsc=!ui.minhaEsc;drawEsc();return}
 if(e.target.closest("[data-eh]")){ui.escHide=!ui.escHide;drawEsc();return}
-if(e.target.closest("[data-eclr]")){ui.escLoja="";ui.escPes="";drawEsc();return}
+if(e.target.closest("[data-eclr]")){ui.escLoja=null;ui.escPes="";drawEsc();return}
 const n=e.target.closest("[data-e=new]");if(n)return escModal("",n.dataset.d||"");
 const ed=e.target.closest("[data-ee]");if(ed)escModal(ed.dataset.ee)}
 function escNomes(){const m=new Map(),add=(n,o)=>{n=String(n||"").trim();if(!n)return;const k=norm(n);if(!m.has(k))m.set(k,{n,o})};
@@ -2126,15 +2131,16 @@ if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assi
 const ordCom=(a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||((a.at||"")<(b.at||"")?1:-1);
 function drawCom(){
 const v=Q("#v-com");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",comClick)}
-const n=Math.max(G.team.length,1);
+const n=Math.max(G.team.length,1),GA=G.comunicados.filter(c=>!noInv(c)),GC=ui.comAnt?GA:comInv(),ANT=GA.length?`<button class="chp${ui.comAnt?" on":""}" data-cant="1" title="${ui.comAnt?"Voltar para os deste inventário":"Ver os comunicados de inventários anteriores"}">Anteriores <span class="cn">${GA.length}</span></button>`:"";
 const nl=comNaoLidos().length,fc=ui.fcom||"todos",CF={todos:()=>1,nlidos:c=>!(c.lidos&&c.lidos[me.id]),imp:c=>c.imp,fix:c=>c.fixado};
-const LC=G.comunicados.filter(CF[fc]||CF.todos);
-v.innerHTML=banner()+`<div class="tb2 com1">${G.comunicados.length?`<div class="chips fl" style="margin:0">${[["todos","Todos"],["nlidos","Não lidos"],["imp","Importantes"],["fix","Fixados"]].map(x=>`<button class="chp${fc==x[0]?" on":""}" data-fc="${x[0]}">${x[1]} <span class="cn">${G.comunicados.filter(CF[x[0]]).length}</span></button>`).join("")}</div>`:""}${nl?`<button class="lnk sub mu" data-fc="nlidos" title="Ver só os não lidos">${nl+(nl==1?" comunicado novo":" comunicados novos")}</button>`:`<span class="mu">Tudo lido.</span>`}<span class="sp"></span>${canEd?`<button class="yb" data-c="new">+ Novo comunicado</button>`:""}</div>
+const LC=GC.filter(CF[fc]||CF.todos);
+v.innerHTML=banner()+`<div class="tb2 com1">${GC.length?`<div class="chips fl" style="margin:0">${[["todos","Todos"],["nlidos","Não lidos"],["imp","Importantes"],["fix","Fixados"]].map(x=>`<button class="chp${fc==x[0]?" on":""}" data-fc="${x[0]}">${x[1]} <span class="cn">${GC.filter(CF[x[0]]).length}</span></button>`).join("")}</div>`:""}${nl?`<button class="lnk sub mu" data-fc="nlidos" title="Ver só os não lidos">${nl+(nl==1?" comunicado novo":" comunicados novos")}</button>`:`<span class="mu">Tudo lido.</span>`}${ANT}<span class="sp"></span>${canEd?`<button class="yb" data-c="new">+ Novo comunicado</button>`:""}</div>
 
-${!G.comunicados.length?vazio("Nenhum comunicado ainda."):!LC.length?vazio(fc=="nlidos"?"Você já leu todos os comunicados.":"Nenhum comunicado neste filtro."):LC.slice().sort(ordCom).map(c=>{const lidos=Object.keys(c.lidos||{}).filter(k=>c.lidos[k]).length,eu=!!(c.lidos&&c.lidos[me.id]);
+${!GC.length?vazio(ui.comAnt?"Nenhum comunicado anterior.":"Nenhum comunicado neste inventário."):!LC.length?vazio(fc=="nlidos"?"Você já leu todos os comunicados.":"Nenhum comunicado neste filtro."):LC.slice().sort(ordCom).map(c=>{const lidos=Object.keys(c.lidos||{}).filter(k=>c.lidos[k]).length,eu=!!(c.lidos&&c.lidos[me.id]);
 return `<div class="cm${c.imp?" imp":""}${eu?"":" novo"}"><div class="cmh">${c.fixado?'<button class="tg tgb" data-fc="fix" title="Ver só os fixados">Fixado</button>':""}${c.imp?'<button class="tg imp tgb" data-fc="imp" title="Ver só os importantes">Importante</button>':""}<b>${esc(c.titulo)}</b></div><div class="mu">${esc(nameOf(c.by)||c.byNm||"")} · ${dhm(c.at)}</div><div class="ptx">${esc(c.texto||"")}</div>
 <div class="cma"><span class="cml${n&&lidos>=n?" ok":""}"><span class="cmb"><i style="width:${n?Math.min(100,Math.floor(lidos/n*100)):0}%"></i></span>${n&&lidos>=n?"Todos leram":`<b>${lidos}</b> de ${n} leram`}</span>${(()=>{const f=G.team.filter(t=>!(c.lidos&&c.lidos[t.id]));return f.length&&NV2()>=2?`<button class="x" data-cq="${c.id}">${ui.comQ&&ui.comQ.has(c.id)?"Esconder":"Quem não leu ("+f.length+")"}</button>`:""})()}<span class="sp"></span>${eu?`<span class="cmeu">✓ Você leu</span>`:`<button class="yb" data-cl="${c.id}"${canW?"":" disabled"}>Marcar como lido</button>`}${canEd?`<span class="cmsep"></span><button class="nci sm ghost cmi${c.fixado?" on":""}" data-cp="${c.id}" title="${c.fixado?"Desafixar":"Fixar no topo"}" aria-label="${c.fixado?"Desafixar":"Fixar no topo"}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg></button><button class="nci sm ghost cmi dl" data-cd="${c.id}" title="Excluir comunicado" aria-label="Excluir comunicado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>${ui.comQ&&ui.comQ.has(c.id)?`<div class="cmq"><span class="mu">Ainda não leram:</span> ${G.team.filter(t=>!(c.lidos&&c.lidos[t.id])).map(t=>`<span class="tg">${esc(t.nome||"Pessoa")}</span>`).join(" ")}</div>`:""}</div>`}).join("")}`}
 async function comClick(e){
+if(e.target.closest("[data-cant]")){ui.comAnt=!ui.comAnt;ui.fcom="todos";drawCom();return}
 const fc=e.target.closest("[data-fc]");if(fc){ui.fcom=fc.dataset.fc;drawCom();return}
 const cq=e.target.closest("[data-cq]");if(cq){ui.comQ=ui.comQ||new Set();const k=cq.dataset.cq;if(ui.comQ.has(k))ui.comQ.delete(k);else ui.comQ.add(k);drawCom();return}
 if(e.target.closest("[data-c=new]"))return modal(`<h2>Novo comunicado</h2><label>Título</label><input id="ct" maxlength="120"><label>Texto</label><textarea id="cx" rows="5" maxlength="1500"></textarea><label class="ck"><input id="ci" type="checkbox"> Importante</label><label class="ck"><input id="cf" type="checkbox"> Fixar no topo</label><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="csave">Publicar</button></div>`);
@@ -2142,7 +2148,7 @@ const l=e.target.closest("[data-cl]");if(l){await updDoc("comunicados/"+l.datase
 const p=e.target.closest("[data-cp]");if(p){const c=G.comunicados.find(x=>x.id==p.dataset.cp);if(c)await updDoc("comunicados/"+c.id,{fixado:!c.fixado});return}
 const d=e.target.closest("[data-cd]");if(d&&await perguntar("O comunicado some para toda a equipe.",{titulo:"Excluir comunicado?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("comunicados/"+d.dataset.cd)}
 async function comSave(){const titulo=Q("#ct").value.trim(),texto=Q("#cx").value.trim();if(!titulo||!texto)return toast("Escreva título e texto.");
-await setDoc("comunicados/"+uid(),{titulo,texto,imp:Q("#ci").checked,fixado:Q("#cf").checked,by:me.id||"",byNm:me.name||"",at:now(),lidos:{[me.id||"x"]:true}});mclose()}
+await setDoc("comunicados/"+uid(),{loja:pid||"",titulo,texto,imp:Q("#ci").checked,fixado:Q("#cf").checked,by:me.id||"",byNm:me.name||"",at:now(),lidos:{[me.id||"x"]:true}});mclose()}
 const SELOS=["⭐ Destaque","🤝 Trabalho em equipe","⚡ Agilidade","🎯 Precisão","💪 Atitude","🌟 Superou a meta"];
 const SCOR={"⭐ Destaque":"#cfae6b","🤝 Trabalho em equipe":"#60a5fa","⚡ Agilidade":"#a78bfa","🎯 Precisão":"#34d399","💪 Atitude":"#fb923c","🌟 Superou a meta":"#f472b6"};
 const scor=s=>SCOR[s]||"#cfae6b";
@@ -2150,24 +2156,26 @@ const seloTx=s=>String(s||"⭐ Destaque").replace(/^[^\s\wÀ-ÿ]+\s*/,"");
 const selo=s=>`<span class="sel"><i style="background:${scor(s)}"></i>${esc(seloTx(s))}</span>`;
 function drawRec(){
 const v=Q("#v-rec");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",recClick);v.addEventListener("change",e=>{if(e.target.id=="frm"){ui.recMes=e.target.value;drawRec()}if(e.target.id=="frp"){ui.recPes=e.target.value;drawRec()}})}
+const GA=G.rec.filter(r=>!noInv(r)),GR=ui.recAnt?GA:recInv();
 const MN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"],mNm=m=>MN[+m.slice(5,7)-1]+" de "+m.slice(0,4);
-const meses=[...new Set([hoje().slice(0,7)].concat(G.rec.map(r=>(r.at||"").slice(0,7)).filter(Boolean)))].sort().reverse();
-if(ui.recMes==null)ui.recMes=hoje().slice(0,7);const mes=ui.recMes||hoje().slice(0,7),fM=ui.recMes,fP=ui.recPes||"",cont={};G.rec.filter(r=>(r.at||"").slice(0,7)==mes).forEach(r=>{cont[r.para]=(cont[r.para]||0)+1});
-const pesR=[...new Map(G.rec.map(r=>[r.para,nameOf(r.para)||r.paraNm||""]).filter(x=>x[1])).entries()].sort((a,b)=>norm(a[1])<norm(b[1])?-1:1);
-const LR=G.rec.filter(r=>(!fM||(r.at||"").slice(0,7)==fM)&&(!fP||r.para==fP));
+const meses=[...new Set([hoje().slice(0,7)].concat(GR.map(r=>(r.at||"").slice(0,7)).filter(Boolean)))].sort().reverse();
+if(ui.recMes==null)ui.recMes=hoje().slice(0,7);const mes=ui.recMes||hoje().slice(0,7),fM=ui.recMes,fP=ui.recPes||"",cont={};GR.filter(r=>(r.at||"").slice(0,7)==mes).forEach(r=>{cont[r.para]=(cont[r.para]||0)+1});
+const pesR=[...new Map(GR.map(r=>[r.para,nameOf(r.para)||r.paraNm||""]).filter(x=>x[1])).entries()].sort((a,b)=>norm(a[1])<norm(b[1])?-1:1);
+const LR=GR.filter(r=>(!fM||(r.at||"").slice(0,7)==fM)&&(!fP||r.para==fP));
 const rank=Object.keys(cont).sort((a,b)=>cont[b]-cont[a]).slice(0,5),med=["1º","2º","3º","4º","5º"];
-v.innerHTML=banner()+`<div class="tb2"><select id="frm" aria-label="Mês"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}"${fM==m?" selected":""}>${mNm(m)}</option>`).join("")}</select>${pesR.length?`<select id="frp" aria-label="Pessoa"><option value="">Todas as pessoas</option>${pesR.map(x=>`<option value="${esc(x[0])}"${fP==x[0]?" selected":""}>${esc(x[1])}</option>`).join("")}</select>`:""}<span class="sp"></span><button class="yb" data-r="new"${canW?"":" disabled"}>+ Reconhecer alguém</button></div>
-<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Mais reconhecidos · ${mNm(mes)}</h2>${rank.length?rank.map((id,i)=>`<div class="li rk"><span class="pos${i==0?" p1":""}">${med[i]}</span><button class="lnk sub b" data-rp="${esc(id)}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(id)||(G.rec.find(r=>r.para==id)||{}).paraNm||"")}</button> <span class="mu">${cont[id]} ${cont[id]==1?"reconhecimento":"reconhecimentos"}</span></div>`).join(""):vazio("Sem reconhecimentos em "+mNm(mes)+".")}</div>
+v.innerHTML=banner()+`<div class="tb2"><select id="frm" aria-label="Mês"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}"${fM==m?" selected":""}>${mNm(m)}</option>`).join("")}</select>${pesR.length?`<select id="frp" aria-label="Pessoa"><option value="">Todas as pessoas</option>${pesR.map(x=>`<option value="${esc(x[0])}"${fP==x[0]?" selected":""}>${esc(x[1])}</option>`).join("")}</select>`:""}${GA.length?`<button class="chp${ui.recAnt?" on":""}" data-rant="1" title="${ui.recAnt?"Voltar para os deste inventário":"Ver os reconhecimentos de inventários anteriores"}">Anteriores <span class="cn">${GA.length}</span></button>`:""}<span class="sp"></span><button class="yb" data-r="new"${canW?"":" disabled"}>+ Reconhecer alguém</button></div>
+<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Mais reconhecidos · ${mNm(mes)}</h2>${rank.length?rank.map((id,i)=>`<div class="li rk"><span class="pos${i==0?" p1":""}">${med[i]}</span><button class="lnk sub b" data-rp="${esc(id)}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(id)||(GR.find(r=>r.para==id)||{}).paraNm||"")}</button> <span class="mu">${cont[id]} ${cont[id]==1?"reconhecimento":"reconhecimentos"}</span></div>`).join(""):vazio("Sem reconhecimentos em "+mNm(mes)+".")}</div>
 ${LR.length?LR.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).map(r=>{const lk=Object.keys(r.likes||{}).filter(k=>r.likes[k]),eu=lk.includes(me.id);
-return `<div class="rcc"><div class="rct">${avHtml(G.team.find(t=>t.id==r.para)||{},40)}</div><div class="rcb"><button class="lnk sub b" data-rp="${esc(r.para||"")}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(r.para)||r.paraNm||"")}</button> ${selo(r.selo)}<div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio(G.rec.length?"Nenhum reconhecimento com esses filtros.":"Nenhum reconhecimento ainda.")}`}
+return `<div class="rcc"><div class="rct">${avHtml(G.team.find(t=>t.id==r.para)||{},40)}</div><div class="rcb"><button class="lnk sub b" data-rp="${esc(r.para||"")}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(r.para)||r.paraNm||"")}</button> ${selo(r.selo)}<div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio(GR.length?"Nenhum reconhecimento com esses filtros.":"Nenhum reconhecimento ainda.")}`}
 async function recClick(e){
+if(e.target.closest("[data-rant]")){ui.recAnt=!ui.recAnt;ui.recMes="";drawRec();return}
 const rp=e.target.closest("[data-rp]");if(rp){ui.recPes=rp.dataset.rp;drawRec();return}
 if(e.target.closest("[data-r=new]")){if(G.team.filter(t=>t.id!=me.id).length==0)return toast("Ainda não há outras pessoas na equipe para reconhecer.");
 return modal(`<h2>Reconhecer alguém</h2><label>Quem?</label><select id="rp">${teamOpt("",true)}</select><label>Selo</label><input type="hidden" id="rs" value="${SELOS[0]}"><div class="chips" id="rsel">${SELOS.map((s,i)=>`<button type="button" class="chp sl${i==0?" on":""}" data-selo="${esc(s)}"><i style="background:${scor(s)}"></i>${esc(seloTx(s))}</button>`).join("")}</div><label>Mensagem</label><textarea id="rm" rows="3" maxlength="300" placeholder="Conte o que a pessoa fez de bom"></textarea><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="rsave">Enviar</button></div>`)}
 const l=e.target.closest("[data-rl]");if(l){const r=G.rec.find(x=>x.id==l.dataset.rl);if(r&&me.id)await updDoc("reconhecimentos/"+r.id,{likes:{[me.id]:!(r.likes&&r.likes[me.id])}});return}
 const d=e.target.closest("[data-rd]");if(d&&await perguntar("Esse reconhecimento será apagado.",{titulo:"Excluir reconhecimento?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("reconhecimentos/"+d.dataset.rd)}
 async function recSave(){const para=Q("#rp").value,msg=Q("#rm").value.trim();if(!para||!msg)return toast("Escolha a pessoa e escreva a mensagem.");
-await setDoc("reconhecimentos/"+uid(),{para,paraNm:nameOf(para),de:me.id||"",deNm:me.name||"",selo:Q("#rs").value,msg,at:now(),likes:{}});mclose()}
+await setDoc("reconhecimentos/"+uid(),{loja:pid||"",para,paraNm:nameOf(para),de:me.id||"",deNm:me.name||"",selo:Q("#rs").value,msg,at:now(),likes:{}});mclose()}
 /* ---- Relatórios ---- */
 const RELS=[["resumo","Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","Endereços não abertos","O que ainda falta contar",2],["canc","Endereços cancelados","Números cancelados por área",2],["pres","Presença","Entrada, saída e horas",2],["pag","Pagamentos","A pagar, pagos e problemas",4]];
 function relAreas(){const R={};["Loja","Estoque"].forEach(ar=>{const by={},z=()=>({contado:0,contagem:0,pendente:0,cancelado:0}),tot=z(),pend=[],canc=[];
@@ -2230,7 +2238,7 @@ Q("#fm2").addEventListener("input",e=>{if(e.target.id=="gq"){const q=norm(e.targ
 Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
 Q("#fm2").addEventListener("click",e=>{const b=e.target.closest(".fvt [data-zf]");if(b)fotoGrande(b.dataset.zf,+b.dataset.i)});
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
-function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
+function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;ui.ftarLoja=null;ui.escLoja=null;ui.comAnt=false;ui.recAnt=false;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
 else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);postsChegaram();draw()},()=>{}));
