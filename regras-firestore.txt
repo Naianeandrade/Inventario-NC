@@ -83,7 +83,7 @@ service cloud.firestore {
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p);
         allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont'])));
+        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
         allow delete: if (aberto(p) && nv() >= 3) || adm();
       }
       match /obs/{o} {
