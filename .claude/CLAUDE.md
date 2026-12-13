@@ -2,7 +2,8 @@
 
 ## Quem e como
 - Dona: Naiane. Fala português, mensagens curtas e com erros de digitação ("wue" = que). Responder em português, direto.
-- Não aplicar mudanças sem ela pedir. Para ideias visuais, primeiro **mostrar em imagem** (antes/depois, marcando o que mudou; em notebook e celular), só depois aplicar.
+- Antes de QUALQUER ação (editar arquivo, enviar ao GitHub, abrir pull request), mostrar exatamente o que será feito e esperar a autorização dela. Nunca enviar direto ao main.
+- Para ideias visuais, primeiro **mostrar em imagem** (antes/depois, marcando o que mudou; em notebook e celular), só depois aplicar.
 - Estilo: nada com "cara de IA" (sem balões de anotação, emojis, gradientes chamativos). Seguir o visual do próprio app: fundo escuro, amarelo `#f5b400`, cards com borda fina.
 - Sempre: revisar, testar e checar segurança antes de entregar ("Cuidado. Ver se está seguro").
 
