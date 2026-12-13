@@ -43,7 +43,9 @@ service cloud.firestore {
     }
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
-      allow create, update: if nv() >= 3;
+      allow create: if nv() >= 3;
+      // PIX e CPF de quem já está cadastrado: só o administrador muda.
+      allow update: if adm() || (nv() >= 3 && !mexe(['pix', 'cpf']));
       allow delete: if adm();
     }
     match /tarefas/{id} {
@@ -94,7 +96,9 @@ service cloud.firestore {
       match /people/{c} {
         allow read: if nv() >= 2;
         allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
+        // Pagamento: PIX, CPF e "pago" só o administrador; diária e hora extra a partir da coordenação;
+        // o líder marca entrada e saída.
+        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf'])));
         allow delete: if (aberto(p) && nv() >= 2) || adm();
       }
       match /issues/{i} {
