@@ -1,5 +1,5 @@
 (function(){
-const _q=new URLSearchParams(location.search);window.NC_NIVEL=+(_q.get("nv")||4);window.NC_VER=_q.get("ver")=="1";window.NC_LOJAS=[];
+const _q=new URLSearchParams(location.search);window.NC_NIVEL=+(_q.get("nv")||4);window.NC_UID="u1";window.NC_VER=_q.get("ver")=="1";window.NC_LOJAS=[];
 const ST=new Map(), L=new Set();
 const parent=p=>p.split('/').slice(0,-1).join('/');
 const snapDoc=p=>({id:p.split('/').pop(),exists:ST.has(p),data:()=>ST.has(p)?JSON.parse(JSON.stringify(ST.get(p))):undefined,ref:{path:p}});

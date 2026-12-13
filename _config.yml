@@ -1,0 +1,6 @@
+# GitHub Pages: arquivos internos que não devem ficar abertos no site do app.
+exclude:
+  - CLAUDE.md
+  - LEIA-ME.txt
+  - firestore.rules
+  - regras-firestore.txt

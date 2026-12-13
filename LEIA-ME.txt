@@ -11,7 +11,7 @@ pasta "site" (vai no GitHub, é o app em si):
   config.js              Chaves do Firebase e e-mails dos administradores fixos.
   sw.js                  Deixa o app funcionar sem internet e atualizar sozinho.
                          Sempre que mudar algum arquivo, aumente o número da
-                         VERSAO (ex.: nc-v26 -> nc-v23).
+                         VERSAO (ex.: nc-v81 -> nc-v82).
   manifest.webmanifest   Nome, cores e ícones do app instalado.
   icon-192.png, icon-512.png, icon-maskable-512.png   Ícones do app.
   logo-nc.jpg            Logo da tela de abertura.
@@ -34,7 +34,10 @@ COMO RESTAURAR SE ALGO DER ERRADO
 1. GitHub: Adicionar arquivo -> Upload files -> arraste tudo da pasta "site"
    -> Commit changes.
 2. Firebase: Firestore Database -> Regras -> cole o conteúdo de
-   firebase/firestore.rules -> Publicar.
+   firestore.rules -> Publicar.
+   ATENÇÃO: publique as regras só DEPOIS que o app novo estiver no ar
+   (uns 10 minutos depois do Merge). Regras novas com app antigo podem
+   recusar gravações.
 3. Espere 2 minutos e abra o app com Ctrl+F5.
 
 COMO MONTAR EM OUTRO LUGAR (projeto novo)
