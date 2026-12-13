@@ -1060,7 +1060,7 @@ const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
 function jc(o){return JSON.stringify(o,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v)}
 function strip(x){const o={};Object.keys(x).forEach(k=>{if(k!="id")o[k]=x[k]});return o}
-function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none"}
+function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none";e.onclick=()=>{e.style.display="none"}}
 function saveCur(){try{if(D)localStorage.setItem("nc-cur",D.id)}catch(e){}}
 function build(){
 const ps=[],by={};
@@ -1098,9 +1098,10 @@ function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
 if(b==jc(cur))return;
-if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{},a1=Object.assign({},cur),a2=Object.assign({},old);delete a1.ov;delete a2.ov;delete a1.qm;delete a2.qm;
-const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq));
-if(jc(a1)==jc(a2)&&!removed){const d={},dq={},dt={};Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
+if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{};
+/* (dez/2026) grava só os campos que mudaram: assim duas pessoas mexendo no mesmo grupo não apagam o trabalho uma da outra */
+const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq))||Object.keys(old).some(k=>!(k in cur)||cur[k]===undefined);
+if(!removed){const d={},dq={},dt={};Object.keys(cur).forEach(k=>{if(k!="ov"&&k!="qm"&&jc(cur[k])!==jc(old[k]))dt[k]=cur[k]});Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
 ops.push({t:"set",path:path,data:cur})}
 /* hora e quem contou cada endereço (dez/2026): qm[n]={st,em,ini,por}. Marcado só quando a mudança foi feita neste aparelho
    (o estado local difere do que veio do servidor), para não pôr o nome de outra pessoa. */
@@ -1118,15 +1119,16 @@ p.r.forEach(x=>{qmMark(x,pk+"/ranges/"+x.id);ch(ops,pk+"/ranges/"+x.id,strip(x),
 p.o.forEach(x=>{x.ts=x.ts||(Date.now()+(n++));ch(ops,pk+"/obs/"+x.id,strip(x),false)})});
 return ops}
 async function apply(op){
-if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data);else await ref.delete()}
+if(db){const ref=db.doc(op.path),dd=(op.t!="del"&&/\/ranges\//.test(op.path)&&window.NC_UID)?Object.assign({},op.data,{ult:window.NC_UID,ultEm:new Date().toISOString()}):op.data;if(op.t=="set")await ref.set(dd);else if(op.t=="upd")await ref.update(dd);else await ref.delete()}
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
-else if(op.t=="upd"){const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});BASE.set(op.path,jc(q))}}
+else if(op.t=="upd"){const mg=o=>{Object.keys(op.data).forEach(f=>{if(f=="ov"||f=="qm")o[f]=Object.assign({},o[f],op.data[f]);else o[f]=op.data[f]});return o};REM.set(op.path,mg(REM.get(op.path)||{}));const b=BASE.get(op.path);if(b)BASE.set(op.path,jc(mg(JSON.parse(b))))}
 else{REM.delete(op.path);BASE.delete(op.path)}}
 function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
 async function flush(){
 tm=null;if(busy){again=true;return}busy=true;let bad=false;
-try{do{again=false;const ops=diff();for(let i=0;i<ops.length;i+=6)await Promise.all(ops.slice(i,i+6).map(apply))}while(again)}
-catch(e){bad=true;ERR("Não foi possível salvar a última alteração. Verifique a internet e se você tem acesso de colaborador ao painel.")}
+try{do{again=false;const ops=diff();for(let i=0;i<ops.length;i+=6)await Promise.all(ops.slice(i,i+6).map(o=>apply(o).catch(()=>{bad=true})))}while(again)}
+catch(e){bad=true}
+if(bad)ERR("Alguma alteração não foi salva (sem permissão ou sem conexão com o servidor). A tela voltou a mostrar o que está salvo. Toque para fechar.");
 if(!db){try{localStorage.setItem("nc-inventario-v6",JSON.stringify([...REM]))}catch(e){}}
 busy=false;if(!bad)ERR("");
 if(!tm){dirty=false;sMark(false);if(!bad)okFlash();build();RAs()}}
@@ -1216,7 +1218,7 @@ const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}$
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
 $("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div><div class="spk" data-sp="Total"></div>${C5(Object.assign({tt:t},z),0)}</div>`;RGR();progRec()}RG();
-$("h1").textContent="Controle de Inventário";
+$("h1").textContent="NC Inventário";
 $("h2").textContent=D.nome}
 const IC={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',alerta:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 19h.01"/></svg>',cancel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
@@ -1275,16 +1277,16 @@ $("fm").dataset.id=n?"":x.id;
 $("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><div class="tpr"><select id="f4">${tipoOpts(x.tipo)}</select>${NVL()>=3&&!FECH?`<button type="button" class="tpb" data-a="tnew" title="Criar tipo" aria-label="Criar tipo">+</button><button type="button" class="tpb" data-a="tman" title="Incluir e excluir tipos" aria-label="Gerenciar tipos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`:""}</div></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><label>Lado do corredor</label><input type="hidden" id="f9" value="${esc(x.lado||"")}"><div class="lds" id="lds">${[["","Nenhum"],["esquerdo","Esquerdo"],["direito","Direito"]].map(k=>`<button type="button" data-lado="${k[0]}" class="${(x.lado||"")==k[0]?"on":""}">${k[1]}</button>`).join("")}</div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51). Dica: no mapa, toque no número e use "Cancelar só este".</label><input id="f8" value="${esc(x.canc)}"><div class="fa">${PODE(2)?'<button class="yb" data-a="sv">Salvar</button>':""}<button data-a="cx">${PODE(2)?"Cancelar":"Fechar"}</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n||!PODE(3)?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
 $("md").classList.add("on")}
 const close=()=>{if(!D)return;$("md").classList.remove("on")};
-function sv(){
-const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
+function sobrepoe(area,lado,a,b,semId){return D.r.filter(x=>x.id!=semId&&x.area==area&&(!lado||!x.lado||x.lado==lado)&&x.a<=b&&a<=x.b)}
+async function sv(){ const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
 if(isNaN(a)){$("f1").style.borderColor="#ef4444";return}
 if(isNaN(b))b=a;const lo=Math.min(a,b),hi=Math.max(a,b),id=$("fm").dataset.id;
 const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").value,cont:$("f6").value,resp:$("f7").value.trim(),canc:$("f8").value.trim(),lado:$("f9")?$("f9").value:""};
-if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
-save();close();RA()}
+const ar0=id?(D.r.filter(x=>x.id==id)[0]||{}).area||area:area,sb=sobrepoe(ar0,v.lado,lo,hi,id);if(sb.length&&!await perguntar("Os endereços "+pad(lo)+" a "+pad(hi)+" já aparecem em: "+sb.slice(0,4).map(lab).join(", ")+(sb.length>4?"…":"")+". Salvar assim conta o mesmo endereço duas vezes.",{titulo:"Endereço repetido",ok:"Salvar mesmo assim",nao:"Voltar e corrigir",perigo:true,ico:"⚠️"}))return;
+if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v)); save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const ld=t.closest&&t.closest("[data-lado]");if(ld){$("f9").value=ld.dataset.lado;document.querySelectorAll("#lds [data-lado]").forEach(b=>b.classList.toggle("on",b===ld));return}const a=t.dataset.a;if(a=="tnew"){tiposAbre(true);return}if(a=="tman"){tiposAbre(false);return}
 if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
-else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
+else if(a=="dl"){const id=$("fm").dataset.id,x0=D.r.filter(x=>x.id==id)[0];if(!x0)return;perguntar("A faixa "+lab(x0)+" e as contagens dela vão sumir para todo mundo. Isso não pode ser desfeito.",{titulo:"Excluir esta faixa de endereços?",ok:"Excluir faixa",nao:"Voltar",perigo:true,ico:"⚠️"}).then(ok=>{if(!ok)return;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()})}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
 $("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH||VER())return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
@@ -1327,6 +1329,7 @@ $("md").classList.add("on");$("imt").addEventListener("input",impPrev);
 $("imf").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(er){t=new TextDecoder("windows-1252").decode(buf)}$("imt").value=t.replace(/^\ufeff/,"");impPrev()})}
 async function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);if(!L.length){$("imt").style.borderColor="#ef4444";return}
 if($("imr").checked){if(!await perguntar("Todos os endereços atuais de "+area+" serão apagados e trocados pelos "+L.length+" da importação.",{titulo:"Trocar os endereços?",ok:"Apagar e importar",perigo:true,ico:"⚠️"}))return;D.r.filter(x=>x.area==area).forEach(x=>DEL.push("projects/"+D.id+"/ranges/"+x.id));D.r=D.r.filter(x=>x.area!=area)}
+{const rep=L.filter(v=>sobrepoe(area,v.lado,v.a,v.b,null).length);if(rep.length&&!await perguntar(rep.length+(rep.length==1?" faixa da importação repete":" faixas da importação repetem")+" endereços que já existem (ex.: "+pad(rep[0].a)+"–"+pad(rep[0].b)+"). Para trocar tudo, marque a opção de apagar os atuais.",{titulo:"Endereços repetidos",ok:"Importar mesmo assim",nao:"Voltar",perigo:true,ico:"⚠️"}))return}
 L.forEach(v=>D.r.push(Object.assign({id:uid(),area:area},v)));save();close();RA();ERR("");
 const n=L.reduce((s,x)=>s+x.b-x.a+1,0);const e=$("er");e.style.background="#14532d";e.style.color="#bbf7d0";e.textContent=L.length+(L.length==1?" faixa importada, ":" faixas importadas, ")+n+(n==1?" endereço.":" endereços.");e.style.display="block";setTimeout(()=>{e.style.display="none";e.style.background="#450a0a";e.style.color="#fca5a5"},4000)}
 $("im").onclick=formImp;
@@ -1343,8 +1346,14 @@ save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
 $("pd").onclick=async()=>{if(NVL()<4||!D)return;const alvo=D,n=alvo.r.length;
-if(!await perguntar("Vai apagar o inventário inteiro de "+alvo.nome+" ("+fd(alvo.data)+"): todos os "+n+" grupos de endereços, contagens e observações. Isso não pode ser desfeito. Para tirar só uma pessoa, use a lixeira na aba Inventariantes.",{titulo:"Excluir o inventário "+alvo.nome+"?",ok:"Excluir inventário inteiro",nao:"Cancelar",perigo:true,ico:"⚠️"}))return;
-if(D!==alvo)return;REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
+if(!await perguntar("Vai apagar o inventário inteiro de "+alvo.nome+" ("+fd(alvo.data)+"): todos os "+n+" grupos de endereços, contagens, observações, fotos, conversas e a lista de pagamento (com CPF e PIX). Isso não pode ser desfeito. Para tirar só uma pessoa, use a lixeira na aba Inventariantes.",{titulo:"Excluir o inventário "+alvo.nome+"?",ok:"Excluir inventário inteiro",nao:"Cancelar",perigo:true,ico:"⚠️"}))return;
+if(D!==alvo)return;
+if(db){if(!navigator.onLine)return ERR("Conecte na internet para excluir o inventário inteiro.");
+const lista=c=>new Promise(res=>{let u=null,fim=false;const t=setTimeout(()=>{if(!fim){fim=true;try{u&&u()}catch(e){}res(null)}},12000);u=db.collection("projects/"+alvo.id+"/"+c).onSnapshot({includeMetadataChanges:true},sn=>{if(fim||sn.metadata.fromCache)return;fim=true;clearTimeout(t);setTimeout(()=>{try{u()}catch(e){}});res(sn.docs.map(d=>"projects/"+alvo.id+"/"+c+"/"+d.id))},()=>{if(!fim){fim=true;clearTimeout(t);res(null)}})});
+ERR("Excluindo o inventário…");const ls=[];for(const c of ["people","issues","posts","fotos","meta"])ls.push(await lista(c));
+if(ls.some(x=>x==null))return ERR("Não consegui ler tudo o que está neste inventário. Nada foi apagado. Tente de novo com a internet boa.");
+if(D!==alvo)return;ERR("");ls.forEach(l=>l.forEach(k=>DEL.push(k)))}
+REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
 D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
 let lbRows=[],lbSel=null,lbQ="t";
 function cset(x){const o=new Set();if(x.sit=="cancelado"){for(let n=x.a;n<=x.b;n++)o.add(n)}else String(x.canc||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)o.add(n)});return o}
@@ -1505,7 +1514,6 @@ const ns=(Array.isArray(window.NC_LOJAS)?window.NC_LOJAS:[]).filter(Boolean).sli
 if(!ns.length){ready=true;onCol("projects",{docs:[],empty:true,metadata:{fromCache:false}})}
 ns.forEach(n=>db.collection("projects").where("nome","==",n).onSnapshot(sn=>{parts[n]=sn.docs;if(!sn.metadata.fromCache||!sn.empty)ready=true;const all={};Object.values(parts).forEach(l=>l.forEach(d=>all[d.id]=d));const docs=Object.values(all);onCol("projects",{docs:docs,empty:!docs.length,metadata:sn.metadata})},ehp))}
 else db.collection("projects").onSnapshot(sn=>{if(!sn.metadata.fromCache||!sn.empty)ready=true;onCol("projects",sn)},ehp);
-try{const us=await window.claude.use("user");if(us){const c=await us.can("data.write");if(c===false){SY="só leitura";ERR("Você só pode ver este painel. Peça ao responsável para liberar seu acesso.");if(ready&&D)RS()}}}catch(e){}
 })();
 RA();
 </script>
@@ -1518,7 +1526,9 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],contas:[]};
+let PRES={},presU=null;const presOf=x=>Math.max(PRES[x.id]||0,x.seen||0),mailOf=x=>x.email||((G.contas.find(c=>c.id==x.id)||{}).email)||"";
+function presSub(){if(presU||!dbm)return;presU=dbm.collection("presenca").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=(d.data()||{}).seen||0);PRES=o;if(tab=="eq")draw()},()=>{})}
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
@@ -1586,7 +1596,7 @@ const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
 const b=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()};
-const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
+const csv=rows=>rows.map(r=>r.map(c=>{let v=String(c==null?"":c);if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+([.,]\d+)?$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(",")).join("\n");
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
@@ -1827,7 +1837,7 @@ const L=G.pessoas.filter(p=>!q||norm(p.nome).includes(q)||cpfD(p.cpf).includes(c
 ui.gsel=ui.gsel||new Set();ui.gvis=L.map(p=>p.id);
 b.innerHTML=L.length?L.map(p=>`<tr class="${ui.gsel.has(p.id)?"sel":""}"><td><input type="checkbox" data-gck="${p.id}"${ui.gsel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td class="mu">${esc(p.pix||"—")}</td><td class="mu">${nasT(p.nasc)}</td><td>${have.has(p.id)?`<button class="gesc" data-tirag="${p.id}"${pode2()&&podeEd()?"":" disabled"} title="Toque para tirar ${esc(p.nome)} da escala de ${esc(lojaNome())}">✓ Escalado</button>`:`<button class="cgbt" data-esc="${p.id}"${pid&&podeEd()?"":" disabled"}>Escalar</button>`} ${NV2()>=3?`<button class="x" data-ged="${p.id}">Editar</button>`:""}${isAdm?` <button class="nci sm ghost" data-gdel="${p.id}" title="Excluir ${esc(p.nome)} do Cadastro Geral - Equipe" aria-label="Excluir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">${G.pessoas.length?"Nenhum resultado.":"Cadastro Geral - Equipe vazio. Toque em + Cadastrar ou Colar do Excel."}</td></tr>`;gCnt()}
 function editGeral(id){const p=G.pessoas.find(x=>x.id==id)||{};
-modal(`<h2>${id?"Editar":"Cadastrar"} no Cadastro Geral - Equipe</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="sgbox"><label class="ck"><input id="gsn" type="checkbox"${motivos(p).length?" checked":""}> Sinalizar quando for escalar</label><div id="gsl">${(motivos(p).filter(m=>m!="Atenção").length?motivos(p).filter(m=>m!="Atenção"):[""]).map(sgRow).join("")}</div><button type="button" class="ba sgadd" data-m="gsadd">+ Outro motivo</button></div><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
+modal(`<h2>${id?"Editar":"Cadastrar"} no Cadastro Geral - Equipe</h2><label>Nome completo</label><input id="gnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="gcpf" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="gpix" maxlength="120" value="${esc(p.pix||"")}"${id&&NV2()<4?" disabled":""}>${id&&NV2()<4?`<div class="mu" style="font-size:12px">Por segurança, só o administrador muda o PIX de quem já está cadastrado.</div>`:""}<label>Nascimento</label><input id="gnas" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="gal" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label><div class="sgbox"><label class="ck"><input id="gsn" type="checkbox"${motivos(p).length?" checked":""}> Sinalizar quando for escalar</label><div id="gsl">${(motivos(p).filter(m=>m!="Atenção").length?motivos(p).filter(m=>m!="Atenção"):[""]).map(sgRow).join("")}</div><button type="button" class="ba sgadd" data-m="gsadd">+ Outro motivo</button></div><div class="fa"><span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="saveg" data-pid="${id}">Salvar</button></div>`)}
 const motivos=g=>!g?[]:Array.isArray(g.sinais)?g.sinais.filter(Boolean):(g.sinal?[g.sinal]:[]);
 const sgRow=(v,i)=>`<div class="sgr"><span class="sgn">${(i||0)+1}.</span><input class="gsm" maxlength="120" placeholder="Motivo (ex.: faltou no último inventário)" value="${esc(v||"")}"><button type="button" class="x" data-m="gsdel" aria-label="Tirar este motivo">✕</button></div>`;
 const sgNum=()=>QA("#gsl .sgr").forEach((r,i)=>{r.querySelector(".sgn").textContent=(i+1)+"."});
@@ -1878,10 +1888,10 @@ const S=selected();if(!S.length)return toast("Marque pelo menos uma pessoa.");
 if(a=="tirar"){if(!pode2())return;if(!await perguntar("Vão sair deste inventário só as "+S.length+" pessoa(s) marcada(s): "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Elas continuam no Cadastro Geral - Equipe.",{titulo:"Tirar "+S.length+" pessoa(s)?",ok:"Tirar marcadas",perigo:true,ico:"👥"}))return;for(const p of S){await delDoc(base()+"people/"+p.id);const i=issueOf(p.id);if(i)await delDoc(base()+"issues/"+i.id)}ui.sel.clear();toast(S.length+" pessoa(s) tirada(s) do inventário.");return}
 if(a=="ent"){const t=now();let n=0;for(const p of S){if(p.ent)continue;await updDoc(base()+"people/"+p.id,{ent:t});n++}toast(n?n+" entrada(s) confirmada(s).":"Essas pessoas já tinham entrada.");ui.sel.clear()}
 if(a=="sai"){const t=now();let n=0,sem=0;for(const p of S){if(!p.ent){sem++;continue}if(p.sai)continue;await updDoc(base()+"people/"+p.id,{sai:t});n++}toast(n?n+" saída(s) confirmada(s)."+(sem?" "+sem+" sem entrada foram ignoradas.":""):"Nada para marcar: precisa ter entrada e ainda não ter saída.");ui.sel.clear()}
-if(a=="extra"){modal(`<h2>Hora extra</h2><div class="mu">${S.length} pessoa(s). Informe o tempo (ex.: 90 ou 1:30). Deixe vazio para tirar.</div><label>Tempo</label><input id="exm" placeholder="1:30"><div class="fa"><button class="yb" data-m="extra">Salvar</button><button data-m="x">Cancelar</button></div>`)}}
+if(a=="extra"){if(NV2()<3)return toast("Só a coordenação lança hora extra.");modal(`<h2>Hora extra</h2><div class="mu">${S.length} pessoa(s). Informe o tempo (ex.: 90 ou 1:30). Deixe vazio para tirar.</div><label>Tempo</label><input id="exm" placeholder="1:30"><div class="fa"><button class="yb" data-m="extra">Salvar</button><button data-m="x">Cancelar</button></div>`)}}
 function parseDur(s){s=String(s||"").trim();if(!s)return 0;let m=/^(\d{1,3})[:h](\d{1,2})$/.exec(s);if(m)return +m[1]*60+ +m[2];m=/^\d{1,4}$/.exec(s);return m?+s:NaN}
 function editPerson(id){const p=P.people.find(x=>x.id==id)||{};const loc=i=>i?new Date(new Date(i).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):"";
-modal(`<h2>${id?"Editar":"Cadastrar"} inventariante</h2><label>Nome completo</label><input id="fnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="pc" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="pp" maxlength="120" value="${esc(p.pix||"")}"><label>Nascimento</label><input id="pb" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="pa" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label>
+modal(`<h2>${id?"Editar":"Cadastrar"} inventariante</h2><label>Nome completo</label><input id="fnome" maxlength="120" value="${esc(p.nome||"")}"><label>CPF</label><input id="pc" maxlength="14" inputmode="numeric" value="${esc(cpfT(p.cpf||""))}"${id?" disabled":""}><label>PIX</label><input id="pp" maxlength="120" value="${esc(p.pix||"")}"${id&&NV2()<4?" disabled":""}>${id&&NV2()<4?`<div class="mu" style="font-size:12px">Por segurança, só o administrador muda o PIX de quem já está cadastrado.</div>`:""}<label>Nascimento</label><input id="pb" type="date" value="${esc(p.nasc||"")}"><label class="ck"><input id="pa" type="checkbox"${p.alerta===false?"":" checked"}> Avisar no aniversário</label>
 ${id?`<div class="g2"><div><label>Entrada</label><input id="fent" type="datetime-local" value="${loc(p.ent)}"></div><div><label>Saída</label><input id="ps" type="datetime-local" value="${loc(p.sai)}"></div></div>`:""}
 <div class="fa">${id?`<button class="dg" data-m="delp" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="savep" data-pid="${id}">Salvar</button></div>`)}
 async function savePerson(id){
@@ -1955,8 +1965,7 @@ function drawEq0(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick);v.addEventListener("input",e=>{if(e.target.id=="qeq"){ui.qeq=e.target.value;drawEqList()}});v.addEventListener("change",e=>{if(e.target.id=="feqf"){ui.feqF=e.target.value;drawEqList()}})}
 const ae=document.activeElement;if(ae&&(ae.id=="pnome"||ae.id=="nmail"||ae.id=="qeq")&&v.contains(ae)){drawEqList();return}
 const nm0=Q("#nmail")?Q("#nmail").value:"";
-const t=Date.now(),on=x=>t-(x.seen||0)<120000;
-const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
+presSub();const t=Date.now(),on=x=>t-presOf(x)<300000; const L=G.team.slice().sort((a,b)=>presOf(b)-presOf(a));const mine=G.team.find(x=>x.id==me.id)||{};
 const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
 const ac=+(ui.avcat||0),lb="cursor:pointer";
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
@@ -1967,14 +1976,14 @@ ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
-function eqListHtml(){const t=Date.now(),on=x=>t-(x.seen||0)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
-const L0=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
+function eqListHtml(){presSub();const t=Date.now(),on=x=>t-presOf(x)<300000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
+const L0=G.team.slice().sort((a,b)=>presOf(b)-presOf(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+mailOf(x)).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
-return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":x.seen?"visto "+ago(x.seen):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
+return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":presOf(x)?"visto "+ago(presOf(x)):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
 function drawEqList(){const b=Q("#eqL");if(b)b.innerHTML=eqListHtml()}
 function funcOf(x){if(x.fixo)return "Administrador";const a=acOf(x);if(a)return a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[a.nivel||1];return x.funcao||"Inventariante"}
-function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
-function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel,a.ver&&(a.nivel||1)<2)}</select>`}
+function acOf(x){return G.acesso.find(a=>a.id==String(mailOf(x)).toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
+function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${mailOf(x)?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel,a.ver&&(a.nivel||1)<2)}</select>`}
 const papOpts=(v,ver)=>`<option value="v"${ver?" selected":""}>Só visualizar</option>`+[1,2,3,4].map(n=>`<option value="${n}"${!ver&&(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
 const papVal=x=>x=="v"?{nivel:1,ver:true,nome:"Só visualizar"}:{nivel:+x||1,ver:false,nome:PAP[+x||1]};
 const papNome=a=>a&&a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[(a&&a.nivel)||1];
@@ -2009,8 +2018,11 @@ document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.
 /* Só grava depois de ler a equipe no servidor: antes disso o app achava que o perfil não existia e voltava o desenho padrão. */
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
-const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
-try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}const novo=Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:ehFixo(),nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o);G.team.push(Object.assign({id:me.id},novo));await dbm.doc("team/"+me.id).set(novo);try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
+/* (dez/2026) "online" vai para presenca/{uid} (só quem abre a aba Equipe acompanha) e o e-mail para contas/{uid} (só administração vê) */
+try{const pr=dbm.doc("presenca/"+me.id).set({seen:Date.now()});if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
+if(!ui.contaOk&&me.email){ui.contaOk=true;try{const pc=dbm.doc("contas/"+me.id).set({email:String(me.email).toLowerCase()});if(pc&&pc.catch)pc.catch(()=>{})}catch(e){}}
+const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({},extra||{});if(cur&&cur.email)o.email="";
+try{if(cur){if(Object.keys(o).length)await dbm.doc("team/"+me.id).update(o)}else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}const novo=Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:ehFixo(),nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o);G.team.push(Object.assign({id:me.id},novo));await dbm.doc("team/"+me.id).set(novo);try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 const dBR=s=>s?s.split("-").reverse().join("/"):"—";
 const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
@@ -2251,9 +2263,9 @@ Q("#fm2").addEventListener("click",e=>{const b=e.target.closest(".fvt [data-zf]"
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;ui.ftarLoja=null;ui.escLoja=null;ui.comAnt=false;ui.recAnt=false;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
-if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
+if(NV2()>=3)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
 else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);postsChegaram();draw()},()=>{}));
-add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"))}
+if(!VER2())add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"));if(NV2()>=2)add("v",pc.where("kind","==","vis"))}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P));
 if(NV2()>=4)subs.push(colSub("projects/"+id+"/issues","issues",P));
 subs.push(dbm.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{P.meta=sn&&sn.exists!==false&&sn.data?(sn.data()||null):null;draw()},()=>{}));
@@ -2265,7 +2277,7 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}if(isAdm)gsubs.push(colSub("contas","contas",G));beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},120000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
 /* ===== Link do endereço, botão Voltar e print ===== */

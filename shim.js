@@ -9,11 +9,13 @@
   }
 
   function el(id) { return document.getElementById(id); }
-  function mostraErro(m) {
+  function mostraErro(m, fixo) {
     var e = el("er"); if (!e) return;
-    e.textContent = m; e.style.display = "block";
-    setTimeout(function () { if (e.textContent === m) e.style.display = "none"; }, 6000);
+    e.textContent = m + (fixo ? "  (toque para fechar)" : ""); e.style.display = "block";
+    e.onclick = function () { e.style.display = "none"; };
+    if (!fixo) setTimeout(function () { if (e.textContent === m) e.style.display = "none"; }, 6000);
   }
+  var falhas = 0;
 
   if (!configurado) { window.claude = null; return; }
 
@@ -32,7 +34,9 @@
       n.classList.add("on");
     } else if (n.classList.contains("on")) {
       n.textContent = "Internet de volta. Enviando as alterações…";
-      fs.waitForPendingWrites().then(function () {
+      var antes = falhas;
+      fs.waitForPendingWrites().then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }).then(function () {
+        if (falhas > antes) { n.textContent = "Algumas alterações não foram aceitas pelo servidor. Veja o aviso em vermelho."; return; }
         n.textContent = "Tudo enviado ✓";
         setTimeout(function () { if (navigator.onLine) n.classList.remove("on"); }, 2500);
       });
@@ -52,7 +56,7 @@
   function erroAuth(e) {
     var c = (e && e.code) || "";
     var M = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "Não existe conta com esse e-mail. Toque em Criar conta.",
-      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.", "auth/password-does-not-meet-requirements": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
       "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos e tente de novo.", "auth/network-request-failed": "Sem internet. Conecte para entrar.",
       "auth/operation-not-allowed": "Entrar com e-mail e senha ainda não foi ativado no Firebase." };
     return M[c] || ("Não foi possível: " + ((e && e.message) || c));
@@ -72,7 +76,7 @@
       tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
       document.body.appendChild(tela);
     }
-    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
+    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">NC Inventário</h1>';
     var h;
     if (modo === "criar") {
       h = cab + '<div style="color:#9ca3af">Criar conta</div>' +
@@ -81,7 +85,7 @@
         '<input id="ncFoto" type="file" accept="image/*" capture="user" style="display:none"></label>' +
         '<input id="ncNome" placeholder="Seu nome completo" autocomplete="name" style="' + CSSI + '">' +
         '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
-        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password" style="' + CSSI + '">' +
+        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 8 caracteres, com letra e número)" autocomplete="new-password" style="' + CSSI + '">' +
         '<input id="ncSenha2" type="password" placeholder="Repita a senha" autocomplete="new-password" style="' + CSSI + '">' +
         '<button id="ncCriar" style="' + CSSB + '">Criar conta</button>' +
         '<div style="margin-top:10px"><button id="ncVoltar" style="' + CSSL + '">Já tenho conta · Entrar</button></div>';
@@ -118,7 +122,7 @@
       var nome = el("ncNome").value.trim(), em = el("ncEmail").value.trim(), se = el("ncSenha").value, se2 = el("ncSenha2").value;
       if (!nome) return msgL("Digite seu nome.");
       if (!em) return msgL("Digite seu e-mail.");
-      if (se.length < 6) return msgL("A senha precisa ter pelo menos 6 caracteres.");
+      if (se.length < 8 || !/[A-Za-z]/.test(se) || !/[0-9]/.test(se)) return msgL("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
       if (se !== se2) return msgL("As duas senhas não são iguais.");
       if (!navigator.onLine) return msgL("Conecte na internet para criar a conta.");
       try { if (fotoNova) localStorage.setItem("nc-foto-pend", fotoNova); } catch (e) {}
@@ -249,6 +253,7 @@
       return;
     }
     if (u) {
+      window.NC_UID = u.uid;
       if (tela) tela.style.display = "none"; resolveUser(u);
       if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
     }
@@ -257,7 +262,23 @@
       else document.addEventListener("DOMContentLoaded", function () { mostraLogin(); });
     }
   });
-  window.NC_SAIR = function () { auth.signOut().then(function () { location.reload(); }); };
+  /* Sair: envia o que falta, desliga os avisos deste aparelho e apaga a cópia dos dados guardada nele
+     (importante em coletor ou celular usado por mais de uma pessoa). */
+  window.NC_SAIR = function () {
+    if (!navigator.onLine && !confirm("Você está sem internet. O que ainda não foi enviado deste aparelho será perdido ao sair. Sair mesmo assim?")) return;
+    var tempo = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var tk = ""; try { tk = localStorage.getItem("nc-push-tk") || ""; } catch (e) {}
+    var antes = navigator.onLine ? Promise.race([fs.waitForPendingWrites(), tempo(5000)]) : Promise.resolve();
+    antes.then(function () { return tk ? Promise.race([fs.doc("avisos/" + tk).delete(), tempo(3000)]).catch(function () {}) : null; })
+      .then(function () { return auth.signOut(); })
+      .then(function () { return fs.terminate(); })
+      .then(function () { return fs.clearPersistence(); })
+      .catch(function () {})
+      .then(function () {
+        try { Object.keys(localStorage).forEach(function (k) { if (/^nc-(ok-|vl-|ver$|push-tk$|foto-pend$|seen-|vis-seen$)/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+        location.reload();
+      });
+  };
 
   /* ---------- banco: mesma interface que o app já usa ---------- */
   function simples(v) { return v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype; }
@@ -270,8 +291,18 @@
     return out;
   }
   function falha(e) {
-    var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
-    mostraErro(m);
+    falhas++;
+    var m = (e && e.code === "permission-denied") ? "Não foi salvo: sua conta não tem permissão para essa alteração." : ("Não foi salvo: " + (e && e.message || e));
+    mostraErro(m, true);
+  }
+  /* Com internet: espera o banco confirmar (até 8 s) e avisa de verdade se ele recusar.
+     Sem internet: segue na hora; a alteração fica guardada e é enviada quando a conexão voltar (se for recusada, o aviso aparece). */
+  function espera(pr) {
+    if (!navigator.onLine) { pr.catch(falha); return Promise.resolve(); }
+    return new Promise(function (ok, no) {
+      var t = setTimeout(ok, 8000);
+      pr.then(function () { clearTimeout(t); ok(); }, function (e) { clearTimeout(t); falha(e); no(e); });
+    });
   }
   function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
   var DB = {
@@ -279,12 +310,12 @@
     doc: function (p) {
       var r = fs.doc(p);
       return {
-        set: function (o) { r.set(o).catch(falha); return Promise.resolve(); },
+        set: function (o) { return espera(r.set(o)); },
         update: function (o) {
           var a = achata(o, [], []); if (!a.length) return Promise.resolve();
-          r.update.apply(r, a).catch(falha); return Promise.resolve();
+          return espera(r.update.apply(r, a));
         },
-        delete: function () { r.delete().catch(falha); return Promise.resolve(); },
+        delete: function () { return espera(r.delete()); },
         onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
     }
@@ -294,7 +325,6 @@
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
     isOwner: function () { return userReady.then(ehAdmin); },
     canEdit: function () { return userReady.then(ehAdmin); },
-    can: function () { return Promise.resolve(true); },
     nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };
   window.claude = {
