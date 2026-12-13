@@ -19,6 +19,7 @@ service cloud.firestore {
     function visitante() { return nv() < 2 && exists(acessoDoc()) && get(acessoDoc()).data.get('ver', false) == true; }
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
+    function pessoaDoc(c) { return /databases/$(database)/documents/pessoas/$(c); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
 
     match /pedidos/{uid} {
@@ -41,9 +42,11 @@ service cloud.firestore {
       allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
       allow delete: if adm();
     }
+    // Cadastro Geral - Equipe: fonte oficial dos dados de cada pessoa.
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
-      allow create: if nv() >= 3;
+      // Pessoa nova: a partir do líder (o "Cadastrar" do inventário também a põe aqui). Editar: coordenação.
+      allow create: if nv() >= 2 && request.resource.data.get('cpf', '') == cpf;
       // PIX e CPF de quem já está cadastrado: só o administrador muda.
       allow update: if adm() || (nv() >= 3 && !mexe(['pix', 'cpf']));
       allow delete: if adm();
@@ -95,7 +98,12 @@ service cloud.firestore {
       }
       match /people/{c} {
         allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
+        // Pôr alguém no inventário: PIX e CPF iguais aos do Cadastro Geral (só o administrador usa outros).
+        // Assim, tirar e cadastrar de novo não troca o PIX.
+        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == ''
+          && (adm() || (exists(pessoaDoc(c))
+            && request.resource.data.get('pix', '') == get(pessoaDoc(c)).data.get('pix', '')
+            && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')));
         // Pagamento: PIX, CPF e "pago" só o administrador; diária e hora extra a partir da coordenação;
         // o líder marca entrada e saída.
         allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf'])));
