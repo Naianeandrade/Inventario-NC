@@ -93,12 +93,12 @@ service cloud.firestore {
       }
       match /people/{c} {
         allow read: if nv() >= 2;
-        // item 19: ninguem apaga o registro de quem trabalhou; "tirar" so marca ret = true
+        // item 19: ninguem apaga o registro de quem trabalhou; "tirar" so marca ret = true, com quem, quando e o motivo
         allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false;
-        allow update: if aberto(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])))));
+        allow update: if aberto(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])))));
         allow delete: if adm();
         function ativo() { return resource.data.get('ret', false) != true; }
-        function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time; }
+        function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
         function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
       }
       match /issues/{i} {
