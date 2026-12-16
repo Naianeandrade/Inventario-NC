@@ -32,6 +32,24 @@ service cloud.firestore {
         && getAfter(hDoc(request.resource.data.hist)).data.alvo == alvo
         && getAfter(hDoc(request.resource.data.hist)).data.uid == eu()
         && mudou().hasOnly(getAfter(hDoc(request.resource.data.hist)).data.campos.concat(['hist']));
+    // Item 10: inventário arquivado. Conteúdo só o Administrador lê; ninguém altera (nem o Administrador) até restaurar.
+    function arquivado(p) { return get(/databases/$(database)/documents/projects/$(p)).data.get('arq', false) == true; }
+    function vivo(p) { return !arquivado(p); }
+    function veArq(p) { return adm() || vivo(p); }
+    function CAMPOS_INV() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot', 'revEm', 'revPor', 'revNm', 'revMot']; }
+    function motOk(m) { return m is string && m.size() > 0 && m.size() <= 200; }
+    function CAMPOS_ARQ() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot']; }
+    // Arquivar: arq vira true com arqPor = quem fez e motivo; restaurar: arq vira false com volPor = quem fez e motivo.
+    function arqOk() {
+      return (!mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+        || (so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot'])
+            && request.resource.data.get('arq', false) == true && resource.data.get('arq', false) != true
+            && request.resource.data.arqPor == eu() && request.resource.data.arqMot is string
+            && request.resource.data.arqMot.size() > 0 && request.resource.data.arqMot.size() <= 200)
+        || (so(['arq', 'volEm', 'volPor', 'volNm', 'volMot'])
+            && request.resource.data.get('arq', false) == false && resource.data.get('arq', false) == true
+            && request.resource.data.volPor == eu() && request.resource.data.volMot is string
+            && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200);
     }
 
     match /pedidos/{uid} {
@@ -123,64 +141,106 @@ service cloud.firestore {
     }
     match /projects/{p} {
       allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));
-      allow create, update: if nv() >= 3;
-      allow delete: if adm();
+      allow create: if nv() >= 3 && request.resource.data.get('arq', false) != true;
+      // Nome/data: Coordenação e Administrador, só com o inventário ativo. Arquivar, restaurar e revisar: só o Administrador,
+      // em nome próprio, com motivo e sem mexer em mais nada junto.
+      allow update: if (nv() >= 3 && !mexe(CAMPOS_INV()) && resource.data.get('arq', false) != true)
+        || (adm() && so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot']) && resource.data.get('arq', false) != true
+            && request.resource.data.arq == true && request.resource.data.arqPor == eu() && motOk(request.resource.data.arqMot))
+        || (adm() && so(['arq', 'volEm', 'volPor', 'volNm', 'volMot']) && resource.data.get('arq', false) == true
+            && request.resource.data.arq == false && request.resource.data.volPor == eu() && motOk(request.resource.data.volMot))
+        || (adm() && so(['revEm', 'revPor', 'revNm', 'revMot']) && resource.data.get('arq', false) == true
+            && request.resource.data.revPor == eu() && motOk(request.resource.data.revMot));
+      // Item 10: inventário não é mais excluído (é arquivado).
+      allow delete: if false;
       match /meta/{d} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if nv() >= 3 && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'));
-        allow delete: if (nv() >= 3 && d != 'pagamento') || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if nv() >= 3 && vivo(p) && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'));
+        allow delete: if vivo(p) && ((nv() >= 3 && d != 'pagamento') || adm());
       }
       match /ranges/{r} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
-        allow delete: if (aberto(p) && nv() >= 3) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 2;
+        // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
+        // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
+        allow update: if aberto(p) && vivo(p) && (
+          (nv() >= 3 && arqOk())
+          || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+          || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm'])));
+        allow delete: if adm() && vivo(p);
+      }
+      // Registro de cada arquivamento/restauração de faixa: quem, hora do servidor e motivo. Ninguém altera nem apaga.
+      match /arquivo/{a} {
+        allow read: if nv() >= 3 && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 3
+          && request.resource.data.uid == eu()
+          && request.resource.data.em == request.time
+          && request.resource.data.acao in ['arquivar', 'restaurar']
+          && request.resource.data.tipo == 'faixa'
+          && request.resource.data.mot is string && request.resource.data.mot.size() > 0 && request.resource.data.mot.size() <= 200
+          && request.resource.data.keys().hasOnly(['acao', 'tipo', 'rid', 'faixa', 'area', 'desc', 'mot', 'uid', 'nome', 'em']);
+        allow update, delete: if false;
       }
       match /obs/{o} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 2;
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 2;
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || adm());
       }
       match /people/{c} {
-        allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false
+        allow read: if nv() >= 2 && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false
           && (adm() || (exists(pessoaDoc(c))
             && request.resource.data.get('pix', '') == get(pessoaDoc(c)).data.get('pix', '')
             && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')))
           && anotado('projects/' + p + '/people/' + c);
-        allow update: if aberto(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
-        allow delete: if adm();
+        allow update: if aberto(p) && vivo(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
+        allow delete: if adm() && vivo(p);
         function ativo() { return resource.data.get('ret', false) != true; }
         function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot', 'hist']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
         function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor', 'hist']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
       }
       match /issues/{i} {
-        allow read, write: if adm();
+        allow read: if adm();
+        allow write: if adm() && vivo(p);
       }
       // Foto de onde fica cada endereço (botão "Tirar foto" no quadro do endereço).
       match /fotos/{f} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
-        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
       }
       match /posts/{id} {
         // Feedback privado (kind 'fb'): só quem mandou, quem recebe e o administrador. Feedback "Para: Coordenação"
         // (sem destinatário): também a coordenação. As outras conversas continuam como antes.
         // Na leitura, os campos são lidos direto (sem .get), para o banco recusar listas que poderiam trazer feedback alheio.
-        allow read: if adm()
+        allow read: if veArq(p) && (adm()
           || (nv() >= 1 && projOk(p) && (resource.data.by == eu() || resource.data.para == eu()))
           || (resource.data.kind != 'fb' && (nv() >= 2 || (nv() >= 1 && projOk(p) && resource.data.kind == 'msg' && !visitante())))
-          || (resource.data.kind == 'fb' && resource.data.para == '' && nv() >= 3);
-        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu()
+          || (resource.data.kind == 'fb' && resource.data.para == '' && nv() >= 3));
+        allow create: if aberto(p) && vivo(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu()
           && (!visitante() || (request.resource.data.get('kind', '') == 'vis' && request.resource.data.get('para', '') == ''));
-        allow update: if aberto(p) && (adm()
+        allow update: if aberto(p) && vivo(p) && (adm()
           || (resource.data.get('kind', '') != 'fb' && (nv() >= 3 || (nv() >= 1 && !visitante() && so(['rx']))))
           || (resource.data.get('kind', '') == 'fb' && request.resource.data.get('kind', '') == 'fb'
               && (resource.data.by == eu() || resource.data.get('para', '') == eu() || (resource.data.get('para', '') == '' && nv() >= 3))
               && ((!visitante() && so(['rx'])) || nv() >= 3)));
-        allow delete: if adm() || (verificado() && resource.data.by == eu())
-          || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == ''));
+        allow delete: if vivo(p) && (adm() || (verificado() && resource.data.by == eu())
+          || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == '')));
       }
+    }
+    // Item 10: registro de cada arquivamento, restauração e revisão de inventário (quem, hora do servidor, motivo).
+    match /arquivo_inv/{a} {
+      allow read: if adm();
+      allow create: if adm() && request.resource.data.uid == eu() && request.resource.data.em == request.time
+        && request.resource.data.acao in ['arquivar', 'restaurar', 'revisar'] && motOk(request.resource.data.mot)
+        && request.resource.data.keys().hasOnly(['acao', 'pid', 'inv', 'data', 'mot', 'uid', 'nome', 'em']);
+      allow update, delete: if false;
+    }
+    // Item 10: prazo de revisão dos inventários arquivados (em meses). Nada é apagado sozinho.
+    match /config/retencao {
+      allow read: if adm();
+      allow write: if adm() && request.resource.data.meses is int && request.resource.data.meses >= 1 && request.resource.data.meses <= 120
+        && request.resource.data.por == eu() && request.resource.data.em == request.time;
     }
   }
 }
