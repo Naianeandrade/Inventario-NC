@@ -280,6 +280,8 @@
       var r = fs.doc(p);
       return {
         set: function (o) { r.set(o).catch(falha); return Promise.resolve(); },
+        // Item 12: gravação de sinal (presença) sem mostrar erro; responde false se o servidor recusar.
+        sinal: function (o) { return r.set(o).then(function () { return true; }, function () { return false; }); },
         update: function (o) {
           var a = achata(o, [], []); if (!a.length) return Promise.resolve();
           r.update.apply(r, a).catch(falha); return Promise.resolve();
