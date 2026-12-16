@@ -1639,15 +1639,23 @@ if(!v.dataset.built){v.dataset.built="1";v.innerHTML=`<div id="cb"></div><div cl
 Q("#cb").innerHTML=banner();
 if(VER2())ui.cv="vis";else if(ui.cv=="vis"&&NV2()<2)ui.cv="conv";
 const CH=VER2()?[["vis","Visitantes"]]:[["conv","Conversas"],["fb","Feedbacks"]].concat(NV2()>=2?[["vis","Visitantes"]]:[]);
-Q("#cchips").innerHTML=CH.map(c=>`<button class="chp${c[0]=="vis"?" vs":""}${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}${(()=>{const n=ui.cv==c[0]&&tab=="conv"?0:naoLidos(c[0]);return n?`<span class="tbd">${n>99?"99+":n}</span>`:""})()}</button>`).join("")+(ui.cv=="fb"?`<span class="csep"></span>`+[["","Todos"],["aberto","Em aberto"],["resolvido","Resolvidos"]].map(x=>{const n=P.posts.filter(p=>p.kind=="fb"&&(NV2()>=2||p.by==me.id||p.para==me.id)&&(!x[0]||(x[0]=="resolvido"?p.st=="resolvido":p.st!="resolvido"))).length;return `<button class="chp sm${(ui.fbSt||"")==x[0]?" on":""}" data-fbs="${x[0]}">${x[1]} <span class="cn">${n}</span></button>`}).join(""):"")+(ui.cv=="vis"?`<span class="mu" style="font-size:12px">${VER2()?"Sua conversa com a equipe. Ninguém de fora da coordenação vê.":"Mensagens de quem só visualiza. Use Responder para a resposta chegar na pessoa."}</span>`:"");
+Q("#cchips").innerHTML=CH.map(c=>`<button class="chp${c[0]=="vis"?" vs":""}${ui.cv==c[0]?" on":""}" data-cv="${c[0]}">${c[1]}${(()=>{const n=ui.cv==c[0]&&tab=="conv"?0:naoLidos(c[0]);return n?`<span class="tbd">${n>99?"99+":n}</span>`:""})()}</button>`).join("")+(ui.cv=="fb"?`<span class="csep"></span>`+[["","Todos"],["aberto","Em aberto"],["resolvido","Resolvidos"]].map(x=>{const n=P.posts.filter(p=>p.kind=="fb"&&podeVerPost(p)&&(!x[0]||(x[0]=="resolvido"?p.st=="resolvido":p.st!="resolvido"))).length;return `<button class="chp sm${(ui.fbSt||"")==x[0]?" on":""}" data-fbs="${x[0]}">${x[1]} <span class="cn">${n}</span></button>`}).join(""):"")+(ui.cv=="fb"?`<span class="mu" style="font-size:12px">Privado: só quem envia, quem recebe e o administrador veem. Para a Coordenação, a coordenação também vê.</span>`:"")+(ui.cv=="vis"?`<span class="mu" style="font-size:12px">${VER2()?"Sua conversa com a equipe. Ninguém de fora da coordenação vê.":"Mensagens de quem só visualiza. Use Responder para a resposta chegar na pessoa."}</span>`:"");
 {const k=Q("#ckind");if(k)k.style.display=ui.cv=="vis"||VER2()?"none":"";if(ui.cv=="vis"&&k&&k.value!="msg"){k.value="msg";Q("#cpara").style.display="none"}}
 Q("#comp").style.display=pid&&dbm&&podeEd()?"":"none";{const mb=Q("#cmen");if(mb)mb.style.display=ui.cv=="vis"||VER2()?"none":""}
 const f=Q("#feed"),near=f.scrollHeight-f.scrollTop-f.clientHeight<140;
-const list=P.posts.filter(p=>NV2()>=2||(p.kind!="fb"&&p.kind!="vis")||p.by==me.id||p.para==me.id).filter(p=>ui.cv=="fb"?p.kind=="fb":ui.cv=="vis"?p.kind=="vis":p.kind!="vis").filter(p=>ui.cv!="fb"||!ui.fbSt||(ui.fbSt=="resolvido"?p.st=="resolvido":p.st!="resolvido")).filter(p=>{const tk=norm(ui.cq||"").trim().split(/\s+/).filter(Boolean);return !tk.length||tk.every(w=>norm((p.text||"")+" "+(p.nm||"")+" "+(nameOf(p.by)||"")).includes(w))}).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);
+const list=P.posts.filter(podeVerPost).filter(p=>ui.cv=="fb"?p.kind=="fb":ui.cv=="vis"?p.kind=="vis":p.kind!="vis").filter(p=>ui.cv!="fb"||!ui.fbSt||(ui.fbSt=="resolvido"?p.st=="resolvido":p.st!="resolvido")).filter(p=>{const tk=norm(ui.cq||"").trim().split(/\s+/).filter(Boolean);return !tk.length||tk.every(w=>norm((p.text||"")+" "+(p.nm||"")+" "+(nameOf(p.by)||"")).includes(w))}).sort((a,b)=>(a.at||"")<(b.at||"")?-1:1);acessoAdm(list);
 const ch=ui.cv,sn0=seenOf(ch);if(tab=="conv"&&!document.hidden&&ui.nov[ch]==null&&list.some(p=>novoP(p,sn0))){ui.nov[ch]=sn0;clearTimeout(ui.novT[ch]);ui.novT[ch]=setTimeout(()=>{ui.nov[ch]=null;if(tab=="conv")drawConv()},9000)}
 const ns=ui.nov[ch];let dv=0;
 f.innerHTML=list.length?list.map(p=>{let h=postHtml(p);if(ns!=null&&novoP(p,ns)){h=h.replace('<div class="post','<div class="post pnew');if(!dv){dv=1;h='<div class="nsep">Novas</div>'+h}}return h}).join(""):`<div class="empty">${(ui.cq||"").trim()?"Nada encontrado para essa busca.":ui.cv=="fb"?(ui.fbSt?"Nenhum feedback nesta situação.":"Nenhum feedback ainda."):"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
 fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}if(tab=="conv"&&!document.hidden){const mx=list.reduce((m,p)=>(p.at||"")>m?p.at:m,"");if(mx>seenOf(ch)){setSeen(ch,mx);drawTabs()}}}
+/* (dez/2026) quem vê cada conversa (igual às regras do banco): feedback privado só para quem mandou, quem recebe e o administrador */
+/* (dez/2026) histórico: quando o administrador vê feedback privado entre outras pessoas, fica registrado (quem, nível, quando, inventário, quais).
+   Grava direto no banco, sem aviso na tela se falhar (antes das regras novas o banco recusa). */
+const ACS=new Set();
+function acessoAdm(list){if(NV2()<4||!pid||!me.id)return;const ids=list.filter(p=>p.kind=="fb"&&p.para&&p.by!=me.id&&p.para!=me.id&&!ACS.has(pid+"/"+p.id)).map(p=>p.id).slice(0,50);if(!ids.length)return;ids.forEach(i=>ACS.add(pid+"/"+i));
+const fb=window.firebase&&firebase.firestore,o={uid:me.id,nome:String(me.name||"").slice(0,120),nivel:NV2(),acao:"acesso_feedback_privado",inv:pid,itens:ids};
+try{if(fb&&firebase.apps&&firebase.apps.length)firebase.firestore().collection("historico").add(Object.assign(o,{em:firebase.firestore.FieldValue.serverTimestamp()})).catch(()=>{});else if(dbm)dbm.doc("historico/"+uid()).set(Object.assign(o,{em:new Date().toISOString()}))}catch(e){}}
+function podeVerPost(p){return NV2()>=4||p.by==me.id||p.para==me.id||(p.kind=="fb"?NV2()>=3&&!p.para:(NV2()>=2||p.kind!="vis"))}
 function visSeen(){try{return localStorage.getItem("nc-vis-seen")||""}catch(e){return""}}
 function visNovasAntigo(){if(NV2()<2)return false;const s=visSeen();return P.posts.some(p=>p.kind=="vis"&&p.by!=me.id&&(p.at||"")>s)}
 /* A conversa ocupa exatamente a altura livre da tela (notebook, tablet em pé/deitado, celular). */
@@ -2251,9 +2259,11 @@ Q("#fm2").addEventListener("click",e=>{const b=e.target.closest(".fvt [data-zf]"
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;ui.ftarLoja=null;ui.escLoja=null;ui.comAnt=false;ui.recAnt=false;P.posts=[];P.people=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
-if(NV2()>=2)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
+/* (dez/2026) privacidade: cada nível baixa só as conversas que pode ver. Feedback privado: só quem mandou, quem recebe e o administrador;
+   feedback "Para: Coordenação": também a coordenação. */
+if(NV2()>=4)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
 else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);postsChegaram();draw()},()=>{}));
-add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"))}
+add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"));if(NV2()>=2)add("v",pc.where("kind","==","vis"));if(NV2()>=3)add("c",pc.where("kind","==","fb").where("para","==",""))}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P));
 if(NV2()>=4)subs.push(colSub("projects/"+id+"/issues","issues",P));
 subs.push(dbm.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{P.meta=sn&&sn.exists!==false&&sn.data?(sn.data()||null):null;draw()},()=>{}));
@@ -2289,7 +2299,7 @@ ui.volta=null;showTab("conv");setTimeout(()=>{drawDraft();const t=Q("#ctx");if(t
 ui.t0=now();ui.nov={};ui.novT={};ui.alertados=new Set();ui.flash="";
 const chOf=p=>p.sys?"":p.kind=="fb"?"fb":p.kind=="vis"?"vis":"conv";
 const chsOk=()=>VER2()?["vis"]:["conv","fb"].concat(NV2()>=2?["vis"]:[]);
-function vePost(p){const c=chOf(p);if(!c||!me.id||p.by==me.id)return false;if(VER2())return c=="vis"&&p.para==me.id;if(c=="vis")return NV2()>=2&&!p.para;if(c=="fb")return NV2()>=3||p.para==me.id;return true}
+function vePost(p){const c=chOf(p);if(!c||!me.id||p.by==me.id)return false;if(VER2())return c=="vis"&&p.para==me.id;if(c=="vis")return NV2()>=2&&!p.para;if(c=="fb")return NV2()>=4||p.para==me.id||(NV2()>=3&&!p.para);return true}
 const novoP=(p,s)=>vePost(p)&&(p.at||"")>s;
 function seenOf(ch){const k="nc-seen-"+ch+"-"+(pid||"");let v="";try{v=localStorage.getItem(k)||(ch=="vis"?localStorage.getItem("nc-vis-seen"):"")||""}catch(e){}if(!v){v=ui.t0;try{localStorage.setItem(k,v)}catch(e){}}return v}
 function setSeen(ch,v){try{localStorage.setItem("nc-seen-"+ch+"-"+(pid||""),v)}catch(e){}}
