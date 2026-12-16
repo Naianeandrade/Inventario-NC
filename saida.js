@@ -27,15 +27,16 @@
     function poe(obj, seg, val) { var v = obj; for (var i = 0; i < seg.length - 1; i++) { if (!v[seg[i]] || typeof v[seg[i]] !== "object") v[seg[i]] = {}; v = v[seg[i]]; } if (ehApaga(val)) delete v[seg[seg.length - 1]]; else v[seg[seg.length - 1]] = val; }
     function copia(v) { if (Array.isArray(v)) return v.map(copia); if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) { var r = {}; Object.keys(v).forEach(function (k) { r[k] = copia(v[k]); }); return r; } return v; }
     function online() { return typeof navigator === "undefined" || navigator.onLine !== false; }
-    function salva() { try { localStorage.setItem(chave, JSON.stringify(fila.map(function (x) { return { p: x.p, c: x.c, b: x.b, cria: x.cria || null, t: x.t, n: x.n || 0 }; }))); } catch (e) {} }
-    function carrega() { try { var L = JSON.parse(localStorage.getItem(chave) || "[]"); if (Array.isArray(L)) fila = L.map(function (x) { return { p: x.p, c: x.c || {}, b: x.b || {}, cria: x.cria || null, t: x.t, n: x.n || 0, prs: [] }; }); } catch (e) {} }
+    function salva() { try { localStorage.setItem(chave, JSON.stringify(fila.map(function (x) { return { p: x.p, c: x.c, b: x.b, cria: x.cria || null, t: x.t, n: x.n || 0, u: x.u || "" }; }))); } catch (e) {} }
+    function carrega() { try { var L = JSON.parse(localStorage.getItem(chave) || "[]"); if (Array.isArray(L)) fila = L.map(function (x) { return { p: x.p, c: x.c || {}, b: x.b || {}, cria: x.cria || null, t: x.t, n: x.n || 0, u: x.u || "", prs: [] }; }); } catch (e) {} }
     function avisa(p) { ouv.slice().forEach(function (f) { try { f(p); } catch (e) {} }); }
     // Campos: { '["ov","5"]': valor | APAGA }. base: { mesma chave: valor que o aparelho via } (sem a chave = não confere).
+    function eu() { try { return (o.uid && o.uid()) || ""; } catch (e) { return ""; } }
     function enfileira(p, campos, base, cria) {
-      var it = null;
-      for (var i = fila.length - 1; i >= 0; i--) { if (fila[i].p === p && !fila[i].voando && !cria && !fila[i].cria) { it = fila[i]; break; } if (fila[i].p === p) break; }
+      var it = null, u = eu();
+      for (var i = fila.length - 1; i >= 0; i--) { if (fila[i].p === p && !fila[i].voando && !cria && !fila[i].cria && fila[i].u === u) { it = fila[i]; break; } if (fila[i].p === p) break; }
       if (it) { Object.keys(campos).forEach(function (k) { if (!(k in it.c) && k in base) it.b[k] = base[k]; it.c[k] = campos[k]; }); }
-      else { it = { p: p, c: campos, b: base, cria: cria || null, t: Date.now(), n: 0, prs: [] }; fila.push(it); }
+      else { it = { p: p, c: campos, b: base, cria: cria || null, t: Date.now(), n: 0, u: u, prs: [] }; fila.push(it); }
       salva(); avisa(p);
       var pr = new Promise(function (ok, no) { it.prs.push([ok, no]); });
       agenda(0);
@@ -81,17 +82,20 @@
       if (!online()) { agenda(5000); return; }
       rodando = true;
       while (fila.length) {
-        var it = fila[0]; it.voando = true;
+        // Cada item é enviado só pela mesma conta que o fez (outra pessoa no mesmo aparelho não envia por ela).
+        var u = eu(), it = fila.find(function (x) { return !x.u || x.u === u; });
+        if (!it) break;
+        it.voando = true;
         try {
           var c = await umItem(it);
-          fila.shift(); salva(); espera = 0; avisa(it.p);
+          fila.splice(fila.indexOf(it), 1); salva(); espera = 0; avisa(it.p);
           if (c.length && o.aoConflito) o.aoConflito(it.p, c);
           fim(it, null, { conflitos: c });
         } catch (e) {
           it.voando = false;
           var code = (e && e.code) || "";
           var tenta = code === "nc-sem-doc" ? ++it.n < 30 : !/permission-denied|invalid-argument|failed-precondition|out-of-range|unauthenticated/.test(code);
-          if (!tenta) { fila.shift(); salva(); avisa(it.p); if (o.aoFalha) o.aoFalha(it.p, e); fim(it, e); continue; }
+          if (!tenta) { fila.splice(fila.indexOf(it), 1); salva(); avisa(it.p); if (o.aoFalha) o.aoFalha(it.p, e); fim(it, e); continue; }
           salva(); espera = Math.min(30000, (espera || 500) * 2); rodando = false; agenda(espera); return;
         }
       }
@@ -122,7 +126,7 @@
      Registros protegidos passam pela fila conferida; o resto grava direto, campo a campo. */
   function banco(fs, firebase, op) {
     op = op || {};
-    var S = criar({ fs: fs, FieldPath: firebase.firestore.FieldPath, FieldValue: firebase.firestore.FieldValue, chave: op.chave,
+    var S = criar({ fs: fs, uid: op.uid, FieldPath: firebase.firestore.FieldPath, FieldValue: firebase.firestore.FieldValue, chave: op.chave,
       aoConflito: function (p, c) { if (G.NC_AO_CONFLITO) G.NC_AO_CONFLITO(p, c); },
       aoFalha: function (p, e) { if (op.falha) op.falha(e); } });
     var CACHE = {}, LIS = [];

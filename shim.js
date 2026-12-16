@@ -250,6 +250,7 @@
     }
     if (u) {
       if (tela) tela.style.display = "none"; resolveUser(u);
+      if (DB && DB.fila) DB.fila.roda(); // item 8: envia o que ficou guardado desta conta
       if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
     }
     else {
@@ -290,7 +291,7 @@
       };
     }
   };
-  if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1" });
+  if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1", uid: function () { return auth.currentUser ? auth.currentUser.uid : ""; } });
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
