@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script><script src="limpa.js"></script>
+<script>
+// Item 11: página de teste. Liga o Firestore (emulador) como o app faz, com a limpeza pendente feita antes.
+firebase.initializeApp({projectId:"demo-limpa",apiKey:"x"});let fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+window.PRONTO=NC_LIMPEZA.naAbertura(fs).then(pode=>pode?fs.enablePersistence({synchronizeTabs:true}).then(()=>"ligado",()=>"sem-persistencia"):"nao-ligou");
+window.W=(p,o)=>{fs.doc(p).set(o).catch(()=>{});return true};
+window.LE=p=>fs.doc(p).get().then(d=>d.exists?d.data():null);
+window.LOC=p=>fs.doc(p).get({source:"cache"}).then(d=>d.exists?d.data():null,()=>"sem-cache");
+window.SAIDA={perguntou:0,resposta:false,saiu:0};
+window.SAIR=(resp)=>{SAIDA.resposta=resp;return NC_LIMPEZA.sair({fs,auth:{signOut:()=>{SAIDA.saiu++;return Promise.resolve()}},espera:2000,
+ pergunta:(t,o)=>{SAIDA.perguntou++;SAIDA.texto=t;SAIDA.op=o;return Promise.resolve(SAIDA.resposta)},recarrega:()=>{}})};
+window.IDB=()=>indexedDB.databases().then(L=>L.map(d=>d.name).filter(n=>/firestore/i.test(n)));
+</script>
