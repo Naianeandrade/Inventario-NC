@@ -33,6 +33,7 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="limpa.js"></script>
 <script src="shim.js"></script>
 <style>
 :root{--y:#cfae6b;--bg:#09090b;--pn:#131316;--z1:#101013;--z2:#17171b;--tx:#f3f4f6;--mu:#9ca3af;--ok:#22c55e;--rd:#ef4444;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1051,8 +1052,8 @@ function today(){return new Date().toLocaleDateString("sv-SE")}
 function fd(s){return String(s||"").split("-").reverse().join("/")}
 function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getElementById("md3");if(!m){m=document.createElement("div");m.id="md3";document.body.appendChild(m)}
 m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
-m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
-m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
+m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter"&&!o.seguro)fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
+m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector(o.seguro?'[data-q="0"]':'[data-q="1"]');if(b)b.focus()},30)})}
 try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
 let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
@@ -1992,7 +1993,7 @@ const am=e.target.closest("[data-addm]");if(am){const v=Q("#nmail").value.trim()
 const lj=e.target.closest("[data-lojas]");if(lj&&isAdm){const a=G.acesso.find(x=>x.id==lj.dataset.lojas);lojasAbre(lj.dataset.lojas,(a&&a.lojas)||[]);return}
 const rq=e.target.closest("[data-rmeq]");if(rq&&isAdm){const x=G.team.find(t=>t.id==rq.dataset.rmeq);if(x&&await perguntar((x.nome||"Essa pessoa")+" sai da lista da equipe e perde o acesso ao app. As mensagens e registros dela continuam.",{titulo:"Remover "+(x.nome||"pessoa")+" da equipe?",ok:"Remover",perigo:true,ico:"👤"})){const a=acOf(x);if(a)await delDoc("acesso/"+a.id);await delDoc("team/"+x.id);toast((x.nome||"Pessoa")+" foi removida da equipe ✓")}return}
 const rm=e.target.closest("[data-rm]");if(rm){if(await perguntar(rm.dataset.rm+" não vai mais conseguir abrir o app.",{titulo:"Tirar o acesso?",ok:"Tirar acesso",perigo:true,ico:"🔑"}))await delDoc("acesso/"+rm.dataset.rm);return}
-if(e.target.closest("[data-sair]")){if(await perguntar("Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}if(e.target.closest("[data-pcam]")){const b=await camera("user");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");const i=Q("#pfcam");if(i)i.click();return}if(!b)return;
+if(e.target.closest("[data-sair]")){if(await perguntar("Os dados guardados neste aparelho serão apagados dele (no servidor continua tudo). Para voltar, será preciso entrar de novo com e-mail e senha.",{titulo:"Sair da conta?",ok:"Sair",ico:"👋"})&&window.NC_SAIR)window.NC_SAIR();return}if(e.target.closest("[data-pcam]")){const b=await camera("user");if(b===false){toast("Não encontrei a câmera. Escolha a foto no aparelho.");const i=Q("#pfcam");if(i)i.click();return}if(!b)return;
 try{const d=await window.NC_ENCOLHE_FOTO(b);if(!fotoOk(d))throw Error("grande");await salvaPerfil({foto:d},"Foto salva ✓")}catch(er){toast("Não consegui usar essa foto.")}return}
 const ca=e.target.closest("[data-avc]");if(ca){ui.avcat=+ca.dataset.avc;drawEq();return}
 const a=e.target.closest("[data-av]");if(a){await salvaPerfil({av:a.dataset.av,foto:""},"Desenho salvo ✓");return}
