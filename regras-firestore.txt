@@ -112,16 +112,15 @@ service cloud.firestore {
       }
       match /people/{c} {
         allow read: if nv() >= 2;
-        // Pôr alguém no inventário: PIX e CPF iguais aos do Cadastro Geral (só o administrador usa outros).
-        // Assim, tirar e cadastrar de novo não troca o PIX.
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == ''
+        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false
           && (adm() || (exists(pessoaDoc(c))
             && request.resource.data.get('pix', '') == get(pessoaDoc(c)).data.get('pix', '')
             && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')));
-        // Pagamento: PIX, CPF e "pago" só o administrador; diária e hora extra a partir da coordenação;
-        // o líder marca entrada e saída.
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf'])));
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow update: if aberto(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf'])))));
+        allow delete: if adm();
+        function ativo() { return resource.data.get('ret', false) != true; }
+        function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
+        function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
       }
       match /issues/{i} {
         allow read, write: if adm();
