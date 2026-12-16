@@ -93,9 +93,13 @@ service cloud.firestore {
       }
       match /people/{c} {
         allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        // item 19: ninguem apaga o registro de quem trabalhou; "tirar" so marca ret = true
+        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false;
+        allow update: if aberto(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])))));
+        allow delete: if adm();
+        function ativo() { return resource.data.get('ret', false) != true; }
+        function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time; }
+        function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
       }
       match /issues/{i} {
         allow read, write: if adm();
