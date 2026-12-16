@@ -274,7 +274,8 @@
     mostraErro(m);
   }
   function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
-  var DB = {
+  // Item 8: gravação conferida campo a campo (saida.js). Sem o arquivo, segue o jeito antigo.
+  var DB = window.NC_SAIDA_BANCO ? null : {
     collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
       var r = fs.doc(p);
@@ -289,6 +290,7 @@
       };
     }
   };
+  if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1" });
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
