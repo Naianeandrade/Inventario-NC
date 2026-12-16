@@ -1594,7 +1594,24 @@ const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
 function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
-const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
+/* item 20: histórico de alterações. Toda mudança em pessoas do inventário, Cadastro Geral e valores de pagamento
+   grava junto um registro em historico (quem, nível, quando, campo, antes e depois). PIX, CPF e nascimento vão mascarados.
+   As regras do Firebase recusam a mudança sem o registro. Só o administrador lê; ninguém altera nem apaga. */
+const AUD=/^(projects\/[^/]+\/people\/[^/]+|pessoas\/[^/]+|projects\/[^/]+\/meta\/pagamento)$/;
+const horaSrv=()=>{try{if(window.firebase&&firebase.firestore&&firebase.firestore.FieldValue)return firebase.firestore.FieldValue.serverTimestamp()}catch(e){}return new Date().toISOString()};
+function audV(k,v){if(v===undefined||v===null||v==="")return "";if(typeof v=="object"&&!Array.isArray(v)){if(typeof v.toDate=="function")return v.toDate().toISOString();if(typeof v.isEqual=="function")return "(hora do servidor)"}
+let s=Array.isArray(v)?v.join(", "):typeof v=="object"?JSON.stringify(v):String(v);
+if(k=="cpf"){const d=s.replace(/\D/g,"");return d.length==11?"***."+d.slice(3,6)+"."+d.slice(6,9)+"-**":"***"}
+if(k=="pix"){const a=s.indexOf("@");return a>0?s[0]+"***"+s.slice(a):s.length<=4?"****":"****"+s.slice(-4)}
+if(k=="nasc")return "**/**/****";return s.slice(0,120)}
+function audAntes(p){let m=/^projects\/([^/]+)\/people\/(.+)$/.exec(p);if(m)return m[1]==pid?(P.people.concat(P.retirados||[]).find(x=>x.id==m[2])||null):null;
+m=/^pessoas\/(.+)$/.exec(p);if(m)return G.pessoas.find(x=>x.id==m[1])||null;m=/^projects\/([^/]+)\/meta\/pagamento$/.exec(p);if(m)return m[1]==pid?P.val:null;return null}
+function audLog(p,o,t){const a=audAntes(p),ks=[...new Set(Object.keys(o||{}).concat(t!="upd"&&a?Object.keys(a):[]))].filter(k=>k!="id"&&k!="hist").slice(0,39),an={},de={};
+ks.forEach(k=>{an[k]=audV(k,a?a[k]:"");de[k]=t=="del"?"":audV(k,o[k])});const m=/^projects\/([^/]+)\//.exec(p);
+return{uid:me.id||"",nome:String(me.name||"").slice(0,120),nivel:NV2(),em:horaSrv(),acao:t=="del"?"exclusao":t=="set"&&!a?"criacao":"alteracao",alvo:p,inv:m?m[1]:"",ref:String((o&&o.nome)||(a&&a.nome)||"").slice(0,120),campos:ks,antes:an,depois:de}}
+async function WL(p,o,t){try{const h=uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
+if(dbm.lote)await dbm.lote(ops);else for(const x of ops){const d=dbm.doc(x.p);await(x.t=="del"?d.delete():x.t=="set"?d.set(x.o):d.update(x.o))}return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}}
+const setDoc=(p,o)=>AUD.test(p)?WL(p,o,"set"):W(p,d=>d.set(o)),updDoc=(p,o)=>AUD.test(p)?WL(p,o,"upd"):W(p,d=>d.update(o)),delDoc=p=>AUD.test(p)?WL(p,{},"del"):W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
@@ -1866,7 +1883,7 @@ async function saveGeral(id){const nome=Q("#gnome").value.trim(),cpf=id||cpfD(Q(
 if(!nome)return toast("Informe o nome.");if(!cpfOk(cpf))return toast("CPF inválido. Confira os 11 números.");
 if(!id&&G.pessoas.some(p=>p.id==cpf))return toast("Esse CPF já está no Cadastro Geral - Equipe.");
 const ms=QA("#gsl .gsm").map(i=>i.value.trim()).filter(Boolean),sinais=Q("#gsn").checked?(ms.length?ms:["Atenção"]):[];const o={nome,cpf,pix,nasc,alerta,sinais,sinal:""};await setDoc("pessoas/"+cpf,o);
-if(pid&&P.people.some(p=>p.id==cpf))await updDoc(base()+"people/"+cpf,{nome,pix,nasc,alerta});mclose();toast("Cadastro salvo.")}
+const pi=pid&&P.people.find(p=>p.id==cpf);if(pi){if(pi.pago&&pi.pix!==pix){await updDoc(base()+"people/"+cpf,{nome,nasc,alerta});mclose();return toast("Cadastro salvo. "+nome+" já foi pago(a) neste inventário: o PIX do pagamento ficou como estava.")}await updDoc(base()+"people/"+cpf,{nome,pix,nasc,alerta})}mclose();toast("Cadastro salvo.")}
 async function invClick(e){
 const iv=e.target.closest("[data-iv]");if(iv){ui.invv=iv.dataset.iv;drawInv();return}
 const gk=e.target.closest("[data-gck]");if(gk){ui.gsel=ui.gsel||new Set();if(gk.checked)ui.gsel.add(gk.dataset.gck);else ui.gsel.delete(gk.dataset.gck);gk.closest("tr").classList.toggle("sel",gk.checked);gCnt();return}
@@ -2221,7 +2238,7 @@ const d=e.target.closest("[data-rd]");if(d&&await perguntar("Esse reconhecimento
 async function recSave(){const para=Q("#rp").value,msg=Q("#rm").value.trim();if(!para||!msg)return toast("Escolha a pessoa e escreva a mensagem.");
 await setDoc("reconhecimentos/"+uid(),{loja:pid||"",para,paraNm:nameOf(para),de:me.id||"",deNm:me.name||"",selo:Q("#rs").value,msg,at:now(),likes:{}});mclose()}
 /* ---- Relatórios ---- */
-const RELS=[["resumo","Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","Endereços não abertos","O que ainda falta contar",2],["canc","Endereços cancelados","Números cancelados por área",2],["pres","Presença","Entrada, saída e horas",2],["pag","Pagamentos","A pagar, pagos e problemas",4]];
+const RELS=[["resumo","Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","Endereços não abertos","O que ainda falta contar",2],["canc","Endereços cancelados","Números cancelados por área",2],["pres","Presença","Entrada, saída e horas",2],["pag","Pagamentos","A pagar, pagos e problemas",4],["hist","Histórico de alterações","Quem mudou o quê, antes e depois",4]];
 function relAreas(){const R={};["Loja","Estoque"].forEach(ar=>{const by={},z=()=>({contado:0,contagem:0,pendente:0,cancelado:0}),tot=z(),pend=[],canc=[];
 D.r.filter(x=>x.area==ar).sort((a,b)=>a.a-b.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++;tot[s]++;if(s=="cancelado")canc.push({n,x});else if(s!="contado")pend.push({n,x,s})}});R[ar]={by,tot,pend,canc}});return R}
 const pct=(a,b)=>b?Math.floor(a/b*100)+"%":"—";
@@ -2240,6 +2257,12 @@ if(k=="pres"){const L2=finSorted(),nRF=retFin().length;let tm=0,te=0;csv=[["Nome
 h=`<div class="rh2">${L2.length-nRF} escalado(s)${nRF?" · "+nRF+" retirado(s) com registros":""}</div><table class="rt"><thead><tr><th>Nome</th><th>CPF</th><th>Entrada</th><th>Saída</th><th class="n">Trabalhado</th><th class="n">Extra</th><th>Situação</th></tr></thead><tbody>${L2.map(p=>{const w=workMin(p);tm+=w||0;te+=+p.extra||0;const sit=!p.ent?"Não compareceu":!p.sai?"Em serviço":"Concluído";csv.push([p.nome,cpfT(p.cpf),dhm(p.ent),dhm(p.sai),w!=null?dur(w):"",p.extra?dur(p.extra):"",sit+(p.ret?" (retirado)":"")]);return `<tr><td>${esc(p.nome)}${tagRet(p)}</td><td>${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td class="n">${w!=null?dur(w):"—"}</td><td class="n">${p.extra?dur(p.extra):"—"}</td><td>${sit}</td></tr>`}).join("")}<tr class="t"><td colspan="4">Total</td><td class="n">${dur(tm)}</td><td class="n">${dur(te)}</td><td></td></tr></tbody></table>`}
 if(k=="pag"&&NV2()>=4){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"},L2=finSorted(),c={};L2.forEach(p=>{const s=stPag(p);c[s]=(c[s]||0)+1});csv=[["Nome","CPF","PIX","Trabalhado","Hora extra","Situação","Pago em","Problema"]];
 h=`<div class="rh2">${Object.keys(NM).filter(s=>c[s]).map(s=>NM[s]+": "+c[s]).join(" · ")||"Ninguém escalado"}</div><table class="rt"><thead><tr><th>Nome</th><th>PIX</th><th class="n">Trabalhado</th><th class="n">Extra</th><th>Situação</th><th>Problema</th></tr></thead><tbody>${L2.map(p=>{const s=stPag(p),i=issueOf(p.id),w=workMin(p);csv.push([p.nome,cpfT(p.cpf),p.pix||"",w!=null?dur(w):"",p.extra?dur(p.extra):"",NM[s]+(p.ret?" (retirado)":""),p.pago?dhm(p.pago):"",i?i.motivo+(i.nota?" – "+i.nota:""):""]);return `<tr><td>${esc(p.nome)}${tagRet(p)}</td><td>${esc(p.pix||"—")}</td><td class="n">${w!=null?dur(w):"—"}</td><td class="n">${p.extra?dur(p.extra):"—"}</td><td>${NM[s]}${p.pago?" "+nasShort(p.pago):""}</td><td>${i?esc(i.motivo):""}</td></tr>`}).join("")}</tbody></table>`}
+if(k=="hist"&&NV2()>=4){const NA={criacao:"Criou",alteracao:"Alterou",exclusao:"Excluiu"},CP={nome:"Nome",cpf:"CPF",pix:"PIX",nasc:"Nascimento",ent:"Entrada",sai:"Saída",extra:"Hora extra (min)",diaria:"Diária",pago:"Pago",ret:"Retirado",retMot:"Motivo da retirada",retEm:"Retirado em",retPor:"Retirado por",volEm:"Reativado em",volPor:"Reativado por",alerta:"Aviso de aniversário",sinais:"Sinais",hextra:"Valor hora extra"},
+tq=x=>{const d=x&&x.toDate?x.toDate():x?new Date(x):null;return d&&!isNaN(d)?d:null},fv=(c,v)=>v===""?"—":/^(ent|sai|pago|retEm|volEm|em)$/.test(c)&&!isNaN(Date.parse(v))?dhm(v):/^(retPor|volPor|por)$/.test(c)?(nameOf(v)||v):v;
+const L2=(P.hist||[]).concat(P.histG||[]).slice().sort((a,b)=>((tq(b.em)||0)-(tq(a.em)||0))),linhas=[];
+L2.forEach(x=>{const alvo=String(x.alvo||""),onde=/^pessoas\//.test(alvo)?"Cadastro Geral":/meta\/pagamento$/.test(alvo)?"Valores de pagamento":"Inventário";(x.campos||[]).forEach(c=>{const a=(x.antes||{})[c]??"",d=(x.depois||{})[c]??"";if(String(a)===String(d)||c=="sinal"||c=="em")return;linhas.push({x,onde,c,a:String(a),d:String(d)})})});
+csv=[["Data e hora","Quem","Nível","Ação","Onde","Pessoa","Informação","Antes","Depois"]];
+h=`<div class="rh2">${linhas.length} alteraç${linhas.length==1?"ão":"ões"} registrada${linhas.length==1?"":"s"} · PIX, CPF e nascimento aparecem mascarados</div><table class="rt"><thead><tr><th>Data e hora</th><th>Quem</th><th>Onde</th><th>Pessoa</th><th>Informação</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${linhas.length?linhas.map(l=>{const t=tq(l.x.em),dt=t?dhm(t.toISOString()):"—",qm=(nameOf(l.x.uid)||l.x.nome||"")+" ("+(PAP[l.x.nivel]||"")+")",cn=CP[l.c]||l.c;csv.push([dt,nameOf(l.x.uid)||l.x.nome||"",PAP[l.x.nivel]||"",NA[l.x.acao]||"",l.onde,l.x.ref||"",cn,fv(l.c,l.a),fv(l.c,l.d)]);return `<tr><td>${esc(dt)}</td><td>${esc(qm)}</td><td>${esc(l.onde)}</td><td>${esc(l.x.ref||"")}</td><td>${esc(cn)}</td><td class="mu">${esc(fv(l.c,l.a))}</td><td>${esc(fv(l.c,l.d))}</td></tr>`}).join(""):`<tr><td colspan="7" class="empty">Nenhuma alteração registrada ainda. O histórico começa a contar a partir desta versão.</td></tr>`}</tbody></table>`}
 const r=RELS.find(x=>x[0]==k);return{titulo:r[1],h,csv,nome}}
 function drawRel(){const v=Q("#v-rel");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",relClick)}
 if(!D){v.innerHTML=banner()+vazio("Escolha um inventário lá em cima.");return}
@@ -2291,6 +2314,7 @@ else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push
 add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"));if(NV2()>=2)add("v",pc.where("kind","==","vis"));if(NV2()>=3)add("c",pc.where("kind","==","fb").where("para","==",""))}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P,()=>{P.retirados=P.people.filter(p=>p.ret===true);P.people=P.people.filter(p=>p.ret!==true)}));
 if(NV2()>=4)subs.push(colSub("projects/"+id+"/issues","issues",P));
+P.hist=[];P.histG=[];if(NV2()>=4){subs.push(dbm.collection("historico").where("inv","==",id).onSnapshot(sn=>{P.hist=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(tab=="rel")draw()},()=>{}));subs.push(dbm.collection("historico").where("inv","==","").onSnapshot(sn=>{P.histG=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(tab=="rel")draw()},()=>{}))}
 subs.push(dbm.doc("projects/"+id+"/meta/estado").onSnapshot(sn=>{P.meta=sn&&sn.exists!==false&&sn.data?(sn.data()||null):null;draw()},()=>{}));
 P.val=null;subs.push(dbm.doc("projects/"+id+"/meta/pagamento").onSnapshot(sn=>{P.val=sn&&sn.exists!==false&&sn.data?(sn.data()||null):null;if(tab=="pag"){const ae=document.activeElement;if(!(ae&&(ae.id=="vdia"||ae.id=="vhex")))draw()}},()=>{}));
 draw()}

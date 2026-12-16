@@ -1,6 +1,7 @@
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
 <<<<<<< HEAD
+<<<<<<< HEAD
 import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where} from 'firebase/firestore';
 const env=await initializeTestEnvironment({projectId:'demo-nc',firestore:{rules:readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"),host:'127.0.0.1',port:8089}});
 const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,o)=>setDoc(doc(d,p),o);
@@ -137,5 +138,67 @@ await t('Administrador marca como pago','PERMITIDO',()=>updateDoc(P1(adm),{pago:
 await t('Líder cadastra pessoa nova no inventário','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/people/444'),{nome:'D',cpf:'444',pix:'d@pix',ent:'',sai:'',extra:0,pago:''}));
 await t('Administrador ainda pode apagar (só ele)','PERMITIDO',()=>deleteDoc(P1(adm)));
 >>>>>>> claude/item-19-retirar-sem-apagar
+=======
+import {doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,query,where,serverTimestamp,writeBatch} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-nc',firestore:{rules:readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"),host:'127.0.0.1',port:8089}});
+const ANA={nome:'Ana',cpf:'111',pix:'ana@pix',diaria:100,pago:'',ent:'2026-12-13T08:00',sai:'',extra:0};
+const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,o)=>setDoc(doc(d,p),o);
+ await S('acesso/inv@x.com',{nivel:1});await S('acesso/lid@x.com',{nivel:2});await S('acesso/coo@x.com',{nivel:3});await S('acesso/adm2@x.com',{nivel:4});
+ await S('projects/p1',{nome:'Loja A'});await S('projects/p1/meta/estado',{fechado:false});await S('projects/p2',{nome:'Loja B'});await S('projects/p2/meta/estado',{fechado:true});
+ await S('projects/p1/people/111',ANA);await S('projects/p2/people/111',ANA);await S('pessoas/111',{nome:'Ana',cpf:'111',pix:'ana@pix'});
+ await S('projects/p1/meta/pagamento',{diaria:100,hextra:15});
+ await S('historico/velho',{uid:'uLid',nome:'L',nivel:2,em:new Date(),acao:'alteracao',alvo:'projects/p1/people/111',inv:'p1',ref:'Ana',campos:['ent','sai','extra'],antes:{},depois:{}});
+})};
+const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
+const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','naianeandrade1720@gmail.com'),adm2=U('uAdm2','adm2@x.com');
+const NV={uInv:1,uLid:2,uCoo:3,uAdm:4,uAdm2:4};let n=0;
+// grava a mudança + o registro do histórico juntos, como o app faz
+const L=(db,uid,alvo,o,{tipo='update',log={},hist,semLog=false}={})=>{const h=hist||('h'+(++n));const b=writeBatch(db);const campos=Object.keys(o);
+ if(!semLog)b.set(doc(db,'historico/'+h),{uid,nome:'X',nivel:NV[uid],em:serverTimestamp(),acao:tipo=='create'?'criacao':'alteracao',alvo,inv:alvo.startsWith('projects/')?alvo.split('/')[1]:'',ref:'Ana',campos,antes:{},depois:{},...log});
+ const r=doc(db,alvo),d={...o,hist:h};if(tipo=='update')b.update(r,d);else b.set(r,d);return b.commit()};
+const ler=async p=>{let r;await env.withSecurityRulesDisabled(async c=>{const s=await getDoc(doc(c.firestore(),p));r=s.exists()?s.data():null});return r};
+let falhou=0;const t=async(nm,esp,f)=>{await seed();let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+nm)};
+const chk=(nm,c)=>{if(!c)falhou++;console.log((c?'ok   ':'FALHA')+' | conferido| '+nm)};
+const PA='projects/p1/people/111';
+console.log('--- deve ser BLOQUEADO (mudar sem deixar rastro ou mexer no histórico)');
+await t('Líder marca entrada sem registro no histórico','NEGADO',()=>updateDoc(doc(lid,PA),{sai:'2026-12-13T17:00'}));
+await t('Coordenação muda hora extra sem registro','NEGADO',()=>updateDoc(doc(coo,PA),{extra:90}));
+await t('Administrador muda PIX sem registro','NEGADO',()=>updateDoc(doc(adm,PA),{pix:'x@pix'}));
+await t('Administrador marca pago sem registro','NEGADO',()=>updateDoc(doc(adm,PA),{pago:'2026-12-13'}));
+await t('Coordenação muda o Cadastro Geral sem registro','NEGADO',()=>updateDoc(doc(coo,'pessoas/111'),{nome:'Ana S'}));
+await t('Coordenação muda o valor da diária sem registro','NEGADO',()=>updateDoc(doc(coo,'projects/p1/meta/pagamento'),{diaria:500}));
+await t('Coordenação apaga os valores de pagamento','NEGADO',()=>deleteDoc(doc(coo,'projects/p1/meta/pagamento')));
+await t('BURLA: registro diz que mudou só a saída, mas muda a hora extra junto','NEGADO',()=>L(coo,'uCoo',PA,{sai:'2026-12-13T17:00',extra:600},{log:{campos:['sai']}}));
+await t('BURLA: registro em nome de outra pessoa (uid falso)','NEGADO',()=>L(coo,'uCoo',PA,{extra:30},{log:{uid:'uLid'}}));
+await t('BURLA: registro com nível falso (Líder diz que é Administrador)','NEGADO',()=>L(lid,'uLid',PA,{sai:'2026-12-13T17:00'},{log:{nivel:4}}));
+await t('BURLA: registro com data inventada','NEGADO',()=>L(coo,'uCoo',PA,{extra:30},{log:{em:new Date('2020-01-01')}}));
+await t('BURLA: registro apontando para outra pessoa','NEGADO',()=>L(coo,'uCoo',PA,{extra:30},{log:{alvo:'projects/p1/people/999'}}));
+await t('BURLA: reaproveitar um registro antigo do histórico','NEGADO',async()=>{const b=writeBatch(lid);b.update(doc(lid,PA),{sai:'2026-12-13T17:00',hist:'velho'});await b.commit()});
+await t('BURLA: criar registro falso sem mudança junto','NEGADO',()=>setDoc(doc(lid,'historico/falso'),{uid:'uLid',nome:'X',nivel:2,em:serverTimestamp(),acao:'alteracao',alvo:PA,inv:'p1',ref:'',campos:[],antes:{},depois:{}}));
+await t('BURLA: registro com campo extra escondido','NEGADO',()=>L(coo,'uCoo',PA,{extra:30},{log:{obs:'x'}}));
+await t('Líder lê o histórico','NEGADO',()=>getDoc(doc(lid,'historico/velho')));
+await t('Coordenação lê o histórico','NEGADO',()=>getDocs(query(collection(coo,'historico'),where('inv','==','p1'))));
+await t('Coordenação altera um registro do histórico','NEGADO',()=>updateDoc(doc(coo,'historico/velho'),{depois:{}}));
+await t('Administrador altera um registro do histórico','NEGADO',()=>updateDoc(doc(adm,'historico/velho'),{depois:{}}));
+await t('Administrador apaga um registro do histórico','NEGADO',()=>deleteDoc(doc(adm,'historico/velho')));
+await t('Inventariante muda pagamento mesmo com registro','NEGADO',()=>L(inv,'uInv',PA,{extra:30}));
+await t('Inventário finalizado: Coordenação muda hora extra com registro','NEGADO',()=>L(coo,'uCoo','projects/p2/people/111',{extra:30}));
+await t('Sem login cria registro no histórico','NEGADO',()=>setDoc(doc(env.unauthenticatedContext().firestore(),'historico/z'),{uid:'x'}));
+console.log('--- deve continuar FUNCIONANDO');
+await t('Líder marca saída com registro','PERMITIDO',async()=>{await L(lid,'uLid',PA,{sai:'2026-12-13T17:00'},{hist:'hx'});const d=await ler(PA),h=await ler('historico/hx');
+ chk('registro guardado com quem, nível, hora do servidor e campo',d.sai=='2026-12-13T17:00'&&d.hist=='hx'&&h.uid=='uLid'&&h.nivel==2&&h.em&&h.campos.includes('sai'))});
+await t('Coordenação lança hora extra e diária com registro','PERMITIDO',()=>L(coo,'uCoo',PA,{extra:60,diaria:120}));
+await t('Administrador muda PIX com registro','PERMITIDO',()=>L(adm,'uAdm',PA,{pix:'novo@pix'}));
+await t('Administrador (nível 4) marca pago com registro','PERMITIDO',()=>L(adm2,'uAdm2',PA,{pago:'2026-12-13T18:00'}));
+await t('Registro pode listar campos que não mudaram','PERMITIDO',()=>L(coo,'uCoo',PA,{nome:'Ana',extra:15}));
+await t('Líder põe pessoa nova no inventário com registro','PERMITIDO',()=>L(lid,'uLid','projects/p1/people/222',{nome:'Bia',cpf:'222',pix:'b@pix',ent:'',sai:'',extra:0,pago:''},{tipo:'create'}));
+await t('Coordenação cadastra no Cadastro Geral com registro','PERMITIDO',()=>L(coo,'uCoo','pessoas/333',{nome:'Caio',cpf:'333',pix:'c@pix'},{tipo:'create'}));
+await t('Coordenação regrava o Cadastro Geral (formulário inteiro) com registro','PERMITIDO',()=>L(coo,'uCoo','pessoas/111',{nome:'Ana Souza',cpf:'111',pix:'ana@pix'},{tipo:'set'}));
+await t('Coordenação salva o valor da diária com registro','PERMITIDO',()=>L(coo,'uCoo','projects/p1/meta/pagamento',{diaria:120,hextra:15,em:'2026-12-16',por:'uCoo'},{tipo:'set'}));
+await t('Coordenação mexe no estado do inventário (não precisa de registro)','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/meta/progresso'),{p:[]}));
+await t('Administrador lê o histórico','PERMITIDO',()=>getDocs(query(collection(adm,'historico'),where('inv','==','p1'))));
+await t('Administrador registra exclusão junto com a exclusão','PERMITIDO',async()=>{const b=writeBatch(adm);b.set(doc(adm,'historico/hd'),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'exclusao',alvo:'pessoas/111',inv:'',ref:'Ana',campos:['nome'],antes:{nome:'Ana'},depois:{nome:''}});b.delete(doc(adm,'pessoas/111'));await b.commit()});
+await t('Inventariante marca contagem (não precisa de registro)','PERMITIDO',async()=>{await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'projects/p1/ranges/r1'),{a:1,b:9,area:'Loja',ov:{},qm:{},cont:'',sit:'ativo'}));await updateDoc(doc(inv,'projects/p1/ranges/r1'),{'ov.3':'contado'})});
+>>>>>>> claude/item-20-historico
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');
 await env.cleanup();process.exit(falhou?1:0);
