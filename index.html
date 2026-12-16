@@ -984,7 +984,7 @@ html,body{overscroll-behavior-x:none;overflow-x:clip}
 <select id="ar" aria-label="Área" class="ba noprint"><option value="Loja">Área: Loja</option><option value="Estoque">Área: Estoque</option></select>
 <button class="ba noprint pno" id="pn">+ Novo inventário</button>
 <button class="ba noprint icb" id="pe" title="Editar inventário (nome e data)" aria-label="Editar inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
-<button class="ba noprint dg icb" id="pd" title="Excluir inventário inteiro" aria-label="Excluir inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+<button class="ba noprint dg icb" id="pd" title="Arquivar inventário" aria-label="Arquivar inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/></svg></button> <button class="ba noprint icb" id="pav" title="Inventários arquivados" aria-label="Inventários arquivados" style="display:none"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/></svg><span id="pavn"></span></button>
 <button class="ba noprint icb" id="shb" title="Compartilhar o app (link e QR Code)" aria-label="Compartilhar o app"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </div>
 <div id="fbar" class="noprint"></div>
@@ -1050,11 +1050,11 @@ return{r:L.concat(E),o:o}}
 function today(){return new Date().toLocaleDateString("sv-SE")}
 function fd(s){return String(s||"").split("-").reverse().join("/")}
 function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getElementById("md3");if(!m){m=document.createElement("div");m.id="md3";document.body.appendChild(m)}
-m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
-m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
-m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
+m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div>${o.motivo?`<label for="q-mot">${esc(o.motivo)}</label><textarea id="q-mot" rows="2" maxlength="200" style="width:100%"></textarea>`:""}<div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
+m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter"&&!o.seguro)fim(true)};const fim=v=>{if(v&&o.motivo){const t=(m.querySelector("#q-mot").value||"").trim().slice(0,200);if(!t){m.querySelector("#q-mot").style.borderColor="#ef4444";m.querySelector("#q-mot").focus();return}v=t}m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
+m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector(o.seguro?'[data-q="0"]':'[data-q="1"]');if(b)b.focus()},30)})}
 try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
-let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
+let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER()&&!ARQD();const ARQD=()=>!!(D&&D.arq===true);/* item 10: inventário arquivado = só leitura */
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
 const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
@@ -1063,8 +1063,8 @@ function strip(x){const o={};Object.keys(x).forEach(k=>{if(k!="id")o[k]=x[k]});r
 function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none"}
 function saveCur(){try{if(D)localStorage.setItem("nc-cur",D.id)}catch(e){}}
 function build(){
-const ps=[],by={};
-REM.forEach((v,k)=>{const m=k.match(/^projects\/([^\/]+)$/);if(m){const p={id:m[1],nome:v.nome||"",data:v.data||"",ts:v.ts||0,r:[],o:[]};ps.push(p);by[p.id]=p}});
+const ps=[],by={},as=[];
+REM.forEach((v,k)=>{const m=k.match(/^projects\/([^\/]+)$/);if(m){const p={id:m[1],nome:v.nome||"",data:v.data||"",ts:v.ts||0,r:[],o:[]};if(v.arq===true){/* item 10: arquivado fica à parte */["arq","arqEm","arqPor","arqNm","arqMot","volEm","volNm","revEm","revNm"].forEach(k=>{if(v[k]!==undefined)p[k]=v[k]});as.push(p)}else ps.push(p);by[p.id]=p}});
 ps.sort((a,b)=>a.ts-b.ts);
 REM.forEach((v,k)=>{let m=k.match(/^projects\/([^\/]+)\/ranges\/([^\/]+)$/);
 if(m&&by[m[1]]){const x=JSON.parse(jc(v));x.id=m[2];by[m[1]].r.push(x);return}
@@ -1073,9 +1073,9 @@ if(m&&by[m[1]]){const x=JSON.parse(jc(v));x.id=m[2];by[m[1]].o.push(x)}});
 ps.forEach(p=>p.o.sort((a,b)=>(a.ts||0)-(b.ts||0)));
 BASE.clear();
 ps.forEach(p=>{const pk="projects/"+p.id;BASE.set(pk,jc({nome:p.nome,data:p.data,ts:p.ts}));p.r.forEach(x=>BASE.set(pk+"/ranges/"+x.id,jc(strip(x))));p.o.forEach(x=>BASE.set(pk+"/obs/"+x.id,jc(strip(x))))});
-ROOT.p=ps;
+ROOT.p=ps;ROOT.arq=as.sort((a,b)=>(b.arqEm||"")<(a.arqEm||"")?-1:1);
 if(!ROOT.cur){try{ROOT.cur=localStorage.getItem("nc-cur")}catch(e){}}
-D=ps.filter(p=>p.id==ROOT.cur)[0]||ps[0]||null;ROOT.cur=D?D.id:null;
+D=ps.filter(p=>p.id==ROOT.cur)[0]||(NVL()>=4?as.filter(p=>p.id==ROOT.cur)[0]:null)||ps[0]||null;ROOT.cur=D?D.id:null;
 if(D&&D.id!=subId)subCur()}
 function subCur(){
 unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
@@ -1113,13 +1113,14 @@ const ops=[];let n=0;
 DEL.splice(0).forEach(p=>ops.push({t:"del",path:p}));
 ROOT.p.forEach(p=>{p.ts=p.ts||Date.now();
 const pk="projects/"+p.id,pd={nome:p.nome,data:p.data,ts:p.ts};
-if(BASE.get(pk)!=jc(pd))ops.push({t:"set",path:pk,data:pd});
+if(BASE.get(pk)!=jc(pd))ops.push({t:BASE.has(pk)?"upd":"set",path:pk,data:pd});/* item 10: atualiza só nome/data/ts, sem apagar a marca de arquivado */
 p.r.forEach(x=>{qmMark(x,pk+"/ranges/"+x.id);ch(ops,pk+"/ranges/"+x.id,strip(x),true)});
 p.o.forEach(x=>{x.ts=x.ts||(Date.now()+(n++));ch(ops,pk+"/obs/"+x.id,strip(x),false)})});
 return ops}
 async function apply(op){
 if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data);else await ref.delete()}
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
+else if(op.t=="upd"&&/^projects\/[^\/]+$/.test(op.path)){REM.set(op.path,Object.assign({},REM.get(op.path)||{},op.data));BASE.set(op.path,jc(op.data))}
 else if(op.t=="upd"){const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});BASE.set(op.path,jc(q))}}
 else{REM.delete(op.path);BASE.delete(op.path)}}
 function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
@@ -1138,7 +1139,7 @@ gateOn=true;const f=document.getElementById("fm");f.dataset.id="";
 if(!ready)f.innerHTML=`<h2>Carregando inventários…</h2><div class="mu">${tmo?"Ainda sem resposta do servidor. Verifique a internet e abra o app de novo.":"Aguarde um instante."}</div>`;
 else if(VER())f.innerHTML=`<h2>Nenhuma loja liberada</h2><div class="mu">${(window.NC_LOJAS||[]).length?"Ainda não há inventário da sua loja. Assim que a coordenação criar, ele aparece aqui sozinho.":"A coordenação ainda não liberou nenhuma loja para você. Assim que liberar, ela aparece aqui sozinha."}</div>`;
 else if(NVL()<3)f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">A coordenação ainda não criou o inventário. Assim que for criado, ele aparece aqui sozinho.</div>`;
-else f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">Crie o primeiro inventário da loja. Cada loja é um endereçamento novo.</div><div class="fa"><button class="yb" data-a="g1">+ Novo inventário</button><button data-a="g2">Carregar exemplo (Serrano teste)</button></div>`;
+else f.innerHTML=`<h2>Nenhum inventário ainda</h2><div class="mu">Crie o primeiro inventário da loja. Cada loja é um endereçamento novo.</div><div class="fa"><button class="yb" data-a="g1">+ Novo inventário</button><button data-a="g2">Carregar exemplo (Serrano teste)</button>${NVL()>=4&&(ROOT.arq||[]).length?`<button data-a="invl">Inventários arquivados (${ROOT.arq.length})</button>`:""}</div>`;
 document.getElementById("md").classList.add("on")}
 function loadExample(){const s0=seed(),p={id:uid(),nome:"Serrano (teste)",data:today(),r:s0.r,o:s0.o};ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();save();close();RA()}
 function cn(s,a,b){const o=new Set();String(s||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)if(n>=a&&n<=b)o.add(n)});return o.size}
@@ -1162,7 +1163,7 @@ $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(
 let PROG=[],prT=0;
 function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
 const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
-function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+function progRec(){if(!db||!D||FECH||ARQD()||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
 const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
 let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
 function progInicio(){const ts=[];try{if(typeof window.NC_ENT=="function")ts.push(...window.NC_ENT())}catch(e){}
@@ -1230,8 +1231,8 @@ if(window.ResizeObserver)new ResizeObserver(()=>$("obs").querySelectorAll("texta
 function oaj(t){t.style.height="auto";if(t.scrollHeight)t.style.height=t.scrollHeight+"px"}
 const FE={},FES={};
 function subFE(){if(!db)return;ROOT.p.forEach(p=>{if(FES[p.id])return;FES[p.id]=db.doc("projects/"+p.id+"/meta/estado").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.fechado;if(FE[p.id]!==v){FE[p.id]=v;if(ready&&D)RP()}},()=>{})})}
-function RP(){subFE();$("pjst").innerHTML=FECH?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechado':"";$("pjst").hidden=!FECH;$("pj").innerHTML=ROOT.p.map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${p.id!=D.id&&FE[p.id]?" · fechado":""}</option>`).join("")}
-function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D);sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()));sh("mais",!VER()||PODE(2))}
+function RP(){subFE();const AQ=ARQD();$("pjst").innerHTML=AQ?ICARQ+"Arquivado":FECH?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechado':"";$("pjst").hidden=!FECH&&!AQ;$("pj").innerHTML=(AQ?[D]:[]).concat(ROOT.p).map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${p.id!=D.id&&FE[p.id]?" · fechado":""}${p.arq===true?" · arquivado":""}</option>`).join("")}
+function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D&&!ARQD());sh("pav",NVL()>=4&&(ROOT.arq||[]).length>0);invInit();invBtn();sh("pe",NVL()>=3&&D&&!ARQD());sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()));sh("mais",!VER()||PODE(2))}
 function limTw(){const tw=document.querySelector(".tw"),as=document.querySelector(".mn>aside");if(!tw||!as)return;const h=as.offsetHeight;tw.style.setProperty("--twh",(innerWidth>900&&h>0?Math.max(h,420)+"px":"none"))}
 if(window.ResizeObserver){new ResizeObserver(limTw).observe(document.querySelector(".mn>aside"))}addEventListener("resize",limTw);
 function segAr(){document.querySelectorAll("#arsg [data-ar2]").forEach(b=>{const on=b.dataset.ar2==area;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
@@ -1283,7 +1284,8 @@ const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").valu
 if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const ld=t.closest&&t.closest("[data-lado]");if(ld){$("f9").value=ld.dataset.lado;document.querySelectorAll("#lds [data-lado]").forEach(b=>b.classList.toggle("on",b===ld));return}const a=t.dataset.a;if(a=="tnew"){tiposAbre(true);return}if(a=="tman"){tiposAbre(false);return}
-if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
+if(a=="invl"){invLista();return}if(a=="inva"){invAbre(t.dataset.pid);return}if(a=="invr"){invRestaura(t.dataset.pid);return}if(a=="invv"){invRevisa(t.dataset.pid);return}if(a=="invm"){invMeses();return}
+if(a=="cx"){$("fm").dataset.inv="";if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
@@ -1342,10 +1344,54 @@ else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,ts:Date.n
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
 $("pn").onclick=()=>formP(false);$("pe").onclick=()=>formP(true);
-$("pd").onclick=async()=>{if(NVL()<4||!D)return;const alvo=D,n=alvo.r.length;
-if(!await perguntar("Vai apagar o inventário inteiro de "+alvo.nome+" ("+fd(alvo.data)+"): todos os "+n+" grupos de endereços, contagens e observações. Isso não pode ser desfeito. Para tirar só uma pessoa, use a lixeira na aba Inventariantes.",{titulo:"Excluir o inventário "+alvo.nome+"?",ok:"Excluir inventário inteiro",nao:"Cancelar",perigo:true,ico:"⚠️"}))return;
-if(D!==alvo)return;REM.forEach((v,k)=>{if(k.indexOf("projects/"+D.id+"/")==0)DEL.push(k)});DEL.push("projects/"+D.id);ROOT.p=ROOT.p.filter(p=>p!==D);
-D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
+$("pd").onclick=()=>invArquiva();
+/* ---- item 10 (dez/2026): inventário não é mais excluído, é arquivado ----
+   Nada é apagado (faixas, observações, inventariantes, ponto, hora extra, pagamentos, conversas, fotos).
+   Arquivado: sai da lista de todos; só o Administrador vê, abre (só leitura), revisa e restaura — também nas regras do Firebase.
+   Cada ação gera um registro em arquivo_inv (quem, hora do servidor, motivo). Prazo de revisão em config/retencao (meses):
+   quando passa, o Administrador é avisado; nada é apagado sozinho. */
+const ICARQ='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/></svg>';
+const INV={log:[],meses:12,cfg:false,un:[]};
+const invHora=()=>{try{return firebase.firestore.FieldValue.serverTimestamp()}catch(e){return new Date().toISOString()}};
+const invEu=()=>(window.NC_MEID&&NC_MEID())||"";
+function invPrazo(p){const b=Date.parse(p.revEm||p.arqEm||"");if(!b)return null;const d=new Date(b);d.setMonth(d.getMonth()+INV.meses);return d}
+const invVencidos=()=>(ROOT.arq||[]).filter(p=>{const d=invPrazo(p);return d&&d<new Date()});
+function invInit(){if(INV.cfg||!db||NVL()<4)return;INV.cfg=true;try{db.doc("config/retencao").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};INV.meses=d.meses>=1&&d.meses<=120?d.meses:12;invBtn();if($("md").classList.contains("on")&&$("fm").dataset.inv)invLista()},()=>{})}catch(e){}}
+function invBtn(){const n=(ROOT.arq||[]).length,v=invVencidos().length,e=$("pavn");if(e)e.innerHTML=n?` ${n}${v?` <span style="color:#f5b400">· ${v} para revisar</span>`:""}`:""}
+async function invReg(acao,p,mot){if(!db)return true;const u=invEu();if(!u)return false;try{await db.doc("arquivo_inv/"+p.id+"_"+Date.now().toString(36)).set({acao:acao,pid:p.id,inv:String(p.nome||"").slice(0,80),data:String(p.data||"").slice(0,10),mot:mot,uid:u,nome:String(EU()||"").slice(0,80),em:invHora()});return true}catch(e){return false}}
+async function invGrava(p,o){REM.set("projects/"+p.id,Object.assign({},REM.get("projects/"+p.id)||{},o));if(db)await db.doc("projects/"+p.id).update(o)}
+async function invArquiva(){if(NVL()<4||!D||ARQD())return;const alvo=D;
+if(dirty||busy){ERR("Aguarde terminar de salvar as últimas alterações e tente de novo.");return}
+const mot=await perguntar("O inventário "+alvo.nome+" ("+fd(alvo.data)+") sai da lista de todos e não conta mais como inventário ativo.\nNada é apagado: faixas, observações, inventariantes, presenças, entradas e saídas, horas extras, pagamentos feitos e pendentes, conversas e fotos ficam guardados como estão.\nSó o Administrador vê, abre (só leitura) e pode restaurar. Prazo de revisão: "+INV.meses+(INV.meses==1?" mês":" meses")+" (nada é apagado sozinho).",{titulo:"Arquivar o inventário "+alvo.nome+"?",ok:"Arquivar inventário",nao:"Voltar",perigo:true,seguro:true,motivo:"Motivo do arquivamento (obrigatório)"});
+if(!mot||D!==alvo)return;if(!await invReg("arquivar",alvo,mot)){ERR("Não foi possível registrar o arquivamento. O inventário não foi arquivado.");return}
+try{await invGrava(alvo,{arq:true,arqEm:new Date().toISOString(),arqPor:invEu(),arqNm:String(EU()||"").slice(0,80),arqMot:mot})}catch(e){ERR("Não foi possível arquivar. Verifique a internet e tente de novo.");return}
+ROOT.cur=(ROOT.p.find(p=>p!==alvo)||{}).id||null;build();subCur();RA();ERR("");invAviso("Inventário "+alvo.nome+" arquivado.")}
+const invAviso=m=>{try{if(window.NC_TOAST)NC_TOAST(m)}catch(e){}};
+async function invRestaura(id){const p=(ROOT.arq||[]).find(x=>x.id==id);if(!p||NVL()<4)return;
+const mot=await perguntar("O inventário "+p.nome+" ("+fd(p.data)+") volta para a lista de todos exatamente como estava: mesmas faixas, inventariantes e pagamentos, sem criar nada novo. Se estava fechado, continua fechado.",{titulo:"Restaurar o inventário?",ok:"Restaurar inventário",nao:"Voltar",seguro:true,motivo:"Motivo da restauração (obrigatório)"});
+if(!mot)return;if(!await invReg("restaurar",p,mot)){ERR("Não foi possível registrar a restauração. O inventário continua arquivado.");return}
+try{await invGrava(p,{arq:false,volEm:new Date().toISOString(),volPor:invEu(),volNm:String(EU()||"").slice(0,80),volMot:mot})}catch(e){ERR("Não foi possível restaurar. Verifique a internet e tente de novo.");return}
+ROOT.cur=p.id;build();subCur();close();RA();invAviso("Inventário "+p.nome+" restaurado.")}
+async function invRevisa(id){const p=(ROOT.arq||[]).find(x=>x.id==id);if(!p||NVL()<4)return;
+const mot=await perguntar("Confirma que o inventário "+p.nome+" foi revisado e deve continuar guardado? O próximo aviso será daqui a "+INV.meses+(INV.meses==1?" mês":" meses")+". Nada é apagado.",{titulo:"Marcar como revisado?",ok:"Marcar revisado",nao:"Voltar",seguro:true,motivo:"Resultado da revisão (obrigatório)"});
+if(!mot)return;if(!await invReg("revisar",p,mot)){ERR("Não foi possível registrar a revisão.");return}
+try{await invGrava(p,{revEm:new Date().toISOString(),revPor:invEu(),revNm:String(EU()||"").slice(0,80),revMot:mot})}catch(e){ERR("Não foi possível marcar como revisado.");return}
+build();invBtn();invLista()}
+function invAbre(id){const p=(ROOT.arq||[]).find(x=>x.id==id);if(!p||NVL()<4)return;ROOT.cur=p.id;D=p;subCur();close();RA()}
+function invLogs(){if(!db||INV.un.length)return;try{INV.un.push(db.collection("arquivo_inv").onSnapshot(sn=>{INV.log=sn.docs.map(d=>Object.assign({id:d.id},d.data()||{}));if($("md").classList.contains("on")&&$("fm").dataset.inv)invLista()},()=>{}))}catch(e){}}
+const invQuando=v=>{const t=v&&v.toDate?v.toDate():new Date(v||0);return isNaN(t)||!+t?"":t.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})};
+function invLista(){if(NVL()<4)return;invLogs();const L=ROOT.arq||[],AC={arquivar:"Arquivado",restaurar:"Restaurado",revisar:"Revisado"};
+$("fm").dataset.id="";$("fm").dataset.inv="1";$("fm").innerHTML=`<h2>Inventários arquivados</h2><div class="mu" style="font-size:12px;margin-bottom:8px">Só o Administrador vê. Tudo fica guardado como estava (faixas, inventariantes, ponto, pagamentos feitos e pendentes, conversas e fotos). Nada é apagado sozinho.</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><label for="invm" style="margin:0">Prazo de revisão</label><input id="invm" type="number" min="1" max="120" value="${INV.meses}" style="width:80px"><span class="mu">meses</span><button class="ba" data-a="invm">Salvar prazo</button></div>
+${L.length?L.map(p=>{const pz=invPrazo(p),venc=pz&&pz<new Date(),lg=INV.log.filter(l=>l.pid==p.id).sort((a,b)=>((b.em&&b.em.seconds)||0)-((a.em&&a.em.seconds)||0)).slice(0,4);
+return `<div style="border:1px solid ${venc?"#f5b400":"#2a2a2e"};border-radius:10px;padding:10px 12px;margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(p.nome)}</b><span class="mu">${esc(fd(p.data))}</span><span style="flex:1"></span><button class="ba" data-a="inva" data-pid="${esc(p.id)}">Abrir (só leitura)</button><button class="ba" data-a="invr" data-pid="${esc(p.id)}">Restaurar</button></div>
+<div class="mu" style="font-size:12px">Arquivado por ${esc(p.arqNm||"—")}${p.arqEm?" em "+esc(invQuando(p.arqEm)):""} · Motivo: ${esc(p.arqMot||"—")}</div>
+<div style="font-size:12px;${venc?"color:#f5b400":"color:var(--mu)"}">${venc?"Prazo de revisão vencido em "+esc(pz.toLocaleDateString("pt-BR"))+". ":"Revisar até "+(pz?esc(pz.toLocaleDateString("pt-BR")):"—")+". "}${p.revEm?"Última revisão: "+esc(invQuando(p.revEm))+" por "+esc(p.revNm||"—")+".":""} <button class="lnk sub" data-a="invv" data-pid="${esc(p.id)}">Marcar revisado</button></div>
+${lg.length?`<div class="mu" style="font-size:12px;margin-top:4px">${lg.map(l=>esc((AC[l.acao]||l.acao)+" · "+invQuando(l.em)+" · "+(l.nome||"")+" · "+(l.mot||""))).join("<br>")}</div>`:""}</div>`}).join(""):'<div class="empty">Nenhum inventário arquivado.</div>'}
+<div class="mu" id="inverr" style="color:#fca5a5;min-height:16px"></div><div class="fa"><span class="sp"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on")}
+async function invMeses(){const v=parseInt(($("invm")||{}).value,10);if(!(v>=1&&v<=120)){$("inverr").textContent="Use de 1 a 120 meses.";return}
+try{if(db)await db.doc("config/retencao").set({meses:v,por:invEu(),nome:String(EU()||"").slice(0,80),em:invHora()});INV.meses=v;invBtn();invAviso("Prazo de revisão: "+v+(v==1?" mês.":" meses."));invLista()}catch(e){$("inverr").textContent="Não foi possível salvar o prazo."}}
+$("pav").onclick=()=>invLista();
 let lbRows=[],lbSel=null,lbQ="t";
 function cset(x){const o=new Set();if(x.sit=="cancelado"){for(let n=x.a;n<=x.b;n++)o.add(n)}else String(x.canc||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)o.add(n)});return o}
 function expand(rows){const o=[];rows.slice().sort((p,q)=>p.a-q.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(!c.has(n))o.push({n:n,x:x})});return o}
@@ -1573,7 +1619,7 @@ function cpfOk(s){const d=cpfD(s);if(d.length!=11||/^(\d)\1+$/.test(d))return fa
 const norm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 const nasT=s=>s?s.split("-").reverse().join("/"):"—";
 const lojaNome=()=>D?D.nome:"";
-const fechado=()=>!!(P.meta&&P.meta.fechado);
+const fechado=()=>!!(P.meta&&P.meta.fechado)||!!(typeof D!="undefined"&&D&&D.arq===true);
 const podeEd=()=>canW&&!fechado();
 const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
@@ -1620,9 +1666,9 @@ if(fechar)await aviso("fechado");
 await setDoc(base()+"meta/estado",{fechado:fechar,em:now(),por:me.id||""});
 if(!fechar)await aviso("reaberto")}
 function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.floor(ok/at*100):0}}
-function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
+function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}if(typeof D!="undefined"&&D&&D.arq===true){/* item 10 */const fe=!!(P.meta&&P.meta.fechado);b.innerHTML=`<div class="fbar"><span class="fbi">${ICARQ}</span><div style="flex:1;min-width:180px"><b>Inventário arquivado</b> por ${esc(D.arqNm||"—")}${D.arqEm?" em "+dhm(D.arqEm):""}<div class="fbs2">Motivo: ${esc(D.arqMot||"—")}. ${fe?"Estava fechado. ":""}Só leitura: nada pode ser alterado até restaurar.</div></div>${isAdm?`<button class="fbr" data-act="invr">Restaurar</button>`:""}</div>`;return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
 b.innerHTML=`<div class="fbar"><span class="fbi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div style="flex:1;min-width:180px"><b>Inventário fechado</b> por ${esc(quem)}${m.em?" em "+dhm(m.em):""}<div class="fbs2">Resultado: ${c.ok} de ${c.at} endereços contados (${c.pc}%). Só consulta.</div></div>${canEd&&dbm&&pid?`<button class="fbr" data-act="fechar">Reabrir</button>`:""}</div>`}
-Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar()});
+Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar();if(e.target.closest("[data-act=invr]")&&typeof D!="undefined"&&D)invRestaura(D.id)});
 let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;drawFbar();if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();else if(tab=="rel")drawRel();drawTabs();spkR()})}
 function spkR(){try{if(typeof RGR=="function")RGR()}catch(e){}}
 function banner(){return(!dbm?`<div class="nb">Estas abas precisam do banco de dados da equipe. Configure o arquivo config.js.</div>`:"")+(!pid&&dbm?`<div class="nb">Escolha ou crie um inventário (loja) lá em cima.</div>`:"")+""+(canW?"":`<div class="nb">Você só pode ver. Peça acesso para participar.</div>`)}
@@ -2016,7 +2062,7 @@ const dBR=s=>s?s.split("-").reverse().join("/"):"—";
 const DIAS=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const addDias=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("sv-SE")};
 const segunda=s=>{const d=new Date(s+"T12:00:00");const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.toLocaleDateString("sv-SE")};
-const lojaNm=id=>{const p=(typeof ROOT!=="undefined"&&ROOT.p||[]).find(x=>x.id==id);return p?p.nome:""};
+const lojaNm=id=>{const p=(typeof ROOT!=="undefined"?(ROOT.p||[]).concat(ROOT.arq||[]):[]).find(x=>x.id==id);return p?p.nome:""};
 const lojasOpt=sel=>(typeof ROOT!=="undefined"?ROOT.p:[]).map(p=>`<option value="${p.id}"${p.id==sel?" selected":""}>${esc(p.nome)}</option>`).join("");
 const teamOpt=(sel,semEu)=>G.team.filter(t=>!semEu||t.id!=me.id).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(t=>`<option value="${t.id}"${t.id==sel?" selected":""}>${esc(t.nome||"Pessoa")}</option>`).join("");
 const ativo=x=>x&&x!=="";
@@ -2263,7 +2309,7 @@ try{dbm=window.claude&&window.claude.use?await window.claude.use("db"):null}catc
 try{us=window.claude&&window.claude.use?await window.claude.use("user"):null}catch(e){us=null}
 try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
-canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};
+canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};window.NC_MEID=()=>me.id||"";window.NC_TOAST=m=>toast(m);
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
 if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
