@@ -20,6 +20,19 @@ service cloud.firestore {
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
+    function CAMPOS_ARQ() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot']; }
+    // Arquivar: arq vira true com arqPor = quem fez e motivo; restaurar: arq vira false com volPor = quem fez e motivo.
+    function arqOk() {
+      return (!mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+        || (so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot'])
+            && request.resource.data.get('arq', false) == true && resource.data.get('arq', false) != true
+            && request.resource.data.arqPor == eu() && request.resource.data.arqMot is string
+            && request.resource.data.arqMot.size() > 0 && request.resource.data.arqMot.size() <= 200)
+        || (so(['arq', 'volEm', 'volPor', 'volNm', 'volMot'])
+            && request.resource.data.get('arq', false) == false && resource.data.get('arq', false) == true
+            && request.resource.data.volPor == eu() && request.resource.data.volMot is string
+            && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200);
+    }
 
     match /pedidos/{uid} {
       allow create, update: if verificado() && eu() == uid;
@@ -83,8 +96,25 @@ service cloud.firestore {
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p);
         allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
-        allow delete: if (aberto(p) && nv() >= 3) || adm();
+        // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
+        // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
+        allow update: if aberto(p) && (
+          (nv() >= 3 && arqOk())
+          || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+          || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm'])));
+        allow delete: if adm();
+      }
+      // Registro de cada arquivamento/restauração de faixa: quem, hora do servidor e motivo. Ninguém altera nem apaga.
+      match /arquivo/{a} {
+        allow read: if nv() >= 3;
+        allow create: if aberto(p) && nv() >= 3
+          && request.resource.data.uid == eu()
+          && request.resource.data.em == request.time
+          && request.resource.data.acao in ['arquivar', 'restaurar']
+          && request.resource.data.tipo == 'faixa'
+          && request.resource.data.mot is string && request.resource.data.mot.size() > 0 && request.resource.data.mot.size() <= 200
+          && request.resource.data.keys().hasOnly(['acao', 'tipo', 'rid', 'faixa', 'area', 'desc', 'mot', 'uid', 'nome', 'em']);
+        allow update, delete: if false;
       }
       match /obs/{o} {
         allow read: if nv() >= 1 && projOk(p);
