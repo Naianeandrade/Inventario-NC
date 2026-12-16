@@ -80,25 +80,27 @@ service cloud.firestore {
               && !existsAfter(path('/databases/' + database + '/documents/' + request.resource.data.alvo))));
       allow update, delete: if false;
     }
+    // correção 3: quem só visualiza (visitante) não lê Tarefas, Escala nem Comunicados internos.
     match /tarefas/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow create: if nv() >= 2;
-      allow update: if nv() >= 2 || (nv() >= 1 && resource.data.resp == eu() && so(['st', 'feitoEm']));
+      allow update: if nv() >= 2 || (nv() >= 1 && !visitante() && resource.data.resp == eu() && so(['st', 'feitoEm']));
       allow delete: if nv() >= 3 || (nv() >= 2 && resource.data.by == eu());
     }
     match /escala/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow write: if nv() >= 3;
     }
     match /comunicados/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow create, delete: if nv() >= 3;
-      allow update: if nv() >= 3 || (nv() >= 1 && so(['lidos']));
+      allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['lidos']));
     }
+    // correção 3: quem só visualiza (visitante) não vê nem escreve no Reconhecimento.
     match /reconhecimentos/{id} {
-      allow read: if nv() >= 1;
-      allow create: if nv() >= 1 && request.resource.data.de == eu();
-      allow update: if nv() >= 3 || (nv() >= 1 && so(['likes']));
+      allow read: if nv() >= 1 && !visitante();
+      allow create: if nv() >= 1 && !visitante() && request.resource.data.de == eu();
+      allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['likes']));
       allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
     }
     // Avisos com o app fechado: cada aparelho guarda aqui o seu endereço de aviso.
@@ -167,14 +169,15 @@ service cloud.firestore {
         // Na leitura, os campos são lidos direto (sem .get), para o banco recusar listas que poderiam trazer feedback alheio.
         allow read: if adm()
           || (nv() >= 1 && projOk(p) && (resource.data.by == eu() || resource.data.para == eu()))
-          || (resource.data.kind != 'fb' && (nv() >= 2 || (nv() >= 1 && projOk(p) && resource.data.kind == 'msg')))
+          || (resource.data.kind != 'fb' && (nv() >= 2 || (nv() >= 1 && projOk(p) && resource.data.kind == 'msg' && !visitante())))
           || (resource.data.kind == 'fb' && resource.data.para == '' && nv() >= 3);
-        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
+        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu()
+          && (!visitante() || (request.resource.data.get('kind', '') == 'vis' && request.resource.data.get('para', '') == ''));
         allow update: if aberto(p) && (adm()
-          || (resource.data.get('kind', '') != 'fb' && (nv() >= 3 || (nv() >= 1 && so(['rx']))))
+          || (resource.data.get('kind', '') != 'fb' && (nv() >= 3 || (nv() >= 1 && !visitante() && so(['rx']))))
           || (resource.data.get('kind', '') == 'fb' && request.resource.data.get('kind', '') == 'fb'
               && (resource.data.by == eu() || resource.data.get('para', '') == eu() || (resource.data.get('para', '') == '' && nv() >= 3))
-              && (so(['rx']) || nv() >= 3)));
+              && ((!visitante() && so(['rx'])) || nv() >= 3)));
         allow delete: if adm() || (verificado() && resource.data.by == eu())
           || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == ''));
       }
