@@ -33,6 +33,7 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="saida.js"></script>
 <script src="shim.js"></script>
 <style>
 :root{--y:#cfae6b;--bg:#09090b;--pn:#131316;--z1:#101013;--z2:#17171b;--tx:#f3f4f6;--mu:#9ca3af;--ok:#22c55e;--rd:#ef4444;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1060,7 +1061,7 @@ const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
 function jc(o){return JSON.stringify(o,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v)}
 function strip(x){const o={};Object.keys(x).forEach(k=>{if(k!="id")o[k]=x[k]});return o}
-function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none"}
+function ERR(m){const e=document.getElementById("er");if(!e)return;if(!m&&window.NC_CONF_ON)return;e.textContent=m||"";e.style.display=m?"block":"none"}
 function saveCur(){try{if(D)localStorage.setItem("nc-cur",D.id)}catch(e){}}
 function build(){
 const ps=[],by={};
@@ -1094,14 +1095,18 @@ const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
 sn.docs.forEach(d=>REM.set(pre+"/"+d.id,JSON.parse(JSON.stringify(d.data()))));
 if(!dirty){build();RAs()}}
+/* item 8 (dez/2026): grava só os campos que mudaram, com o valor que o aparelho via antes (base).
+   O banco (saida.js) confere no servidor: se outro aparelho já mudou o mesmo campo, o dele fica e a pessoa é avisada. */
+const APG=()=>db&&db.APAGA?db.APAGA:{__ncApaga:1};
 function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
 if(b==jc(cur))return;
-if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{},a1=Object.assign({},cur),a2=Object.assign({},old);delete a1.ov;delete a2.ov;delete a1.qm;delete a2.qm;
-const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq));
-if(jc(a1)==jc(a2)&&!removed){const d={},dq={},dt={};Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
-ops.push({t:"set",path:path,data:cur})}
+const old=JSON.parse(b),campos={},base={},obj=v=>v&&typeof v=="object"&&!Array.isArray(v);let n=0;
+new Set([...Object.keys(old),...Object.keys(cur)]).forEach(k=>{const o=old[k],c=cur[k];
+if((k=="ov"||k=="qm")&&(obj(o)||obj(c))){const oo=obj(o)?o:{},cc=obj(c)?c:{};new Set([...Object.keys(oo),...Object.keys(cc)]).forEach(q=>{if(jc(oo[q])!==jc(cc[q])){(campos[k]=campos[k]||{})[q]=cc[q]===undefined?APG():cc[q];(base[k]=base[k]||{})[q]=oo[q];n++}});return}
+if(jc(o)!==jc(c)){campos[k]=c===undefined?APG():c;base[k]=o;n++}});
+if(n)ops.push({t:"upd",path:path,data:campos,base:base})}
 /* hora e quem contou cada endereço (dez/2026): qm[n]={st,em,ini,por}. Marcado só quando a mudança foi feita neste aparelho
    (o estado local difere do que veio do servidor), para não pôr o nome de outra pessoa. */
 const EU=()=>{try{return (window.NC_EU&&window.NC_EU())||""}catch(e){return ""}};
@@ -1117,10 +1122,11 @@ if(BASE.get(pk)!=jc(pd))ops.push({t:"set",path:pk,data:pd});
 p.r.forEach(x=>{qmMark(x,pk+"/ranges/"+x.id);ch(ops,pk+"/ranges/"+x.id,strip(x),true)});
 p.o.forEach(x=>{x.ts=x.ts||(Date.now()+(n++));ch(ops,pk+"/obs/"+x.id,strip(x),false)})});
 return ops}
+function aplCampos(o,c){Object.keys(c).forEach(k=>{const v=c[k];if(v&&v.__ncApaga)delete o[k];else if(v&&typeof v=="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]=="object"&&!Array.isArray(o[k]))aplCampos(o[k],v);else o[k]=v&&typeof v=="object"?JSON.parse(JSON.stringify(v)):v});return o}
 async function apply(op){
-if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data);else await ref.delete()}
+if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data,{base:op.base});else await ref.delete()}
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
-else if(op.t=="upd"){const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});BASE.set(op.path,jc(q))}}
+else if(op.t=="upd"){REM.set(op.path,aplCampos(JSON.parse(jc(REM.get(op.path)||{})),op.data));const b=BASE.get(op.path);if(b)BASE.set(op.path,jc(aplCampos(JSON.parse(b),op.data)))}
 else{REM.delete(op.path);BASE.delete(op.path)}}
 function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
 async function flush(){
@@ -1581,7 +1587,7 @@ const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
 function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
-const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
+const setDoc=(p,o,opt)=>W(p,d=>d.set(o,opt)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
@@ -1590,6 +1596,19 @@ const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
+/* ---- item 8: aviso quando duas pessoas mudam a mesma informação ao mesmo tempo ---- */
+const CFN={cont:"situação",desc:"descrição",resp:"responsável",canc:"cancelados",sit:"situação do endereço",tipo:"tipo",lado:"lado",ent:"entrada",sai:"saída",extra:"hora extra",pago:"pagamento",diaria:"diária",nome:"nome",pix:"PIX",nasc:"nascimento",cpf:"CPF",t:"texto",data:"data"};
+function cfVal(k,v){if(v===undefined||v===null||v==="")return k=="pago"?"não pago":"vazio";if(k=="ov")return CT[v]||String(v);if((k=="ent"||k=="sai"||k=="pago")&&/^\d{4}-\d\d-\d\dT/.test(v))return(k=="pago"?"pago às ":"")+hm(v);if(k=="pix"||k=="cpf"||k=="nasc")return"(dado protegido)";if(k=="cont")return CT[v]||String(v);return String(v).slice(0,40)}
+function cfOnde(p){let m=p.match(/\/ranges\/([^\/]+)$/);if(m){const x=typeof D!="undefined"&&D?D.r.find(r=>r.id==m[1]):null;return x?"Endereço "+lab(x)+" ("+x.area+")":"Endereço"}
+m=p.match(/\/people\/([^\/]+)$/);if(m){const x=P.people.find(q=>q.id==m[1]);return x?x.nome:"Inventariante"}
+m=p.match(/^pessoas\/([^\/]+)$/);if(m){const x=G.pessoas.find(q=>q.id==m[1]);return "Cadastro Geral"+(x?": "+x.nome:"")}
+if(/\/obs\//.test(p))return "Observação";return "Registro"}
+window.NC_AO_CONFLITO=(p,L)=>{const it=L.map(c=>{if(c.k=="*")return cfOnde(p)+": já tinha sido adicionado por outro aparelho (mantido como estava)";const s=c.seg||[],k=s[0],nome=k=="ov"?"número "+s[1]:(CFN[k]||k);return cfOnde(p)+", "+nome+": ficou "+cfVal(k,c.servidor)+" (você tinha colocado "+cfVal(k,c.meu)+")"});
+const e=$("er");if(!e||!it.length)return;window.NC_CONF_ON=true;const ant=e.dataset.cf?e.dataset.cf.split("\n"):[];const tudo=ant.concat(it).slice(-6);e.dataset.cf=tudo.join("\n");
+e.style.background="#3b2f0a";e.style.color="#f5b400";e.style.whiteSpace="pre-line";e.style.cursor="pointer";e.style.borderLeftColor="#f5b400";e.style.display="block";
+e.textContent="Outra pessoa alterou a mesma informação antes. Ficou o que foi salvo primeiro e a sua alteração não foi gravada. Confira e, se precisar, faça de novo.\n"+tudo.map(x=>"• "+x).join("\n")+"\n(toque para fechar)";
+try{draw()}catch(x){}};
+document.addEventListener("click",ev=>{const e=$("er");if(window.NC_CONF_ON&&e&&ev.target.closest("#er")){window.NC_CONF_ON=false;e.dataset.cf="";e.style.whiteSpace="";e.style.cursor="";e.style.borderLeftColor="";e.style.display="none"}});
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&!e.defaultPrevented&&Q("#md2")&&Q("#md2").classList.contains("on"))mclose()});
@@ -1852,12 +1871,12 @@ const gm=e.target.closest("[data-g2=escm],[data-g2=delm],[data-g2=tirm]");if(gm)
 if(gm.dataset.g2=="tirm"){if(!pode2()||!pid)return;const T2=S.map(g=>P.people.find(p=>p.id==g.id)).filter(Boolean);if(!T2.length)return toast("Nenhuma das pessoas marcadas está escalada.");
 if(!await perguntar("Saem da escala de "+lojaNome()+": "+T2.slice(0,6).map(p=>p.nome).join(", ")+(T2.length>6?"…":"")+". Elas continuam no Cadastro Geral - Equipe.",{titulo:"Tirar "+T2.length+" pessoa(s) da escala?",ok:"Tirar da escala",perigo:true,ico:"👥"}))return;
 for(const p of T2){await delDoc(base()+"people/"+p.id);const i=issueOf(p.id);if(i)await delDoc(base()+"issues/"+i.id)}ui.gsel.clear();drawGerList();toast(T2.length+" pessoa(s) saíram da escala ✓");return}
-if(gm.dataset.g2=="escm"){if(!pid||!podeEd())return;if(!await avisaSinal(S.filter(g=>!P.people.some(p=>p.id==g.id))))return;let n=0,ja=0;for(const g of S){if(P.people.some(p=>p.id==g.id)){ja++;continue}await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}ui.gsel.clear();drawGerList();toast(n+" escalado(s) para "+lojaNome()+"."+(ja?" "+ja+" já estava(m) escalado(s).":""));return}
+if(gm.dataset.g2=="escm"){if(!pid||!podeEd())return;if(!await avisaSinal(S.filter(g=>!P.people.some(p=>p.id==g.id))))return;let n=0,ja=0;for(const g of S){if(P.people.some(p=>p.id==g.id)){ja++;continue}await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});n++}ui.gsel.clear();drawGerList();toast(n+" escalado(s) para "+lojaNome()+"."+(ja?" "+ja+" já estava(m) escalado(s).":""));return}
 if(!isAdm)return;if(!await perguntar("Vão sair do Cadastro Geral - Equipe: "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+S.length+" pessoa(s)?",ok:"Excluir marcados",perigo:true,ico:"🗑️"}))return;
 for(const g of S)await delDoc("pessoas/"+g.id);ui.gsel.clear();drawGerList();toast(S.length+" pessoa(s) excluída(s) do Cadastro Geral - Equipe ✓");return}
 const g2=e.target.closest("[data-g2]");if(g2){const a=g2.dataset.g2;if(a!="exp"&&NV2()<3)return;if(a=="new")return editGeral("");if(a=="paste"){ui.pasteG=true;return pasteModal()}
 return saveFile("cadastro-geral-inventariantes.csv",csv([["Nome","CPF","PIX","Nascimento"]].concat(G.pessoas.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc)]))))}
-const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){if(!await avisaSinal([g]))return;setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
+const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){if(!await avisaSinal([g]))return;setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
 const ge=e.target.closest("[data-ged]");if(ge)return editGeral(ge.dataset.ged);
 const gd=e.target.closest("[data-gdel]");if(gd&&isAdm){const g=G.pessoas.find(p=>p.id==gd.dataset.gdel);if(g&&await perguntar("Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+g.nome+" do Cadastro Geral - Equipe?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc("pessoas/"+g.id);return}
 const ti=e.target.closest("[data-tira]");if(ti){const p=P.people.find(x=>x.id==ti.dataset.tira);if(p&&pode2()&&await perguntar("Só "+p.nome+" sai deste inventário. Os outros continuam, e ela continua no Cadastro Geral - Equipe.",{titulo:"Tirar "+p.nome+"?",ok:"Tirar só esta pessoa",perigo:true,ico:"👤"})){await delDoc(base()+"people/"+p.id);const i=issueOf(p.id);if(i)await delDoc(base()+"issues/"+i.id);ui.sel.delete(p.id);toast(p.nome+" foi tirado(a) do inventário.")}return}
@@ -1890,14 +1909,14 @@ if(!nome)return toast("Informe o nome.");if(!cpfOk(cpf))return toast("CPF invál
 if(!id&&P.people.some(p=>p.id==cpf))return toast("Esse CPF já está cadastrado nesta loja.");
 const o={nome,cpf,pix,nasc:nasc||"",alerta};
 if(id){const e=Q("#fent").value,s=Q("#ps").value;o.ent=e?new Date(e).toISOString():"";o.sai=s?new Date(s).toISOString():"";if(o.sai&&!o.ent)return toast("Saída precisa de entrada.");if(o.sai&&o.sai<o.ent)return toast("A saída não pode ser antes da entrada.");await updDoc(base()+"people/"+id,o)}
-else await setDoc(base()+"people/"+cpf,Object.assign(o,{ent:"",sai:"",extra:0,pago:""}));
+else await setDoc(base()+"people/"+cpf,Object.assign(o,{ent:"",sai:"",extra:0,pago:""}),{seNaoExiste:true});
 if(NV2()>=3)await setDoc("pessoas/"+cpf,{nome,cpf,pix,nasc:nasc||"",alerta});mclose()}
 function pasteModal(){modal(`<h2>Colar do Excel</h2><div class="mu">Cole as linhas com as colunas: Nome, CPF, PIX, Nascimento (dd/mm/aaaa). Pode copiar direto da planilha.</div><textarea id="pt" rows="8" style="width:100%;margin-top:8px"></textarea><div class="fa"><button class="yb" data-m="paste">Importar</button><button data-m="x">Cancelar</button></div>`)}
 async function doPaste(){const lines=Q("#pt").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let ok=0,dup=0,bad=[];
 for(const l of lines){const c=l.split(/\t|;/).map(x=>x.trim());const cpf=cpfD(c[1]);if(!cpfOk(cpf)){if(ok||dup||bad.length||cpfD(c[1]).length==11)bad.push(c[0]||l.slice(0,20));continue}
 if(ui.pasteG?G.pessoas.some(p=>p.id==cpf):P.people.some(p=>p.id==cpf)){dup++;continue}
 let nasc="";const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(c[3]||"");if(m)nasc=m[3]+"-"+pad2(+m[2])+"-"+pad2(+m[1]);
-const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(!ui.pasteG)await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}));if(NV2()>=3)await setDoc("pessoas/"+cpf,o);ok++}
+const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(!ui.pasteG)await setDoc(base()+"people/"+cpf,Object.assign({},o,{ent:"",sai:"",extra:0,pago:""}),{seNaoExiste:true});if(NV2()>=3)await setDoc("pessoas/"+cpf,o);ok++}
 mclose();toast(ok+" importados"+(dup?", "+dup+" já existiam":"")+(bad.length?", "+bad.length+" com CPF inválido":"")+".")}
 function globModal(){const have=new Set(P.people.map(p=>p.id));const L=G.pessoas.filter(p=>!have.has(p.id)).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
 modal(`<h2>Escalar do Cadastro Geral - Equipe</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div class="ncsb"><span class="ncc zero" id="gcnt">0 selecionados de ${L.length}</span><span><button type="button" data-gsel="all">${ICN.all} Marcar todos</button><button type="button" data-gsel="none">${ICN.clear} Limpar</button></span></div><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob" id="gbtn">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
@@ -2241,7 +2260,7 @@ if(m=="savep")return savePerson(b.dataset.pid);
 if(m=="saveg")return saveGeral(b.dataset.pid);
 if(m=="delp"){if(await perguntar("A pessoa sai deste inventário, mas continua no Cadastro Geral - Equipe.",{titulo:"Tirar do inventário?",ok:"Tirar",perigo:true,ico:"👤"})){await delDoc(base()+"people/"+b.dataset.pid);const i=issueOf(b.dataset.pid);if(i)await delDoc(base()+"issues/"+i.id);mclose()}return}
 if(m=="paste")return doPaste();
-if(m=="glob"){const GL=QA("#gl [data-g]:checked").map(c=>G.pessoas.find(p=>p.id==c.dataset.g)).filter(Boolean);if(!await avisaSinal(GL))return;let n=0;for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}}mclose();return toast(n+" adicionado(s).")}
+if(m=="glob"){const GL=QA("#gl [data-g]:checked").map(c=>G.pessoas.find(p=>p.id==c.dataset.g)).filter(Boolean);if(!await avisaSinal(GL))return;let n=0;for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});n++}}mclose();return toast(n+" adicionado(s).")}
 if(m=="extra"){const v=parseDur(Q("#exm").value);if(isNaN(v)||v>10080)return toast("Tempo inválido. Use minutos (90) ou 1:30.");for(const p of selected())await updDoc(base()+"people/"+p.id,{extra:v});ui.sel.clear();return mclose()}
 if(m=="prob"){const id=b.dataset.pid;await setDoc(base()+"issues/"+uid(),{pessoa:id,motivo:Q("#pm").value,nota:Q("#pno").value.trim(),aberto:now(),resolvido:"",by:me.id||""});return mclose()}});
 Q("#fm2").addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[data-g]"))gCount()});
