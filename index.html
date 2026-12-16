@@ -1159,10 +1159,13 @@ $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(
 /* ===== gráfico de andamento da contagem (dez/2026) =====
    Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
    Todos os aparelhos leem e o gráfico se atualiza sozinho. */
-let PROG=[],prT=0;
+let PROG=[],prT=0,prEsp=false;
 function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
 const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
-function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id||prEsp)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+/* Item 12: o histórico do gráfico é gravado no máximo 1 vez por minuto (por qualquer pessoa). O ponto de agora é sempre desenhado
+   com os dados do próprio aparelho (RGR), então ninguém vê o gráfico atrasado; só o histórico guardado fica com 1 ponto por minuto. */
+const falta=L?Math.min(60000,60000-(Date.now()-Date.parse(L.t))):0;if(falta>0){clearTimeout(prT);prEsp=true;prT=setTimeout(()=>{prEsp=false;progRec()},falta+300);return}
 const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
 let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
 function progInicio(){const ts=[];try{if(typeof window.NC_ENT=="function")ts.push(...window.NC_ENT())}catch(e){}
