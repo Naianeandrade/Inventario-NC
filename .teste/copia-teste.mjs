@@ -75,12 +75,13 @@ const volta = await NC.decifrar(u8, SENHA); T(JSON.stringify(volta) === JSON.str
 
 // 3. registro de quem fez
 const { serverTimestamp } = firebase.firestore.FieldValue;
-const reg = (f, o) => f.collection("copias").add(Object.assign({ uid: "adm1", email: "naianeandrade1720@gmail.com", nome: "Naiane", em: serverTimestamp(), docs: 25, bytes: 1000, app: "" }, o));
+const reg = (f, o) => f.collection("copias").add(Object.assign({ uid: "adm1", email: "naianeandrade1720@gmail.com", nome: "Naiane", em: serverTimestamp(), docs: 25, bytes: 1000, app: "", sha: "a".repeat(64) }, o));
 T(await assertSucceeds(reg(adm, {})).then(() => true, () => false), "Administrador registra a cópia");
 T(await assertFails(reg(lider, { uid: "u2", email: "lider@x.com" })).then(() => true, () => false), "Líder não registra");
 T(await assertFails(reg(adm, { uid: "outro" })).then(() => true, () => false), "Não dá para registrar em nome de outra pessoa (uid)");
 T(await assertFails(reg(adm, { email: "carla@x.com" })).then(() => true, () => false), "Não dá para registrar com outro e-mail");
 T(await assertFails(reg(adm, { em: new firebase.firestore.Timestamp(1700000000, 0) })).then(() => true, () => false), "Não dá para inventar a hora");
+T(await assertFails(reg(adm, { sha: "nao-e-codigo" })).then(() => true, () => false), "Código de conferência inválido é recusado");
 T(await assertFails(reg(adm, { senha: "x" })).then(() => true, () => false), "Não aceita campos extras");
 const ids = (await adm.collection("copias").get()).docs.map(d => d.id);
 T(await assertFails(adm.doc("copias/" + ids[0]).update({ nome: "x" })).then(() => true, () => false), "Administrador não altera o registro");
@@ -90,7 +91,9 @@ T(await assertSucceeds(adm.collection("copias").get()).then(() => true, () => fa
 
 // 4. restauração num banco separado
 const roda = (extra, envx) => execFileSync("node", ["/home/user/inventario-nc/.ferramentas/restaurar.mjs", "/tmp/nc-copia/teste.nccopia", ...extra], { env: Object.assign({}, process.env, { NC_SENHA: SENHA, NODE_PATH: "/tmp/nc-regras/node_modules" }, envx || {}), encoding: "utf8" });
-const conf = roda(["--conferir"]); T(new RegExp(ESP + " itens").test(conf), "Conferir mostra o conteúdo sem gravar");
+const sha = await NC.codigo(u8); T(/^[0-9a-f]{64}$/.test(sha), "Código de conferência calculado: " + sha.slice(0, 12));
+T(obj.leituras >= obj.docs && obj.inicio <= obj.criadoEm, "Cópia informa leituras gastas (" + obj.leituras + ") e hora de início e fim");
+const conf = roda(["--conferir"]); T(conf.includes(sha), "Roteiro mostra o mesmo código de conferência do registro"); T(new RegExp(ESP + " itens").test(conf), "Conferir mostra o conteúdo sem gravar");
 const r1 = roda(["--emulador", "127.0.0.1:8089", "--projeto", "nc-restauracao-teste"]); T(new RegExp("Criados: " + ESP + " ").test(r1), "Restaura " + ESP + " itens no banco de teste: " + r1.trim().split("\n").pop());
 const r2 = roda(["--emulador", "127.0.0.1:8089", "--projeto", "nc-restauracao-teste"]); T(new RegExp("Criados: 0 .*existiam .*: " + ESP).test(r2), "Rodar de novo não duplica nem muda nada");
 let semChave = ""; try { roda(["--producao", "--projeto", "inventario-nc-46116"], { GOOGLE_APPLICATION_CREDENTIALS: "" }) } catch (e) { semChave = e.stdout } T(/Falta a chave/.test(semChave), "Produção sem chave de serviço não roda");

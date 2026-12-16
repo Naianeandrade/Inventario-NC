@@ -75,11 +75,12 @@ service cloud.firestore {
     // Registro de quem baixou a "cópia de tudo": só Administrador cria, com o próprio nome e a hora do servidor.
     // Ninguém altera nem apaga (nem o Administrador).
     match /copias/{id} {
-      allow create: if adm() && request.resource.data.keys().hasOnly(['uid', 'email', 'nome', 'em', 'docs', 'bytes', 'app'])
+      allow create: if adm() && request.resource.data.keys().hasOnly(['uid', 'email', 'nome', 'em', 'docs', 'bytes', 'app', 'sha'])
         && request.resource.data.uid == eu() && request.resource.data.email == email() && request.resource.data.em == request.time
         && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
         && request.resource.data.docs is int && request.resource.data.bytes is int
-        && request.resource.data.app is string && request.resource.data.app.size() <= 20;
+        && request.resource.data.app is string && request.resource.data.app.size() <= 20
+        && request.resource.data.sha is string && request.resource.data.sha.matches('^[0-9a-f]{64}$');
       allow read: if adm();
       allow update, delete: if false;
     }

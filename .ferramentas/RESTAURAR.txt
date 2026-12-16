@@ -20,7 +20,9 @@ Antes de tudo
 
 1) Conferir a cópia (não grava nada)
    node restaurar.mjs nc-copia-AAAA-MM-DD-HHMM.nccopia --conferir
-   Pede a senha e mostra quantos itens tem cada parte.
+   Mostra o código de conferência do arquivo (SHA-256). Ele precisa ser igual ao que aparece no app,
+   em Equipe > Cópia de segurança (os 12 primeiros caracteres). Se for diferente, não é o arquivo registrado.
+   Depois pede a senha e mostra quantos itens tem cada parte. A senha só abre se nenhum byte foi mudado.
 
 2) Testar a restauração num banco separado (recomendado sempre antes do passo 3)
    npx firebase-tools@13 emulators:start --only firestore --project nc-teste
@@ -36,8 +38,21 @@ Antes de tudo
      Pode rodar de novo sem duplicar (o que já existe é pulado).
    - --sobrescrever troca os documentos existentes pelo conteúdo da cópia. Use só se tiver certeza.
 
+Cópia durante o uso do app
+- O app lê uma parte de cada vez (leva segundos). O que alguém salvar nesse meio tempo pode ficar de fora
+  ou entrar pela metade entre partes diferentes. O app avisa quantas pessoas estão usando na hora.
+  Faça a cópia fora do horário de inventário. Uma cópia "instantânea" de verdade só existe na exportação
+  gerenciada do Google (plano pago) ou com a chave de serviço num computador.
+
+Usuários e permissões
+- Voltam com a cópia: quem tem acesso e com qual função e lojas (acesso), perfis da equipe (team),
+  pedidos, Cadastro Geral. Administradores fixos ficam no config.js e nas regras (GitHub).
+- As contas de login não entram. Se o projeto Firebase for o mesmo, as contas continuam lá e tudo volta
+  ligado às mesmas pessoas. Se um dia for preciso usar um projeto Firebase NOVO, as contas ganham números
+  novos e o roteiro precisaria de um ajuste para ligar cada pessoa de novo (não feito ainda).
+
 Limites e custos (plano gratuito Spark, sem cartão)
-- Cada cópia lê cada documento uma vez. O plano gratuito permite 50.000 leituras por dia.
+- Cada cópia lê cada documento uma vez, mais 1 leitura para cada parte vazia (a cópia informa o total). O plano gratuito permite 50.000 leituras por dia.
   Passando disso, o banco para de ler até o dia seguinte (para o app todo). Não gera cobrança.
 - Restaurar grava cada documento uma vez. O limite gratuito é 20.000 gravações por dia.
   Se passar, rode de novo no dia seguinte: o roteiro continua de onde parou.

@@ -25,8 +25,10 @@ async function pergunta(t, oculto) {
   const r = await rl.question(t); rl.close(); if (oculto) process.stdout.write("\n"); return r;
 }
 
+const bruto = readFileSync(arq);
+console.log("Código de conferência do arquivo: " + await NC.codigo(bruto) + "  (compare com o do registro no app: Equipe > Cópia de segurança)");
 const senha = process.env.NC_SENHA || await pergunta("Senha da cópia: ", true);
-const copia = await NC.decifrar(readFileSync(arq), senha);
+const copia = await NC.decifrar(bruto, senha);
 const partes = Object.keys(copia.dados).sort();
 console.log(`Cópia de ${copia.criadoEm} · ${copia.docs} itens em ${partes.length} partes`);
 if (copia.faltou && copia.faltou.length) console.log("Partes que não vieram na cópia (sem permissão na hora): " + copia.faltou.join(", "));

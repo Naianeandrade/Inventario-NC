@@ -47,11 +47,12 @@
      ler(caminho) -> Promise de [{id, data}] (dados crus do Firestore). */
   async function coletar(ler, aviso) {
     aviso = aviso || function () {};
-    var dados = {}, faltou = [], total = 0;
+    var dados = {}, faltou = [], total = 0, leituras = 0, inicio = new Date().toISOString();
     async function pega(cam, opcional) {
       try {
         var L = await ler(cam), m = {};
         L.forEach(function (d) { m[d.id] = paraTexto(d.data); });
+        leituras += Math.max(1, L.length); // o Firestore cobra 1 leitura mesmo quando a consulta volta vazia
         if (L.length) { dados[cam] = m; total += L.length; }
         aviso(cam, total);
         return L;
@@ -64,7 +65,7 @@
     var P = await pega("projects", false);
     for (var j = 0; j < P.length; j++)
       for (var k = 0; k < SUBS.length; k++) await pega("projects/" + P[j].id + "/" + SUBS[k], false);
-    return { formato: FORMATO, versao: VERS, criadoEm: new Date().toISOString(), docs: total, faltou: faltou, foraDeProposito: FORA.slice(), dados: dados };
+    return { formato: FORMATO, versao: VERS, criadoEm: new Date().toISOString(), inicio: inicio, docs: total, leituras: leituras, faltou: faltou, foraDeProposito: FORA.slice(), dados: dados };
   }
 
   /* ---- tranca com senha ---- */
@@ -79,6 +80,11 @@
   async function chave(senha, sal, iter) {
     var base = await C.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
     return C.deriveKey({ name: "PBKDF2", salt: sal, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  // Código de conferência do arquivo (SHA-256). Fica no registro da cópia; o roteiro de restauração mostra o mesmo código.
+  async function codigo(bytes) {
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes instanceof Blob ? await bytes.arrayBuffer() : bytes);
+    return Array.from(new Uint8Array(await C.digest("SHA-256", u8))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
   }
   function senhaBoa(s) { return typeof s === "string" && s.length >= 10; }
 
@@ -110,6 +116,6 @@
     return obj;
   }
 
-  var API = { COLS: COLS, SUBS: SUBS, FORA: FORA, ITER: ITER, coletar: coletar, cifrar: cifrar, decifrar: decifrar, paraTexto: paraTexto, deTexto: deTexto, senhaBoa: senhaBoa };
+  var API = { COLS: COLS, SUBS: SUBS, FORA: FORA, ITER: ITER, coletar: coletar, cifrar: cifrar, decifrar: decifrar, codigo: codigo, paraTexto: paraTexto, deTexto: deTexto, senhaBoa: senhaBoa };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else G.NC_COPIA = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

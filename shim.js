@@ -298,7 +298,7 @@
     registraCopia: function (o) {
       var u = auth.currentUser; if (!u) return Promise.reject(new Error("Entre de novo na conta."));
       return fs.collection("copias").add({ uid: u.uid, email: String(u.email || "").toLowerCase(), nome: String(o.nome || "").slice(0, 80),
-        em: firebase.firestore.FieldValue.serverTimestamp(), docs: +o.docs || 0, bytes: +o.bytes || 0, app: String(o.app || "").slice(0, 20) });
+        em: firebase.firestore.FieldValue.serverTimestamp(), docs: +o.docs || 0, bytes: +o.bytes || 0, app: String(o.app || "").slice(0, 20), sha: String(o.sha || "") });
     }
   };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
