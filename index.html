@@ -1619,7 +1619,7 @@ const ENVOK=/✓|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|a
 let envMsg="",envT=0,envVis=false,envErr=false,envNF=0;
 function envSeg(m){const E=window.NC_ENVIO;if(!E||!m)return false;if(envErr&&!/Não|inválid|erro/i.test(m))return true;
 if(ENVOK.test(m)&&!/Não|inválid/i.test(m)&&E.estado().pend>0){envMsg=m;envAgenda();return true}return false}
-function envPinta(t,tipo){const e=$("er");if(!e)return;e.textContent=t;e.style.display=t?"block":"none";e.style.cursor=tipo=="err"?"pointer":"";
+function envPinta(t,tipo){const e=$("er");if(!e)return;if(window.NC_CONF_ON&&tipo!="err")return;/* 7+8: não cobre o aviso de alteração ao mesmo tempo */e.textContent=t;e.style.display=t?"block":"none";e.style.cursor=tipo=="err"?"pointer":"";
 e.style.background=tipo=="ok"?"#14532d":tipo=="err"?"#450a0a":"#3b2f0a";e.style.color=tipo=="ok"?"#bbf7d0":tipo=="err"?"#fca5a5":"#f5b400";e.style.borderLeftColor=tipo=="ok"?"#22c55e":tipo=="err"?"":"#f5b400"}
 function envTx(s){const n=s.pend,q=n==1?"1 alteração":n+" alterações";
 if(!n&&s.antigos)return "Enviando alterações guardadas neste aparelho… aguardando confirmação do servidor.";
