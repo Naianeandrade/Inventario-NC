@@ -19,6 +19,7 @@ service cloud.firestore {
     function visitante() { return nv() < 2 && exists(acessoDoc()) && get(acessoDoc()).data.get('ver', false) == true; }
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
+    function ate(campo, max) { return request.resource.data.get(campo, '').size() <= max; }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
 
     match /pedidos/{uid} {
@@ -71,6 +72,19 @@ service cloud.firestore {
     match /avisos/{t} {
       allow create, update: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
       allow read, delete: if logado() && (resource.data.uid == eu() || adm());
+    }
+    // Histórico de auditoria: cada um grava só o próprio registro, com o próprio nível e a hora do servidor.
+    // Só o administrador lê. Ninguém altera nem apaga.
+    match /historico/{h} {
+      allow read: if adm();
+      allow create: if nv() >= 1
+        && request.resource.data.keys().hasOnly(['uid', 'nome', 'nivel', 'em', 'acao', 'inv', 'itens'])
+        && request.resource.data.uid == eu() && request.resource.data.nivel == nv()
+        && request.resource.data.em == request.time
+        && request.resource.data.acao in ['acesso_feedback_privado']
+        && request.resource.data.inv is string && request.resource.data.itens is list && request.resource.data.itens.size() <= 50
+        && ate('nome', 120);
+      allow update, delete: if false;
     }
     match /projects/{p} {
       allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));

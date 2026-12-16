@@ -1,6 +1,6 @@
 import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {readFileSync} from 'fs';
-import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where} from 'firebase/firestore';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,collection,getDocs,query,where,serverTimestamp} from 'firebase/firestore';
 const env=await initializeTestEnvironment({projectId:'demo-nc',firestore:{rules:readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"),host:'127.0.0.1',port:8089}});
 const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,o)=>setDoc(doc(d,p),o);
  await S('acesso/inv@x.com',{nivel:1});await S('acesso/lid@x.com',{nivel:2});await S('acesso/coo@x.com',{nivel:3});await S('acesso/adm2@x.com',{nivel:4});await S('acesso/vis@x.com',{nivel:1,ver:true,lojas:['Loja A']});
@@ -13,6 +13,7 @@ const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisab
  await S('projects/p1/posts/v1',{kind:'vis',by:'uVis',text:'aviso do visitante'});
  await S('projects/p1/ranges/r1',{a:1,b:10,area:'Loja',ov:{},qm:{},cont:'',sit:'ativo',desc:'x',ult:'uLid'});
  await S('team/uInv2',{nome:'Bia',foto:''});await S('pessoas/111',{nome:'Ana',cpf:'111',pix:'ana@pix'});
+ await S('historico/h1',{uid:'uAdm',nome:'Adm',nivel:4,em:new Date(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx']});
  await S('projects/p1/fotos/f1',{by:'uInv',img:'data:'});await S('projects/p1/meta/estado',{fechado:false});
 })};
 const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
@@ -39,6 +40,18 @@ await t('BURLA: destinatário muda o texto do feedback','NEGADO',()=>updateDoc(d
 await t('BURLA: autor transforma o próprio feedback em mensagem pública','NEGADO',()=>updateDoc(doc(inv,'projects/p1/posts/fbx'),{kind:'msg'}));
 await t('Líder apaga feedback privado de outros','NEGADO',()=>deleteDoc(doc(lid,'projects/p1/posts/fbx')));
 await t('Coordenação apaga feedback privado de outros','NEGADO',()=>deleteDoc(doc(coo,'projects/p1/posts/fbx')));
+console.log('--- histórico de acessos (BLOQUEADO)');
+await t('BURLA: Administrador altera registro do histórico','NEGADO',()=>updateDoc(doc(adm,'historico/h1'),{itens:[]}));
+await t('BURLA: Administrador apaga registro do histórico','NEGADO',()=>deleteDoc(doc(adm,'historico/h1')));
+await t('BURLA: Inventariante apaga registro do histórico','NEGADO',()=>deleteDoc(doc(inv,'historico/h1')));
+await t('Coordenação lê o histórico','NEGADO',()=>getDoc(doc(coo,'historico/h1')));
+await t('Líder lista o histórico','NEGADO',()=>getDocs(collection(lid,'historico')));
+await t('BURLA: grava registro em nome de outra pessoa','NEGADO',()=>setDoc(doc(adm,'historico/n'+Math.random()),{uid:'uLid',nome:'X',nivel:4,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx']}));
+await t('BURLA: Líder grava registro com nível falso (4)','NEGADO',()=>setDoc(doc(lid,'historico/n'+Math.random()),{uid:'uLid',nome:'X',nivel:4,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx']}));
+await t('BURLA: registro com hora falsa','NEGADO',()=>setDoc(doc(adm,'historico/x1'),{uid:'uAdm',nome:'X',nivel:4,em:new Date('2020-01-01'),acao:'acesso_feedback_privado',inv:'p1',itens:[]}));
+await t('BURLA: registro com campo a mais','NEGADO',()=>setDoc(doc(adm,'historico/n'+Math.random()),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx'],apagado:true}));
+await t('BURLA: registro com ação desconhecida','NEGADO',()=>setDoc(doc(adm,'historico/x2'),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'qualquer',inv:'p1',itens:[]}));
+await t('Sem login grava no histórico','NEGADO',()=>setDoc(doc(anon,'historico/x3'),{uid:'x',nome:'X',nivel:0,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:[]}));
 console.log('--- deve continuar FUNCIONANDO');
 await t('Quem mandou lê o feedback','PERMITIDO',()=>getDoc(doc(inv,'projects/p1/posts/fbx')));
 await t('Quem recebeu lê o feedback','PERMITIDO',()=>getDoc(doc(inv2,'projects/p1/posts/fbx')));
@@ -63,5 +76,8 @@ await t('Autor apaga o próprio feedback','PERMITIDO',()=>deleteDoc(doc(inv,'pro
 await t('Administrador apaga feedback','PERMITIDO',()=>deleteDoc(doc(adm,'projects/p1/posts/fbx')));
 await t('Coordenação apaga mensagem da equipe','PERMITIDO',()=>deleteDoc(doc(coo,'projects/p1/posts/m1')));
 await t('Visitante lista os próprios avisos','PERMITIDO',()=>Q(vis,where('by','==','uVis')));
+await t('Administrador grava registro de acesso (hora do servidor)','PERMITIDO',()=>setDoc(doc(adm,'historico/n'+Math.random()),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx']}));
+await t('Administrador por nível 4 grava registro de acesso','PERMITIDO',()=>setDoc(doc(adm2,'historico/n'+Math.random()),{uid:'uAdm2',nome:'X',nivel:4,em:serverTimestamp(),acao:'acesso_feedback_privado',inv:'p1',itens:['fbx']}));
+await t('Administrador lê o histórico','PERMITIDO',()=>getDocs(collection(adm,'historico')));
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');
 await env.cleanup();process.exit(falhou?1:0);
