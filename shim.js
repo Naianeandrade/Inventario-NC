@@ -287,6 +287,17 @@
         delete: function () { r.delete().catch(falha); return Promise.resolve(); },
         onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
+    },
+    /* item 20: grava a alteração e o registro do histórico juntos (ou nenhum dos dois) */
+    lote: function (ops) {
+      var b = fs.batch();
+      ops.forEach(function (x) {
+        var r = fs.doc(x.p);
+        if (x.t === "del") b.delete(r);
+        else if (x.t === "set") b.set(r, x.o);
+        else { var a = achata(x.o, [], []); if (a.length) b.update.apply(b, [r].concat(a)); }
+      });
+      b.commit().catch(falha); return Promise.resolve();
     }
   };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }

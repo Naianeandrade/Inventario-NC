@@ -20,6 +20,17 @@ service cloud.firestore {
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
+    // item 20: toda mudança em pessoas, Cadastro Geral e valores de pagamento precisa vir com o registro
+    // do histórico criado na mesma gravação (campo hist), feito por quem está logado e listando o que mudou.
+    function hDoc(h) { return /databases/$(database)/documents/historico/$(h); }
+    function mudou() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
+    function anotado(alvo) {
+      return request.resource.data.get('hist', '') is string && request.resource.data.get('hist', '') != ''
+        && !exists(hDoc(request.resource.data.hist)) && existsAfter(hDoc(request.resource.data.hist))
+        && getAfter(hDoc(request.resource.data.hist)).data.alvo == alvo
+        && getAfter(hDoc(request.resource.data.hist)).data.uid == eu()
+        && mudou().hasOnly(getAfter(hDoc(request.resource.data.hist)).data.campos.concat(['hist']));
+    }
 
     match /pedidos/{uid} {
       allow create, update: if verificado() && eu() == uid;
@@ -43,8 +54,27 @@ service cloud.firestore {
     }
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
-      allow create, update: if nv() >= 3;
+      allow create, update: if nv() >= 3 && anotado('pessoas/' + cpf);
       allow delete: if adm();
+    }
+    // item 20: histórico de alterações. Só o administrador lê; ninguém altera nem apaga.
+    // Cada registro só entra junto com a mudança que ele descreve (o documento alterado aponta para ele em "hist").
+    match /historico/{h} {
+      allow read: if adm();
+      allow create: if verificado() && nv() >= 1
+        && request.resource.data.keys().hasOnly(['uid', 'nome', 'nivel', 'em', 'acao', 'alvo', 'inv', 'ref', 'campos', 'antes', 'depois'])
+        && request.resource.data.uid == eu() && request.resource.data.nivel == nv() && request.resource.data.em == request.time
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 120
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 120
+        && request.resource.data.inv is string && request.resource.data.alvo is string && request.resource.data.alvo.size() <= 200
+        && request.resource.data.campos is list && request.resource.data.campos.size() <= 40
+        && request.resource.data.antes is map && request.resource.data.antes.size() <= 40
+        && request.resource.data.depois is map && request.resource.data.depois.size() <= 40
+        && ((request.resource.data.acao in ['criacao', 'alteracao']
+              && getAfter(path('/databases/' + database + '/documents/' + request.resource.data.alvo)).data.get('hist', '') == h)
+          || (request.resource.data.acao == 'exclusao' && adm()
+              && !existsAfter(path('/databases/' + database + '/documents/' + request.resource.data.alvo))));
+      allow update, delete: if false;
     }
     match /tarefas/{id} {
       allow read: if nv() >= 1;
@@ -78,7 +108,8 @@ service cloud.firestore {
       allow delete: if adm();
       match /meta/{d} {
         allow read: if nv() >= 1 && projOk(p);
-        allow write: if nv() >= 3;
+        allow create, update: if nv() >= 3 && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'));
+        allow delete: if (nv() >= 3 && d != 'pagamento') || adm();
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p);
@@ -93,8 +124,8 @@ service cloud.firestore {
       }
       match /people/{c} {
         allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
+        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && anotado('projects/' + p + '/people/' + c);
+        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria']))) && anotado('projects/' + p + '/people/' + c);
         allow delete: if (aberto(p) && nv() >= 2) || adm();
       }
       match /issues/{i} {
