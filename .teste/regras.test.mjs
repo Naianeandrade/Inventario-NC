@@ -11,7 +11,7 @@ const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisab
  await S('projects/p1/posts/v3',{kind:'vis',by:'uOutro',text:'outro visitante'});
  await S('projects/p1/ranges/r1',{a:1,b:10,area:'Loja',ov:{},qm:{},cont:'',sit:'ativo'});
  await S('reconhecimentos/k1',{de:'uInv',para:'uLid',msg:'parabéns',likes:{}});
- await S('comunicados/c1',{titulo:'aviso',lidos:{}});await S('team/uVis',{nome:'Vis'});
+ await S('comunicados/c1',{titulo:'aviso',lidos:{}});await S('tarefas/t1',{t:'contar',resp:'uVis',st:'aberta'});await S('escala/e1',{dia:'2026-12-20',q:['uInv']});await S('team/uVis',{nome:'Vis'});
 })};
 const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
 const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),vis=U('uVis','vis@x.com');
@@ -30,6 +30,16 @@ await t('Visitante lê o Reconhecimento','NEGADO',()=>getDoc(doc(vis,'reconhecim
 await t('Visitante cria reconhecimento','NEGADO',()=>setDoc(doc(vis,'reconhecimentos/k2'),{de:'uVis',para:'uInv',msg:'x',likes:{}}));
 await t('Visitante curte reconhecimento','NEGADO',()=>updateDoc(doc(vis,'reconhecimentos/k1'),{likes:{uVis:true}}));
 await t('Visitante marca comunicado como lido','NEGADO',()=>updateDoc(doc(vis,'comunicados/c1'),{lidos:{uVis:true}}));
+await t('Visitante lê Tarefas','NEGADO',()=>getDoc(doc(vis,'tarefas/t1')));
+await t('Visitante lista Tarefas','NEGADO',()=>getDocs(collection(vis,'tarefas')));
+await t('Visitante marca tarefa como feita (mesmo sendo responsável)','NEGADO',()=>updateDoc(doc(vis,'tarefas/t1'),{st:'feito',feitoEm:'x'}));
+await t('Visitante cria tarefa','NEGADO',()=>setDoc(doc(vis,'tarefas/t2'),{t:'x',by:'uVis'}));
+await t('Visitante lê Escala','NEGADO',()=>getDoc(doc(vis,'escala/e1')));
+await t('Visitante lista Escala','NEGADO',()=>getDocs(collection(vis,'escala')));
+await t('Visitante muda Escala','NEGADO',()=>setDoc(doc(vis,'escala/e2'),{dia:'x'}));
+await t('Visitante lê Comunicados','NEGADO',()=>getDoc(doc(vis,'comunicados/c1')));
+await t('Visitante lista Comunicados','NEGADO',()=>getDocs(collection(vis,'comunicados')));
+await t('Visitante cria comunicado','NEGADO',()=>setDoc(doc(vis,'comunicados/c2'),{titulo:'x'}));
 await t('Visitante marca contagem','NEGADO',()=>updateDoc(doc(vis,'projects/p1/ranges/r1'),{'ov.3':'contado'}));
 await t('Visitante põe foto de endereço','NEGADO',()=>setDoc(doc(vis,'projects/p1/fotos/f1'),{by:'uVis',img:'data:'}));
 await t('Visitante lê inventário de outra loja','NEGADO',()=>getDoc(doc(vis,'projects/p2')));
@@ -48,6 +58,11 @@ await t('Inventariante reage a uma mensagem','PERMITIDO',()=>updateDoc(doc(inv,'
 await t('Inventariante cria e curte reconhecimento','PERMITIDO',async()=>{await setDoc(doc(inv,'reconhecimentos/k3'),{de:'uInv',para:'uLid',msg:'x',likes:{}});await updateDoc(doc(inv,'reconhecimentos/k1'),{likes:{uInv:true}})});
 await t('Inventariante marca comunicado como lido','PERMITIDO',()=>updateDoc(doc(inv,'comunicados/c1'),{lidos:{uInv:true}}));
 await t('Inventariante marca contagem','PERMITIDO',()=>updateDoc(doc(inv,'projects/p1/ranges/r1'),{'ov.3':'contado'}));
+await t('Inventariante lê Tarefas, Escala e Comunicados','PERMITIDO',async()=>{await getDocs(collection(inv,'tarefas'));await getDocs(collection(inv,'escala'));await getDocs(collection(inv,'comunicados'))});
+await t('Inventariante marca a própria tarefa como feita','PERMITIDO',async()=>{await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'tarefas/t3'),{t:'x',resp:'uInv',st:'aberta'}));await updateDoc(doc(inv,'tarefas/t3'),{st:'feito',feitoEm:'x'})});
+await t('Líder lê Tarefas, Escala e Comunicados','PERMITIDO',async()=>{await getDocs(collection(lid,'tarefas'));await getDocs(collection(lid,'escala'));await getDocs(collection(lid,'comunicados'))});
+await t('Visitante lê o próprio acesso e a lista de nomes da equipe','PERMITIDO',async()=>{await getDoc(doc(vis,'acesso/vis@x.com'));await getDocs(collection(vis,'team'))});
+await t('Visitante vê as observações e fotos dos endereços','PERMITIDO',async()=>{await getDocs(collection(vis,'projects/p1/obs'));await getDocs(collection(vis,'projects/p1/fotos'))});
 await t('Líder responde ao visitante','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/posts/x7'),{kind:'vis',by:'uLid',para:'uVis',text:'resposta'}));
 await t('Líder lê o canal de visitantes','PERMITIDO',()=>getDoc(doc(lid,'projects/p1/posts/v3')));
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');

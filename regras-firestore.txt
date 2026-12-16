@@ -46,18 +46,19 @@ service cloud.firestore {
       allow create, update: if nv() >= 3;
       allow delete: if adm();
     }
+    // correção 3: quem só visualiza (visitante) não lê Tarefas, Escala nem Comunicados internos.
     match /tarefas/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow create: if nv() >= 2;
-      allow update: if nv() >= 2 || (nv() >= 1 && resource.data.resp == eu() && so(['st', 'feitoEm']));
+      allow update: if nv() >= 2 || (nv() >= 1 && !visitante() && resource.data.resp == eu() && so(['st', 'feitoEm']));
       allow delete: if nv() >= 3 || (nv() >= 2 && resource.data.by == eu());
     }
     match /escala/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow write: if nv() >= 3;
     }
     match /comunicados/{id} {
-      allow read: if nv() >= 1;
+      allow read: if nv() >= 1 && !visitante();
       allow create, delete: if nv() >= 3;
       allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['lidos']));
     }
