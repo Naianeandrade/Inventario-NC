@@ -20,7 +20,10 @@
   firebase.initializeApp(F);
   var fs = firebase.firestore();
   fs.settings({ ignoreUndefinedProperties: true, cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
-  var persist = fs.enablePersistence({ synchronizeTabs: true }).catch(function () {});
+  var persist = fs.enablePersistence({ synchronizeTabs: true }).then(function () { return true; }, function () { return false; });
+  // Item 7: acompanha cada gravação até o servidor confirmar (envio.js).
+  var ENV = window.NC_ENVIO || null;
+  if (ENV) ENV.liga(fs, persist);
   var auth = firebase.auth();
   var admins = (C.admins || []).map(function (s) { return String(s).toLowerCase().trim(); });
 
@@ -270,21 +273,24 @@
     return out;
   }
   function falha(e) {
-    var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
-    mostraErro(m);
+    var m = (e && e.code === "permission-denied") ? "Não foi salvo: sem permissão para esta alteração. Confira se você entrou com a conta certa." : ("Não foi salvo: " + (e && e.message || e));
+    // Aviso fixo: só some quando a pessoa toca nele (o app escuta NC_ENVIO e mostra o aviso).
+    if (!ENV) mostraErro(m);
   }
+  // Grava e acompanha até o servidor confirmar. Não trava a tela: a promessa devolvida termina na hora.
+  function grava(cam, p) { if (ENV) ENV.acompanha(cam, p).catch(falha); else p.catch(falha); return Promise.resolve(); }
   function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
   var DB = {
     collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
       var r = fs.doc(p);
       return {
-        set: function (o) { r.set(o).catch(falha); return Promise.resolve(); },
+        set: function (o) { return grava(p, r.set(o)); },
         update: function (o) {
           var a = achata(o, [], []); if (!a.length) return Promise.resolve();
-          r.update.apply(r, a).catch(falha); return Promise.resolve();
+          return grava(p, r.update.apply(r, a));
         },
-        delete: function () { r.delete().catch(falha); return Promise.resolve(); },
+        delete: function () { return grava(p, r.delete()); },
         onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
     }

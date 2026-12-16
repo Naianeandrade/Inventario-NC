@@ -1,0 +1,6 @@
+rules_version = '2';
+service cloud.firestore { match /databases/{database}/documents {
+  match /proibido/{x} { allow read: if true; allow write: if false; }
+  match /{c}/{x} { allow read: if true; allow write: if c != 'proibido'; }
+  match /{c}/{x}/{s}/{y} { allow read, write: if true; }
+} }
