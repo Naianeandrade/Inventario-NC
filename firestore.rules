@@ -72,6 +72,17 @@ service cloud.firestore {
       allow create, update: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
       allow read, delete: if logado() && (resource.data.uid == eu() || adm());
     }
+    // Registro de quem baixou a "cópia de tudo": só Administrador cria, com o próprio nome e a hora do servidor.
+    // Ninguém altera nem apaga (nem o Administrador).
+    match /copias/{id} {
+      allow create: if adm() && request.resource.data.keys().hasOnly(['uid', 'email', 'nome', 'em', 'docs', 'bytes', 'app'])
+        && request.resource.data.uid == eu() && request.resource.data.email == email() && request.resource.data.em == request.time
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.docs is int && request.resource.data.bytes is int
+        && request.resource.data.app is string && request.resource.data.app.size() <= 20;
+      allow read: if adm();
+      allow update, delete: if false;
+    }
     match /projects/{p} {
       allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));
       allow create, update: if nv() >= 3;

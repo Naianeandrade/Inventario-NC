@@ -1,0 +1,48 @@
+COMO RESTAURAR A "CÓPIA DE TUDO" DA NC INVENTÁRIO
+=================================================
+
+O que é a cópia
+- Arquivo .nccopia baixado pelo Administrador em Equipe > Cópia de segurança.
+- Tem todos os dados do banco: acesso, pedidos, equipe, Cadastro Geral, tarefas, escala,
+  comunicados, reconhecimentos, histórico de alterações (quando existir), registro de cópias e
+  cada inventário com endereços, observações, inventariantes, pagamentos, problemas, fotos e
+  conversas (fotos e áudios vão dentro).
+- Fica de fora de propósito: "avisos" (endereço de aviso de cada aparelho; volta sozinho quando
+  a pessoa abre o app). Senhas e chaves não ficam no banco, então também não vão na cópia.
+- Trancada com a senha escolhida (AES-GCM 256 bits; chave tirada da senha com PBKDF2-SHA256,
+  600.000 voltas). Sem a senha não abre. Se alguém mexer no arquivo, ele não abre.
+- Cada cópia fica registrada (quem fez e a hora do servidor) e o registro não pode ser mudado nem apagado.
+
+Antes de tudo
+- Precisa de um computador com Node 20 ou mais novo.
+- Nesta pasta (.ferramentas): npm i firebase-admin@12
+- O arquivo copia.js (na raiz do app) é usado pelo roteiro; mantenha a pasta do app inteira.
+
+1) Conferir a cópia (não grava nada)
+   node restaurar.mjs nc-copia-AAAA-MM-DD-HHMM.nccopia --conferir
+   Pede a senha e mostra quantos itens tem cada parte.
+
+2) Testar a restauração num banco separado (recomendado sempre antes do passo 3)
+   npx firebase-tools@13 emulators:start --only firestore --project nc-teste
+   (em outra janela) node restaurar.mjs arquivo.nccopia --emulador 127.0.0.1:8080 --projeto nc-teste
+   Isso grava só no computador. O app de verdade não é tocado.
+
+3) Restaurar no banco de verdade (só em caso de perda de dados e com a autorização da Naiane)
+   - No console do Firebase: Configurações do projeto > Contas de serviço > Gerar nova chave privada.
+     Esse arquivo é secreto: não mande para ninguém, não coloque no GitHub, apague depois de usar.
+   - GOOGLE_APPLICATION_CREDENTIALS=/caminho/da/chave.json node restaurar.mjs arquivo.nccopia --producao --projeto inventario-nc-46116
+   - O roteiro pede para digitar o nome do projeto para confirmar.
+   - Por padrão só CRIA o que está faltando: nunca apaga nada e nunca muda um documento que já existe.
+     Pode rodar de novo sem duplicar (o que já existe é pulado).
+   - --sobrescrever troca os documentos existentes pelo conteúdo da cópia. Use só se tiver certeza.
+
+Limites e custos (plano gratuito Spark, sem cartão)
+- Cada cópia lê cada documento uma vez. O plano gratuito permite 50.000 leituras por dia.
+  Passando disso, o banco para de ler até o dia seguinte (para o app todo). Não gera cobrança.
+- Restaurar grava cada documento uma vez. O limite gratuito é 20.000 gravações por dia.
+  Se passar, rode de novo no dia seguinte: o roteiro continua de onde parou.
+- O arquivo pode ficar grande porque fotos e áudios vão dentro. Prefira baixar pelo notebook.
+- As contas de login (Google ou e-mail e senha) ficam no Firebase Authentication e não entram na cópia.
+  Quem entra com Google só precisa entrar de novo; a lista de quem tem acesso vem na cópia.
+- O código do app fica no GitHub (já tem cópia própria). As regras do banco ficam em firestore.rules.
+- Esqueceu a senha = a cópia não abre. Ninguém consegue recuperar.

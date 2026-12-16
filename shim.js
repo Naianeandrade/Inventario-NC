@@ -287,6 +287,18 @@
         delete: function () { r.delete().catch(falha); return Promise.resolve(); },
         onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
+    },
+    // Cópia de segurança (só Administrador): lê uma coleção inteira direto do servidor.
+    ler: function (p) {
+      return fs.collection(p).get({ source: "server" }).then(function (sn) {
+        return sn.docs.map(function (d) { return { id: d.id, data: d.data() }; });
+      });
+    },
+    // Registra quem baixou a cópia. A hora é a do servidor. Devolve o erro de verdade (não só o aviso na tela).
+    registraCopia: function (o) {
+      var u = auth.currentUser; if (!u) return Promise.reject(new Error("Entre de novo na conta."));
+      return fs.collection("copias").add({ uid: u.uid, email: String(u.email || "").toLowerCase(), nome: String(o.nome || "").slice(0, 80),
+        em: firebase.firestore.FieldValue.serverTimestamp(), docs: +o.docs || 0, bytes: +o.bytes || 0, app: String(o.app || "").slice(0, 20) });
     }
   };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
