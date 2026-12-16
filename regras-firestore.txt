@@ -32,6 +32,7 @@ service cloud.firestore {
         && getAfter(hDoc(request.resource.data.hist)).data.alvo == alvo
         && getAfter(hDoc(request.resource.data.hist)).data.uid == eu()
         && mudou().hasOnly(getAfter(hDoc(request.resource.data.hist)).data.campos.concat(['hist']));
+    }
     // Item 10: inventário arquivado. Conteúdo só o Administrador lê; ninguém altera (nem o Administrador) até restaurar.
     function arquivado(p) { return get(/databases/$(database)/documents/projects/$(p)).data.get('arq', false) == true; }
     function vivo(p) { return !arquivado(p); }
