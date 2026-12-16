@@ -41,6 +41,13 @@ service cloud.firestore {
       allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
       allow delete: if adm();
     }
+    // Item 12: sinal de "online" (só o horário). Cada pessoa grava só o próprio; a equipe lê. Ninguém apaga.
+    match /presenca/{uid} {
+      allow read: if nv() >= 1;
+      allow create, update: if nv() >= 1 && uid == eu()
+        && request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen is int;
+      allow delete: if false;
+    }
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
       allow create, update: if nv() >= 3;

@@ -1518,7 +1518,9 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],pres:{}};
+/* Item 12: última vez visto = o mais recente entre o perfil (versões antigas do app) e o sinal de presença. */
+const seenX=x=>Math.max(+(x&&x.seen)||0,+(G.pres[x&&x.id])||0);
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
@@ -1955,8 +1957,8 @@ function drawEq0(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick);v.addEventListener("input",e=>{if(e.target.id=="qeq"){ui.qeq=e.target.value;drawEqList()}});v.addEventListener("change",e=>{if(e.target.id=="feqf"){ui.feqF=e.target.value;drawEqList()}})}
 const ae=document.activeElement;if(ae&&(ae.id=="pnome"||ae.id=="nmail"||ae.id=="qeq")&&v.contains(ae)){drawEqList();return}
 const nm0=Q("#nmail")?Q("#nmail").value:"";
-const t=Date.now(),on=x=>t-(x.seen||0)<120000;
-const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
+const t=Date.now(),on=x=>t-seenX(x)<120000;
+const L=G.team.slice().sort((a,b)=>seenX(b)-seenX(a));const mine=G.team.find(x=>x.id==me.id)||{};
 const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
 const ac=+(ui.avcat||0),lb="cursor:pointer";
 v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
@@ -1967,10 +1969,10 @@ ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
-function eqListHtml(){const t=Date.now(),on=x=>t-(x.seen||0)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
-const L0=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
+function eqListHtml(){const t=Date.now(),on=x=>t-seenX(x)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
+const L0=G.team.slice().sort((a,b)=>seenX(b)-seenX(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
-return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":x.seen?"visto "+ago(x.seen):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
+return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":seenX(x)?"visto "+ago(seenX(x)):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
 function drawEqList(){const b=Q("#eqL");if(b)b.innerHTML=eqListHtml()}
 function funcOf(x){if(x.fixo)return "Administrador";const a=acOf(x);if(a)return a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[a.nivel||1];return x.funcao||"Inventariante"}
 function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
@@ -2010,6 +2012,11 @@ document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
 const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
+/* Item 12: o sinal de "online" a cada 45 s vai para presenca/{id} (documento pequeno, lido só por quem está na aba Equipe).
+   O perfil em team/{id} só é gravado ao abrir o app ou quando a pessoa muda algo, e não a cada 45 s para toda a equipe. */
+/* Enquanto as regras novas não estiverem publicadas, a presença é recusada e o app continua gravando no perfil como antes. */
+try{const r=dbm.doc("presenca/"+me.id);if(r.sinal)r.sinal({seen:o.seen}).then(ok=>{ui.presFalha=!ok});else ui.presFalha=true}catch(e){ui.presFalha=true}
+if(cur&&!extra&&ui.beatTeam&&ui.presFalha===false)return;ui.beatTeam=true;
 try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}const novo=Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:ehFixo(),nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o);G.team.push(Object.assign({id:me.id},novo));await dbm.doc("team/"+me.id).set(novo);try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 const dBR=s=>s?s.split("-").reverse().join("/"):"—";
@@ -2267,7 +2274,10 @@ canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.nam
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
 if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
-setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
+setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id);presSub()},500);
+/* Item 12: a presença só é escutada enquanto a aba Equipe está aberta e visível (é o único lugar que mostra "online"). */
+function presSub(){const q=!!dbm&&tab=="eq"&&!document.hidden;if(q&&!ui.presU){ui.presU=dbm.collection("presenca").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=+(d.data()||{}).seen;if(v)m[d.id]=v});G.pres=m;if(tab=="eq")drawEqList()},()=>{})}
+else if(!q&&ui.presU){try{ui.presU()}catch(e){}ui.presU=null}}
 /* ===== Link do endereço, botão Voltar e print ===== */
 function lnkEnd(h,id){return h.replace(/Endereço (\d{1,5}) \((Loja|Estoque)\)/g,(m,n,a)=>`<button type="button" class="alnk" data-goend="${+n}" data-ga="${a}" data-gp="${id}" title="Ver o endereço ${+n} (${a})">${m}</button>`)}
 function goEnd(n,ar,post){if(typeof ncGoEnd!="function"||!ncGoEnd(n,ar))return toast("O endereço "+n+" ("+ar+") não existe neste inventário.");
