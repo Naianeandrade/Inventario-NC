@@ -34,6 +34,7 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="shim.js"></script>
+<script src="copia.js"></script>
 <style>
 :root{--y:#cfae6b;--bg:#09090b;--pn:#131316;--z1:#101013;--z2:#17171b;--tx:#f3f4f6;--mu:#9ca3af;--ok:#22c55e;--rd:#ef4444;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
@@ -1518,7 +1519,7 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[]};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],copias:[]};
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
@@ -1966,7 +1967,7 @@ ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i
 </div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
-<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
+<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)+copiaBox()}
 function eqListHtml(){const t=Date.now(),on=x=>t-(x.seen||0)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
 const L0=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
@@ -1981,10 +1982,29 @@ const papNome=a=>a&&a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[(a&&a.nivel)||1];
 function admBox(nm0){if(!isAdm)return"";
 return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Pedidos de acesso (${G.pedidos.length})</h2>${G.pedidos.length?G.pedidos.slice().sort((a,b)=>(a.em||"")<(b.em||"")?-1:1).map(p=>`<div class="mem"><span class="mav">${avHtml(p,48)}</span><div class="mi"><b>${esc(p.nome||"Pessoa")}</b><span class="mu">${esc(p.email||"")} · ${dhm(p.em)}</span></div><select data-apn="${esc(p.id)}" aria-label="Função">${papOpts(1)}</select><button class="yb" data-ap="${esc(p.id)}">Aprovar</button><button class="ba dg" data-rp="${esc(p.id)}">Recusar</button></div>`).join(""):`<div class="mu">Nenhum pedido no momento.</div>`}
 <h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${papNome(a)}</span>${a.ver&&(a.nivel||1)<2?` <span class="mu">· ${(a.lojas||[]).length?esc(a.lojas.join(", ")):'<b style="color:#fca5a5">nenhuma loja</b>'}</span><button class="x" data-lojas="${esc(a.id)}">Lojas</button>`:""}<button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
+/* ---- cópia de segurança (só Administrador; copia.js) ---- */
+function copiaUlt(){const L=G.copias.slice().sort((a,b)=>((b.em&&b.em.toMillis?b.em.toMillis():0)-(a.em&&a.em.toMillis?a.em.toMillis():0)));return L[0]||null}
+function copiaBox(){if(!isAdm||!window.NC_COPIA)return"";const u=copiaUlt(),q=u&&u.em&&u.em.toMillis?u.em.toMillis():0;
+return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Cópia de segurança</h2><div class="mu" style="line-height:1.5">Baixa um arquivo com todos os dados do app: inventários, endereços, equipe, Cadastro Geral, pagamentos, conversas, fotos, áudios e históricos. O arquivo fica trancado com uma senha que você escolhe. Guarde o arquivo e a senha em lugares diferentes.</div><div class="mu" style="margin-top:8px">${u?`Última cópia: ${q?dhm(q):"agora"} por ${esc(nameOf(u.uid)||u.nome||"")}`:"Nenhuma cópia registrada ainda."}${u&&u.sha?` · código de conferência <b style="font-family:monospace">${esc(String(u.sha).slice(0,12))}</b>`:""}</div><div style="margin-top:10px"><button class="ba" data-copia="1">Baixar cópia de tudo</button></div></div>`}
+function copiaAbre(){if(!isAdm)return toast("Só o administrador pode baixar a cópia de tudo.");if(!window.NC_COPIA||!dbm||!dbm.ler)return toast("Não foi possível preparar a cópia neste aparelho.");
+modal(`<h2>Baixar cópia de tudo</h2><div style="line-height:1.5;color:#d1d5db">Escolha uma senha para trancar o arquivo. Sem ela ninguém consegue abrir a cópia, nem a NC. Anote a senha e guarde longe do arquivo.</div>${(()=>{const t=Date.now(),n=G.team.filter(x=>x.id!=me.id&&t-(x.seen||0)<120000).length;return n?`<div style="line-height:1.5;color:#f5b400;margin-top:8px">${n==1?"1 pessoa está":n+" pessoas estão"} usando o app agora. O que elas salvarem durante a cópia pode não entrar. Para a cópia sair completa, prefira um horário sem inventário em andamento.</div>`:""})()}<label>Senha (mínimo 10 caracteres)</label><input id="cpS1" type="password" autocomplete="new-password" maxlength="200"><label>Repita a senha</label><input id="cpS2" type="password" autocomplete="new-password" maxlength="200"><div class="mu" id="cpMs" style="margin-top:8px;min-height:18px"></div><div class="fa"><span class="sp"></span><button data-cpx="1">Cancelar</button><button class="yb" data-cpok="1">Baixar</button></div>`);
+const f=Q("#fm2"),ms=Q("#cpMs");let rod=false;
+f.onclick=async e=>{if(e.target.closest("[data-cpx]")){if(!rod){f.onclick=null;mclose()}return}if(!e.target.closest("[data-cpok]")||rod)return;
+const a=Q("#cpS1").value,b=Q("#cpS2").value;if(!NC_COPIA.senhaBoa(a)){ms.textContent="A senha precisa ter pelo menos 10 caracteres.";return}if(a!==b){ms.textContent="As duas senhas não são iguais.";return}
+rod=true;QA("#fm2 button,#fm2 input").forEach(x=>x.disabled=true);
+try{ms.textContent="Lendo os dados…";const obj=await NC_COPIA.coletar(dbm.ler,(c,n)=>{ms.textContent="Lendo os dados… "+n+" itens"});
+ms.textContent="Trancando o arquivo…";const blob=await NC_COPIA.cifrar(obj,a);
+ms.textContent="Registrando a cópia…";const sha=await NC_COPIA.codigo(blob);try{await dbm.registraCopia({nome:me.name||"",docs:obj.docs,bytes:blob.size,app:"",sha})}catch(er){throw new Error("Não foi possível registrar quem fez a cópia, por isso ela não foi baixada. Confira se as regras do Firebase já têm a parte das cópias.")}
+const d=new Date(),z=n=>String(n).padStart(2,"0"),nm="nc-copia-"+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())+".nccopia";
+const url=URL.createObjectURL(blob),l=document.createElement("a");l.href=url;l.download=nm;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+f.onclick=null;mclose();toast("Cópia baixada ✓ "+obj.docs+" itens"+(obj.faltou.length?" (sem: "+obj.faltou.join(", ")+")":""))}
+catch(er){rod=false;QA("#fm2 button,#fm2 input").forEach(x=>x.disabled=false);ms.textContent=(er&&er.message)||"Não foi possível fazer a cópia."}};
+setTimeout(()=>{const i=Q("#cpS1");if(i)i.focus()},30)}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
 if(e.target.closest("[data-avtog]")){ui.avOpen=!ui.avOpen;drawEq();return}
 const eo=e.target.closest("[data-eqon]");if(eo){ui.feqOn=!ui.feqOn;eo.classList.toggle("on",ui.feqOn);drawEqList();return}
+if(e.target.closest("[data-copia]")){copiaAbre();return}
 if(!isAdm&&e.target.closest("[data-ap],[data-rp],[data-addm],[data-rm],[data-rmeq]"))return toast("Só o administrador pode liberar acesso e mudar funções.");
 const ap=e.target.closest("[data-ap]");if(ap){const p=G.pedidos.find(x=>x.id==ap.dataset.ap);if(p&&p.email){const pv=papVal((Q('[data-apn="'+p.id+'"]')||{}).value),nv=pv.nivel;if(nv==4&&!await perguntar((p.nome||p.email)+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Aprovar como Administrador?",ok:"Sim, tornar Administrador",ico:"👑"}))return;await setDoc("acesso/"+String(p.email).toLowerCase(),{nome:p.nome||"",uid:p.id,nivel:nv,ver:pv.ver,por:me.id||"",em:now()});await delDoc("pedidos/"+p.id);toast((p.nome||p.email)+" aprovado(a) como "+pv.nome+".");if(pv.ver)lojasAbre(String(p.email).toLowerCase(),[])}return}
 const rp=e.target.closest("[data-rp]");if(rp){if(await perguntar("A pessoa continua sem acesso. Se ela pedir de novo, o pedido volta a aparecer.",{titulo:"Recusar pedido?",ok:"Recusar",perigo:true,ico:"✋"}))await delDoc("pedidos/"+rp.dataset.rp);return}
@@ -2265,7 +2285,7 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));gsubs.push(colSub("copias","copias",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
 /* ===== Link do endereço, botão Voltar e print ===== */
