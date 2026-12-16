@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script><script src="envio.js"></script>
+<script>
+firebase.initializeApp({projectId:"demo-envio",apiKey:"x"});const fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+const persist=fs.enablePersistence({synchronizeTabs:true}).then(()=>true,()=>false);NC_ENVIO.liga(fs,persist);
+window.W=(op,p,o)=>{const r=fs.doc(p);const pr=op=="set"?r.set(o):op=="upd"?r.update(o):r.delete();NC_ENVIO.acompanha(p,pr).catch(()=>{});return true};
+window.LOC=p=>fs.doc(p).get({source:"cache"}).then(d=>d.exists?d.data():null,()=>"sem-cache");
+window.PRONTO=persist;
+</script>
