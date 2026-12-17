@@ -18,7 +18,7 @@ await p.keyboard.press('Escape');
 // registro antigo (sem qmu) continua mostrando o nome guardado
 await p.evaluate(pa=>{const v=NC_ST.get(pa);const n=v.a+1;v.ov=Object.assign({},v.ov,{[n]:'contado'});v.qm=Object.assign({},v.qm,{[n]:{st:'contado',em:new Date().toISOString(),ini:'',por:'Bia Antiga'}});NC_FIRE()},x0.path);await p.waitForTimeout(500);
 await p.evaluate(n=>{selN=n;pickAddr()},x0.n+1);await p.waitForTimeout(300);
-ok(/por Bia Antiga/.test(await p.evaluate(()=>document.querySelector('.ctq')?.innerText||'')),'Registro antigo (sem a parte da conta) mostra o nome guardado antes');
+{const tA=await p.evaluate(()=>document.querySelector('.ctq')?.innerText||'');ok(/por Bia Antiga \(registro antigo, não conferido\)/.test(tA),'Registro antigo (sem a parte da conta) mostra o nome guardado com a marca "registro antigo, não conferido": '+tA.replace(/\s+/g,' '));}
 await p.keyboard.press('Escape');
 // nome falso em qm não engana quando há qmu: vale a conta que marcou
 await p.evaluate(([pa,n])=>{const v=NC_ST.get(pa);v.qm[n].por='Nome Falso';NC_FIRE()},[x0.path,x0.n]);await p.waitForTimeout(500);
