@@ -273,19 +273,33 @@
     var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
     mostraErro(m);
   }
-  function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
+  // Item 12: as escutas e gravações passam pelo contador de consumo (uso.js), quando ele existe.
+  var USO = window.NC_USO;
+  function colRef(q, chave) {
+    return {
+      where: function (f, o, v) { return colRef(q.where(f, o, v), chave + "|" + f + o + JSON.stringify(v)); },
+      onSnapshot: function () {
+        if (!USO) return q.onSnapshot.apply(q, arguments);
+        return USO.escuta(chave, false, function (a) { return q.onSnapshot.apply(q, a); }, arguments);
+      }
+    };
+  }
   var DB = {
-    collection: function (p) { return colRef(fs.collection(p)); },
+    collection: function (p) { return colRef(fs.collection(p), "c:" + p); },
     doc: function (p) {
       var r = fs.doc(p);
+      var conta = function (n) { if (USO) USO.grava(n); };
       return {
-        set: function (o) { r.set(o).catch(falha); return Promise.resolve(); },
+        set: function (o) { conta(); r.set(o).catch(falha); return Promise.resolve(); },
         update: function (o) {
           var a = achata(o, [], []); if (!a.length) return Promise.resolve();
-          r.update.apply(r, a).catch(falha); return Promise.resolve();
+          conta(); r.update.apply(r, a).catch(falha); return Promise.resolve();
         },
-        delete: function () { r.delete().catch(falha); return Promise.resolve(); },
-        onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
+        delete: function () { if (USO) USO.apaga(); r.delete().catch(falha); return Promise.resolve(); },
+        onSnapshot: function () {
+          if (!USO) return r.onSnapshot.apply(r, arguments);
+          return USO.escuta("d:" + p, true, function (a) { return r.onSnapshot.apply(r, a); }, arguments);
+        }
       };
     }
   };
@@ -297,6 +311,13 @@
     can: function () { return Promise.resolve(true); },
     nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };
+  // Soma o consumo estimado deste aparelho no total do dia (uso/{dia}); se o servidor recusar (regras antigas), tenta depois.
+  if (USO) USO.liga(function (d, m, x) {
+    if (!auth.currentUser) return false;
+    var inc = firebase.firestore.FieldValue.increment;
+    return fs.doc("uso/" + d).set({ m: m, l: inc(x.l), g: inc(x.g), e: inc(x.e), b: inc(x.b) }, { merge: true }).then(function () { return true; }, function () { return false; });
+  });
+
   window.claude = {
     use: function (k) {
       return persist.then(function () { return userReady; }).then(function () { return accReady; }).then(function () {
