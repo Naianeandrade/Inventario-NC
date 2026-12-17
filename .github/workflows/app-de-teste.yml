@@ -1,12 +1,13 @@
-# Publica o app SÓ no projeto Firebase de testes (nc-inventario-teste).
-# Roda apenas quando o ramo claude/app-de-teste recebe mudanças. Nunca toca o projeto de produção.
+# Publica o app SÓ no projeto Firebase de testes (nc-inventario-teste), sem chave guardada:
+# o GitHub prova quem é (Workload Identity Federation) e o Google só aceita este repositório
+# e este ramo (claude/app-de-teste). O main e a produção (inventario-nc-46116) não têm acesso.
 name: App de teste (projeto nc-inventario-teste)
 on:
   push:
     branches: [claude/app-de-teste]
-  workflow_dispatch:
 permissions:
   contents: read
+  id-token: write
 concurrency: app-de-teste
 jobs:
   publicar:
@@ -14,20 +15,23 @@ jobs:
     if: github.ref == 'refs/heads/claude/app-de-teste'
     env:
       PROJETO: nc-inventario-teste
-      SA: ${{ secrets.FIREBASE_SA_TESTE }}
+      PROVEDOR: projects/956454427386/locations/global/workloadIdentityPools/github/providers/app-teste
+      CONTA: publicar-teste@nc-inventario-teste.iam.gserviceaccount.com
     steps:
-      - name: Conferir a chave do projeto de testes
-        id: chave
-        run: |
-          if [ -z "$SA" ]; then echo "Falta o segredo FIREBASE_SA_TESTE (ver guia). Nada publicado."; echo "ok=0" >> "$GITHUB_OUTPUT"; exit 0; fi
-          echo "$SA" > "$RUNNER_TEMP/sa.json"
-          P=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['project_id'])" "$RUNNER_TEMP/sa.json")
-          if [ "$P" != "$PROJETO" ]; then echo "A chave não é do projeto de testes. Nada publicado."; rm -f "$RUNNER_TEMP/sa.json"; exit 1; fi
-          echo "ok=1" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        if: steps.chave.outputs.ok == '1'
+      - name: Entrar no projeto de testes sem chave
+        id: auth
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: nc-inventario-teste
+          workload_identity_provider: ${{ env.PROVEDOR }}
+          service_account: ${{ env.CONTA }}
+      - name: Acesso ainda não configurado
+        if: steps.auth.outcome != 'success'
+        run: echo "O acesso ao projeto de testes ainda não foi ligado (ver guia). Nada publicado."
       - name: Montar a pasta do site com a configuração de testes
-        if: steps.chave.outputs.ok == '1'
+        if: steps.auth.outcome == 'success'
         run: |
           mkdir -p site_teste
           cp -r *.html *.js *.png *.jpg *.svg *.webmanifest site_teste/
@@ -47,19 +51,15 @@ jobs:
           CFG
           grep -q '"nc-inventario-teste"' site_teste/config.js
           ! grep -rq "inventario-nc-46116" site_teste/config.js
+          rm -f site_teste/gha-creds-*.json
           cat > firebase.json <<'JSON'
           {"hosting":{"public":"site_teste","headers":[{"source":"**/@(sw.js|index.html|config.js)","headers":[{"key":"Cache-Control","value":"no-cache"}]}]},
            "firestore":{"rules":"firestore.rules"}}
           JSON
       - uses: actions/setup-node@v4
-        if: steps.chave.outputs.ok == '1'
+        if: steps.auth.outcome == 'success'
         with:
           node-version: 20
       - name: Publicar regras e app no projeto de testes
-        if: steps.chave.outputs.ok == '1'
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        if: steps.auth.outcome == 'success'
         run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --project "$PROJETO" --non-interactive
-      - name: Apagar a chave do executor
-        if: always()
-        run: rm -f "$RUNNER_TEMP/sa.json"
