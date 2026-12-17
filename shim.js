@@ -63,7 +63,7 @@
   function erroAuth(e) {
     var c = (e && e.code) || "";
     var M = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "Não existe conta com esse e-mail. Toque em Criar conta.",
-      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.", "auth/password-does-not-meet-requirements": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
       "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos e tente de novo.", "auth/network-request-failed": "Sem internet. Conecte para entrar.",
       "auth/operation-not-allowed": "Entrar com e-mail e senha ainda não foi ativado no Firebase." };
     return M[c] || ("Não foi possível: " + ((e && e.message) || c));
@@ -92,7 +92,7 @@
         '<input id="ncFoto" type="file" accept="image/*" capture="user" style="display:none"></label>' +
         '<input id="ncNome" placeholder="Seu nome completo" autocomplete="name" style="' + CSSI + '">' +
         '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
-        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password" style="' + CSSI + '">' +
+        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 8 caracteres, com letra e número)" autocomplete="new-password" style="' + CSSI + '">' +
         '<input id="ncSenha2" type="password" placeholder="Repita a senha" autocomplete="new-password" style="' + CSSI + '">' +
         '<button id="ncCriar" style="' + CSSB + '">Criar conta</button>' +
         '<div style="margin-top:10px"><button id="ncVoltar" style="' + CSSL + '">Já tenho conta · Entrar</button></div>';
@@ -129,7 +129,8 @@
       var nome = el("ncNome").value.trim(), em = el("ncEmail").value.trim(), se = el("ncSenha").value, se2 = el("ncSenha2").value;
       if (!nome) return msgL("Digite seu nome.");
       if (!em) return msgL("Digite seu e-mail.");
-      if (se.length < 6) return msgL("A senha precisa ter pelo menos 6 caracteres.");
+      // Item 15 (dez/2026): conta nova precisa de senha com 8 ou mais caracteres, com letras e números. Quem já tem conta entra como antes.
+      if (se.length < 8 || !/[A-Za-zÀ-ÿ]/.test(se) || !/[0-9]/.test(se)) return msgL("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
       if (se !== se2) return msgL("As duas senhas não são iguais.");
       if (!navigator.onLine) return msgL("Conecte na internet para criar a conta.");
       try { if (fotoNova) localStorage.setItem("nc-foto-pend", fotoNova); } catch (e) {}
