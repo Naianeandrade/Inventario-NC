@@ -323,6 +323,8 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 .esln{font-weight:700;font-size:15px}.eslq{background:var(--y);color:#111;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}.eslt{margin-left:auto;font-size:12px}
 .esls{transition:transform .2s;color:var(--mu)}.esl.on .esls{transform:rotate(90deg)}
 .eslb{display:none;border-top:1px solid #27272a;padding:2px 10px 6px}.esl.on .eslb{display:block}
+/* fotos novas baixadas ao abrir (item 12, dez/2026) */
+.fvc{filter:blur(3px);opacity:.75}.fvl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);color:var(--tx);padding:6px 12px;border-radius:8px;font-size:13px;white-space:nowrap}
 </style>
 <style id="unslop">
 /* unslop · direção: prático, firme, de chão de loja. Grafite quente + amarelo NC só onde importa. Grade de 4px. */
@@ -1458,27 +1460,41 @@ Object.keys(by).forEach(id=>{const x=D.r.filter(r=>r.id==id)[0];if(!x)return;con
 msel.clear();save();RS();RT();RM();if(typeof toast=="function")toast(nums.length+" endereço"+(nums.length==1?"":"s")+" cancelado"+(nums.length==1?"":"s")+".")}
 let cdX=null,cdN=0;
 const FMAX=5,fLista=(x,n)=>FOTOS[x.id+":"+n]||[];
+/* Item 12 (E, dez/2026): foto nova = miniatura pequena no registro da foto (aparece na hora para todos) + imagem inteira
+   em fotos_img/{id}, baixada só quando alguém abre a foto. Fotos antigas continuam como estão (imagem no próprio registro).
+   Sem internet, a foto tirada fica guardada no aparelho (envio pendente do Firebase) e sobe quando a internet voltar. */
+const FIMG={},FIMG_ESP={};
+const fMini=f=>f?(fOk(f.mini)?f.mini:fOk(f.img)?f.img:""):"";
+const fGrande=f=>f?(fOk(f.img)?f.img:fOk(FIMG[f.id])?FIMG[f.id]:""):"";
+function fReduz(d,mx,q){return new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);const o=c.toDataURL("image/jpeg",q);ok(fOk(o)?o:"")};im.onerror=()=>ok("");im.src=d})}
+/* Baixa a imagem inteira de uma foto nova (uma vez por aparelho e sessão; a cópia do Firebase no aparelho guarda depois). */
+function fBaixa(f){if(!f||!f.id||fGrande(f)||!db||!D)return Promise.resolve(fGrande(f));if(FIMG_ESP[f.id])return FIMG_ESP[f.id];
+const pj=D.id;FIMG_ESP[f.id]=new Promise(ok=>{let un=null,fim=false;const acaba=v=>{if(fim)return;fim=true;clearTimeout(t);setTimeout(()=>{try{un&&un()}catch(e){}},0);if(!v)delete FIMG_ESP[f.id];ok(v||"")};
+const t=setTimeout(()=>acaba(""),15000);
+try{un=db.doc("projects/"+pj+"/fotos_img/"+f.id).onSnapshot(sn=>{const d=sn&&sn.exists?(sn.data()||{}).img:"";if(fOk(d)){FIMG[f.id]=d;acaba(d)}else if(sn&&sn.metadata&&!sn.metadata.fromCache)acaba("")},()=>acaba(""))}catch(e){acaba("")}});
+return FIMG_ESP[f.id]}
 function fotoBtn(sel){if(!sel||sel.s=="cancelado")return"";const L=fLista(sel.x,sel.n),f=L[0],pode=!VER()&&!FECH&&!!window.NC_FOTO;if(!f&&!pode)return"";
-return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver as fotos de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fOk(f.img)?`<img src="${f.img}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?(L.length>1?"Fotos ("+L.length+")":"Ver foto"):"Tirar foto"}</span></button>`}
-function fotoMini(x,n){return Promise.all(fLista(x,n).filter(f=>fOk(f.img)).slice(0,FMAX).map(f=>new Promise(ok=>{const im=new Image();im.onload=()=>{let mx=900,q=.7,o="";for(let t=0;t<4;t++){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);o=c.toDataURL("image/jpeg",q);if(o.length<110000)break;mx*=.8;q-=.08}ok(o)};im.onerror=()=>ok("");im.src=f.img}))).then(a=>a.filter(fOk))}
+return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver as fotos de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fMini(f)?`<img src="${fMini(f)}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?(L.length>1?"Fotos ("+L.length+")":"Ver foto"):"Tirar foto"}</span></button>`}
+function fotoMini(x,n){return Promise.all(fLista(x,n).slice(0,FMAX).map(f=>fBaixa(f).then(g=>g||fMini(f)))).then(G=>Promise.all(G.filter(fOk).map(img=>new Promise(ok=>{const im=new Image();im.onload=()=>{let mx=900,q=.7,o="";for(let t=0;t<4;t++){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);o=c.toDataURL("image/jpeg",q);if(o.length<110000)break;mx*=.8;q-=.08}ok(o)};im.onerror=()=>ok("");im.src=img})))).then(a=>a.filter(fOk))}
 function fotoAddr(x,n){if(fLista(x,n).length)fotoVer(x,n,0);else fotoTira(x,n,"c")}
 async function fotoTira(x,n,modo){if(VER()||FECH||!window.NC_FOTO)return;const k=x.id+":"+n;if(fLista(x,n).length>=FMAX){ERR("Este endereço já tem "+FMAX+" fotos. Apague uma para colocar outra.");return}
 const r=await NC_FOTO(modo);if(!r||!fOk(r.d))return;
-const at=new Date().toISOString(),id=x.id+"_"+n+"_"+Date.now().toString(36),o={rid:x.id,n:n,area:x.area||area,img:r.d,by:r.by||"",nm:r.nm||"",at};
-FOTOS[k]=fLista(x,n).concat([Object.assign({id},o)]);const i=FOTOS[k].length-1;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n,i);
-if(db&&D){try{await db.doc("projects/"+D.id+"/fotos/"+id).set(o)}catch(e){FOTOS[k]=fLista(x,n).filter(f=>f.id!=id);RM();if(fotoCur)fotoVer(x,n,0);ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
+const at=new Date().toISOString(),id=x.id+"_"+n+"_"+Date.now().toString(36),mini=await fReduz(r.d,240,.6),o={rid:x.id,n:n,area:x.area||area,by:r.by||"",nm:r.nm||"",at};if(mini)o.mini=mini;else o.img=r.d;
+if(mini)FIMG[id]=r.d;FOTOS[k]=fLista(x,n).concat([Object.assign({id},o)]);const i=FOTOS[k].length-1;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n,i);
+if(db&&D){try{if(mini)await db.doc("projects/"+D.id+"/fotos_img/"+id).set({img:r.d,by:r.by||""});await db.doc("projects/"+D.id+"/fotos/"+id).set(o)}catch(e){FOTOS[k]=fLista(x,n).filter(f=>f.id!=id);RM();if(fotoCur)fotoVer(x,n,0);ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
 function fotoVer(x,n,i){const L=fLista(x,n);if(!L.length){close();return}i=Math.max(0,Math.min(L.length-1,i||0));const f=L[i];fotoCur={x,n,i};const pode=!VER()&&!FECH&&!!window.NC_FOTO,cheio=L.length>=FMAX,fm=$("fm");fm.dataset.id="";
 let quando="";try{quando=new Date(f.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}catch(e){}
 fm.innerHTML=`<h2>Endereço ${pad(n)} · ${L.length>1?"foto "+(i+1)+" de "+L.length:"foto"}</h2><div class="mu">${esc(x.area||area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>
-<div class="fvw">${fOk(f.img)?`<img class="fvi" src="${f.img}" alt="Foto ${i+1} do endereço ${pad(n)}">`:""}${L.length>1?`<button class="fvn pv" data-a="ftp" aria-label="Foto anterior">‹</button><button class="fvn nx" data-a="ftn" aria-label="Próxima foto">›</button>`:""}</div>
+<div class="fvw">${fGrande(f)?`<img class="fvi" src="${fGrande(f)}" alt="Foto ${i+1} do endereço ${pad(n)}">`:fMini(f)?`<img class="fvi fvc" src="${fMini(f)}" alt="Foto ${i+1} do endereço ${pad(n)} (carregando)"><span class="fvl" id="fvl">Carregando a foto…</span>`:""}${L.length>1?`<button class="fvn pv" data-a="ftp" aria-label="Foto anterior">‹</button><button class="fvn nx" data-a="ftn" aria-label="Próxima foto">›</button>`:""}</div>
 <div class="mu" style="font-size:12px;margin-top:6px">Tirada${f.nm?" por "+esc(f.nm):""}${quando?" em "+quando:""}</div>
-<div class="fvt">${L.map((g,j)=>`<button class="${j==i?"on":""}" data-a="fts" data-i="${j}" aria-label="Foto ${j+1}">${fOk(g.img)?`<img src="${g.img}" alt="">`:""}</button>`).join("")}${pode&&!cheio?`<span class="fvv" title="Ainda cabe${FMAX-L.length>1?"m":""} ${FMAX-L.length}">+${FMAX-L.length}</span>`:""}</div>
+<div class="fvt">${L.map((g,j)=>`<button class="${j==i?"on":""}" data-a="fts" data-i="${j}" aria-label="Foto ${j+1}">${fMini(g)?`<img src="${fMini(g)}" alt="">`:""}</button>`).join("")}${pode&&!cheio?`<span class="fvv" title="Ainda cabe${FMAX-L.length>1?"m":""} ${FMAX-L.length}">+${FMAX-L.length}</span>`:""}</div>
 <div class="mu" style="font-size:12px">${L.length} de ${FMAX} fotos${cheio&&pode?" · apague uma para colocar outra":""}</div>
-<div class="fa">${pode&&!cheio?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button><button data-a="ftg">Da galeria</button>':""}${pode?'<button class="dg" data-a="ftx">Apagar esta</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on")}
+<div class="fa">${pode&&!cheio?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button><button data-a="ftg">Da galeria</button>':""}${pode?'<button class="dg" data-a="ftx">Apagar esta</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on");
+if(!fGrande(f)&&fMini(f))fBaixa(f).then(g=>{if(!fotoCur||fotoCur.x!==x||fotoCur.n!==n||fotoCur.i!==i||!$("md").classList.contains("on"))return;if(g)fotoVer(x,n,i);else{const l=$("fvl");if(l)l.textContent="A foto aparece quando houver internet."}})}
 async function fotoApaga(){if(!fotoCur)return;const {x,n,i}=fotoCur,k=x.id+":"+n,L=fLista(x,n),f=L[i];if(!f)return;close();
 const ok=window.NC_PERG?await NC_PERG("A foto some para todo mundo.",{titulo:"Apagar esta foto do endereço "+pad(n)+"?",ok:"Apagar",perigo:true}):confirm("Apagar esta foto do endereço "+pad(n)+"?");if(!ok){fotoVer(x,n,i);return}
 FOTOS[k]=L.filter(g=>g!==f);if(!FOTOS[k].length)delete FOTOS[k];RM();if(FOTOS[k])fotoVer(x,n,Math.min(i,FOTOS[k].length-1));
-if(db&&D&&f.id){try{await db.doc("projects/"+D.id+"/fotos/"+f.id).delete()}catch(e){FOTOS[k]=L;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
+if(db&&D&&f.id){try{await db.doc("projects/"+D.id+"/fotos/"+f.id).delete();if(f.mini)await db.doc("projects/"+D.id+"/fotos_img/"+f.id).delete()}catch(e){FOTOS[k]=L;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
 $("fm").addEventListener("click",e=>{const b=e.target.closest("[data-a^=ft]");if(!b||!fotoCur)return;const a=b.dataset.a,{x,n,i}=fotoCur,L=fLista(x,n).length;
 if(a=="ftc")fotoTira(x,n,"c");else if(a=="ftg")fotoTira(x,n,"g");else if(a=="ftx")fotoApaga();else if(a=="fts")fotoVer(x,n,+b.dataset.i);else if(a=="ftp")fotoVer(x,n,(i-1+L)%L);else if(a=="ftn")fotoVer(x,n,(i+1)%L)});
 document.addEventListener("keydown",e=>{if(!fotoCur||!$("md").classList.contains("on")||!$("fm").querySelector(".fvw"))return;const {x,n,i}=fotoCur,L=fLista(x,n).length;if(L<2)return;if(e.key=="ArrowRight")fotoVer(x,n,(i+1)%L);else if(e.key=="ArrowLeft")fotoVer(x,n,(i-1+L)%L)});

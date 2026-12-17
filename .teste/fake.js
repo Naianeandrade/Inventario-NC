@@ -2,7 +2,7 @@
 const _q=new URLSearchParams(location.search);window.NC_NIVEL=+(_q.get("nv")||4);window.NC_VER=_q.get("ver")=="1";window.NC_LOJAS=[];
 const ST=new Map(), L=new Set();
 const parent=p=>p.split('/').slice(0,-1).join('/');
-const snapDoc=p=>({id:p.split('/').pop(),exists:ST.has(p),data:()=>ST.has(p)?JSON.parse(JSON.stringify(ST.get(p))):undefined,ref:{path:p}});
+const snapDoc=p=>({id:p.split('/').pop(),exists:ST.has(p),metadata:{fromCache:false,hasPendingWrites:false},data:()=>ST.has(p)?JSON.parse(JSON.stringify(ST.get(p))):undefined,ref:{path:p}});
 function colDocs(p,ws){return [...ST.keys()].filter(k=>parent(k)===p).map(snapDoc).filter(d=>ws.every(([f,o,v])=>d.data()[f]===v))}
 function fire(){L.forEach(l=>l())}
 function deep(a,b){for(const k in b){if(b[k]&&typeof b[k]=='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]=='object')deep(a[k],b[k]);else a[k]=b[k]}return a}
