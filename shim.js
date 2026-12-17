@@ -83,7 +83,7 @@
       tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
       document.body.appendChild(tela);
     }
-    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
+    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">NC Inventário</h1>';
     var h;
     if (modo === "criar") {
       h = cab + '<div style="color:#9ca3af">Criar conta</div>' +
