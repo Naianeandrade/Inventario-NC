@@ -15,6 +15,6 @@ const DB={APAGA:{__ncApaga:1},lote:ops=>{ops.forEach(x=>{const d=DB.doc(x.p);x.t
 DB.ler=p=>Promise.resolve(colDocs(p,[]).map(d=>({id:d.id,data:d.data()})));
 DB.registraCopia=o=>{if(window.NC_COPIA_FALHA)return Promise.reject(Object.assign(new Error('x'),{code:'permission-denied'}));const t=Date.now();ST.set('copias/c'+t,{uid:'u1',email:'admin@exemplo',nome:o.nome||'',em:{toMillis:()=>t},docs:o.docs,bytes:o.bytes,app:'',sha:o.sha});setTimeout(fire);return Promise.resolve()};
 const U={me:()=>Promise.resolve({id:'u1',name:'Naiane',email:'admin@exemplo'}),isOwner:()=>Promise.resolve(true),canEdit:()=>Promise.resolve(true),can:()=>Promise.resolve(true),nivel:()=>Promise.resolve(window.NC_NIVEL)};
-window.NC_ST=ST;window.NC_FIRE=fire;window.NC_SAIR=()=>{};
+if(window.NC_PRE)Object.keys(window.NC_PRE).forEach(k=>ST.set(k,window.NC_PRE[k]));window.NC_ST=ST;window.NC_FIRE=fire;window.NC_SAIR=()=>{};
 window.claude={use:k=>Promise.resolve(k=='db'?DB:k=='user'?U:null)};
 })();

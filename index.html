@@ -1659,9 +1659,11 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],copias:[],pres:{},uso:{}};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],copias:[],pres:{},uso:{},contas:[]};
 /* Item 12: última vez visto = o mais recente entre o perfil (versões antigas do app) e o sinal de presença. */
 const seenX=x=>Math.max(+(x&&x.seen)||0,+(G.pres[x&&x.id])||0);
+/* item 4 (dez/2026): o e-mail de cada conta fica em contas/{uid}, que só a própria pessoa e a administração leem */
+const mailOf=x=>((G.contas.find(c=>c.id==x.id)||{}).email)||x.email||"";
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
@@ -2241,13 +2243,13 @@ ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
 <div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+(isAdm?usoHtml():"")+admBox(nm0)+copiaBox()}
 function eqListHtml(){const t=Date.now(),on=x=>t-seenX(x)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
-const L0=G.team.slice().sort((a,b)=>seenX(b)-seenX(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
+const L0=G.team.slice().sort((a,b)=>seenX(b)-seenX(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+mailOf(x)).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
 return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":seenX(x)?"visto "+ago(seenX(x)):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
 function drawEqList(){const b=Q("#eqL");if(b)b.innerHTML=eqListHtml()}
 function funcOf(x){if(x.fixo)return "Administrador";const a=acOf(x);if(a)return a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[a.nivel||1];return x.funcao||"Inventariante"}
-function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
-function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${x.email?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel,a.ver&&(a.nivel||1)<2)}</select>`}
+function acOf(x){return G.acesso.find(a=>a.id==String(mailOf(x)).toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
+function papSel(x){if(x.fixo)return `<span class="mu">Administrador (fixo)</span>`;const a=acOf(x);if(!a)return `<span class="mu">${mailOf(x)?"sem acesso":""}</span>`;return `<select data-fm="${esc(a.id)}" data-uid="${x.id}" aria-label="Função de ${esc(x.nome||"")}">${papOpts(a.nivel,a.ver&&(a.nivel||1)<2)}</select>`}
 const papOpts=(v,ver)=>`<option value="v"${ver?" selected":""}>Só visualizar</option>`+[1,2,3,4].map(n=>`<option value="${n}"${!ver&&(v||1)==n?" selected":""}>${PAP[n]}</option>`).join("");
 const papVal=x=>x=="v"?{nivel:1,ver:true,nome:"Só visualizar"}:{nivel:+x||1,ver:false,nome:PAP[+x||1]};
 const papNome=a=>a&&a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[(a&&a.nivel)||1];
@@ -2300,9 +2302,16 @@ document.addEventListener("input",e=>{if(e.target.id=="pnome"){ui.pnome=e.target
 document.addEventListener("keydown",e=>{if(e.target.id=="pnome"&&e.key=="Enter"){e.preventDefault();salvaNome()}});
 document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.closest("[data-fm]");if(f&&isAdm){const pv=papVal(f.value),nv=pv.nivel;if(nv==4){const x=G.team.find(t=>t.id==f.dataset.uid)||{};if(!await perguntar((x.nome||"Essa pessoa")+" vai poder aprovar pessoas, mudar funções, ver pagamentos e excluir inventários.",{titulo:"Tornar Administrador?",ok:"Sim, tornar Administrador",ico:"👑"})){draw();return}}await updDoc("acesso/"+f.dataset.fm,{nivel:nv,ver:pv.ver});if(f.dataset.uid)await updDoc("team/"+f.dataset.uid,{funcao:pv.nome});toast("Função alterada para "+pv.nome+".");if(pv.ver){const a=G.acesso.find(x=>x.id==f.dataset.fm);lojasAbre(f.dataset.fm,(a&&a.lojas)||[])}}});
 /* Só grava depois de ler a equipe no servidor: antes disso o app achava que o perfil não existia e voltava o desenho padrão. */
+/* guarda o próprio e-mail em contas/{uid}; só depois que o servidor confirmou, tira o e-mail do perfil que a equipe toda lê */
+async function contaGrava(cur){if(ui.contaOk||!me.email||!me.id)return;ui.contaOk=true;
+try{await dbm.doc("contas/"+me.id).set({email:String(me.email).toLowerCase()});if(cur&&cur.email)await dbm.doc("team/"+me.id).update({email:""})}catch(e){ui.contaOk=false}}
+/* administração: passa para contas/{uid} os e-mails que ainda estão nos perfis antigos (copia primeiro, confere, depois tira do perfil) */
+async function contasMigra(){if(!isAdm||ui.contaMig||!ui.contasOk||!ui.teamOk)return;ui.contaMig=true;
+for(const x of G.team.filter(t=>t.email)){const em=String(x.email).toLowerCase(),c=G.contas.find(k=>k.id==x.id);
+if(c&&c.email&&c.email!=em)continue;try{if(!c)await dbm.doc("contas/"+x.id).set({email:em});await dbm.doc("team/"+x.id).update({email:""})}catch(e){}}}
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
-const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
+const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now()},extra||{});contaGrava(cur);
 /* Item 12: o sinal de "online" a cada 45 s vai para presenca/{id} (documento pequeno, lido só por quem está na aba Equipe).
    O perfil em team/{id} só é gravado ao abrir o app ou quando a pessoa muda algo, e não a cada 45 s para toda a equipe. */
 /* Enquanto as regras novas não estiverem publicadas, a presença é recusada e o app continua gravando no perfil como antes. */
@@ -2592,8 +2601,8 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};window.NC_MEID=()=>me.id||"";window.NC_TOAST=m=>toast(m);
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));/* Item 12 (D): abre com os últimos 60 dias; tarefas em aberto e comunicados fixados ou importantes sempre vêm. Correção 3: visitante não lê. */
-if(!VER2()){gsubs.push(...antSub("tarefas","tarefas",[[["at",">=",ANT_CUT]],[["st","!=","feito"]],[["feitoEm",">=",ANT_CUT]]]));gsubs.push(...antSub("escala","escala",[[["data",">=",ANT_DIA]]]));gsubs.push(...antSub("comunicados","comunicados",[[["at",">=",ANT_CUT]],[["fixado","==",true]],[["imp","==",true]]]));gsubs.push(...antSub("reconhecimentos","rec",[[["at",">=",ANT_CUT]]]))}if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));gsubs.push(colSub("copias","copias",G));
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd);contasMigra()}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));/* Item 12 (D): abre com os últimos 60 dias; tarefas em aberto e comunicados fixados ou importantes sempre vêm. Correção 3: visitante não lê. */
+if(!VER2()){gsubs.push(...antSub("tarefas","tarefas",[[["at",">=",ANT_CUT]],[["st","!=","feito"]],[["feitoEm",">=",ANT_CUT]]]));gsubs.push(...antSub("escala","escala",[[["data",">=",ANT_DIA]]]));gsubs.push(...antSub("comunicados","comunicados",[[["at",">=",ANT_CUT]],[["fixado","==",true]],[["imp","==",true]]]));gsubs.push(...antSub("reconhecimentos","rec",[[["at",">=",ANT_CUT]]]))}if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));gsubs.push(colSub("copias","copias",G));gsubs.push(colSub("contas","contas",G,()=>{ui.contasOk=true;contasMigra()}));
 /* Item 12: total estimado do mês (só o Administrador lê; as regras também só deixam o Administrador ler). */
 gsubs.push(dbm.collection("uso").where("m","==",usoDia().slice(0,7)).onSnapshot(sn=>{const m={};sn.docs.forEach(d=>m[d.id]=d.data()||{});G.uso=m;ui.usoEm=Date.now();usoAlerta();if(tab=="eq")usoRedesenha()},()=>{}))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
