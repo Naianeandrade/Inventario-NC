@@ -1,0 +1,65 @@
+# Publica o app SÓ no projeto Firebase de testes (nc-inventario-teste).
+# Roda apenas quando o ramo claude/app-de-teste recebe mudanças. Nunca toca o projeto de produção.
+name: App de teste (projeto nc-inventario-teste)
+on:
+  push:
+    branches: [claude/app-de-teste]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: app-de-teste
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/claude/app-de-teste'
+    env:
+      PROJETO: nc-inventario-teste
+      SA: ${{ secrets.FIREBASE_SA_TESTE }}
+    steps:
+      - name: Conferir a chave do projeto de testes
+        id: chave
+        run: |
+          if [ -z "$SA" ]; then echo "Falta o segredo FIREBASE_SA_TESTE (ver guia). Nada publicado."; echo "ok=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          P=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['project_id'])" "$RUNNER_TEMP/sa.json")
+          if [ "$P" != "$PROJETO" ]; then echo "A chave não é do projeto de testes. Nada publicado."; rm -f "$RUNNER_TEMP/sa.json"; exit 1; fi
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.chave.outputs.ok == '1'
+      - name: Montar a pasta do site com a configuração de testes
+        if: steps.chave.outputs.ok == '1'
+        run: |
+          mkdir -p site_teste
+          cp -r *.html *.js *.png *.jpg *.svg *.webmanifest site_teste/
+          cat > site_teste/config.js <<'CFG'
+          // Configuração do PROJETO DE TESTES (nc-inventario-teste). Não é a produção.
+          window.NC_CONFIG = {
+            firebase: {
+              apiKey: "AIzaSyCCPDm4OrOOhviwraqTGBs0Bdi0smrpr-s",
+              authDomain: "nc-inventario-teste.firebaseapp.com",
+              projectId: "nc-inventario-teste",
+              storageBucket: "nc-inventario-teste.firebasestorage.app",
+              messagingSenderId: "956454427386",
+              appId: "1:956454427386:web:22bfc052f0d72ec23e0743"
+            },
+            vapidKey: ""
+          };
+          CFG
+          grep -q '"nc-inventario-teste"' site_teste/config.js
+          ! grep -rq "inventario-nc-46116" site_teste/config.js
+          cat > firebase.json <<'JSON'
+          {"hosting":{"public":"site_teste","headers":[{"source":"**/@(sw.js|index.html|config.js)","headers":[{"key":"Cache-Control","value":"no-cache"}]}]},
+           "firestore":{"rules":"firestore.rules"}}
+          JSON
+      - uses: actions/setup-node@v4
+        if: steps.chave.outputs.ok == '1'
+        with:
+          node-version: 20
+      - name: Publicar regras e app no projeto de testes
+        if: steps.chave.outputs.ok == '1'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --project "$PROJETO" --non-interactive
+      - name: Apagar a chave do executor
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
