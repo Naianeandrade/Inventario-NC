@@ -3,7 +3,7 @@ const _q=new URLSearchParams(location.search);window.NC_NIVEL=+(_q.get("nv")||4)
 const ST=new Map(), L=new Set(), ATV={};window.NC_ATIVAS=ATV;
 const parent=p=>p.split('/').slice(0,-1).join('/');
 const snapDoc=p=>({id:p.split('/').pop(),exists:ST.has(p),data:()=>ST.has(p)?JSON.parse(JSON.stringify(ST.get(p))):undefined,ref:{path:p}});
-function colDocs(p,ws){return [...ST.keys()].filter(k=>parent(k)===p).map(snapDoc).filter(d=>ws.every(([f,o,v])=>d.data()[f]===v))}
+function colDocs(p,ws){return [...ST.keys()].filter(k=>parent(k)===p).map(snapDoc).filter(d=>ws.every(([f,o,v])=>{const x=d.data()[f];if(o=='!=')return x!==undefined&&x!==v;if(x===undefined)return false;return o=='=='?x===v:o=='>='?x>=v:o=='<='?x<=v:o=='>'?x>v:o=='<'?x<v:o=='in'?v.includes(x):x===v}))}
 function fire(){L.forEach(l=>l())}
 function deep(a,b){for(const k in b){if(b[k]&&typeof b[k]=='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]=='object')deep(a[k],b[k]);else a[k]=b[k]}return a}
 function col(p,ws){return{where:(f,o,v)=>col(p,ws.concat([[f,o,v]])),onSnapshot:function(){const cb=[...arguments].find(x=>typeof x=='function');const l=()=>{const docs=colDocs(p,ws);cb({docs,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]})};L.add(l);ATV[p]=(ATV[p]||0)+1;setTimeout(l,0);return()=>{if(L.delete(l))ATV[p]--}}}}
