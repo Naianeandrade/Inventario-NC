@@ -68,6 +68,6 @@ await t('Líder marca entrada e saída de quem está ativo','PERMITIDO',()=>upda
 await t('Coordenação lança hora extra e diária de quem está ativo','PERMITIDO',()=>updateDoc(P1(coo),{extra:30,diaria:120}));
 await t('Administrador marca como pago','PERMITIDO',()=>updateDoc(P1(adm),{pago:'2026-12-14'}));
 await t('Líder cadastra pessoa nova no inventário','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/people/444'),{nome:'D',cpf:'444',pix:'d@pix',ent:'',sai:'',extra:0,pago:''}));
-await t('Administrador ainda pode apagar (só ele)','PERMITIDO',()=>deleteDoc(P1(adm)));
+await t('Administrador ainda pode apagar (só ele) (item 23: agora bloqueado)','NEGADO',()=>deleteDoc(P1(adm)));
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');
 await env.cleanup();process.exit(falhou?1:0);

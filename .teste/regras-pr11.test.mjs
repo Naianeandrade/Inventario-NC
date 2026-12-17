@@ -64,6 +64,6 @@ await t('Coordenação cadastra pessoa nova no cadastro geral','PERMITIDO',()=>s
 await t('Inventariante marca contagem','PERMITIDO',()=>updateDoc(doc(inv,'projects/p1/ranges/r1'),{'ov.3':'contado','qm.3':{st:'contado'}}));
 await t('Líder regrava o grupo de endereços','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/ranges/r1'),{a:1,b:12,area:'Loja',ov:{},qm:{},cont:'',sit:'ativo',desc:'y'}));
 await t('Inventariante manda mensagem normal','PERMITIDO',()=>setDoc(doc(inv,'projects/p1/posts/x5'),{kind:'msg',by:'uInv',text:'oi'}));
-await t('Administrador apaga pagamento','PERMITIDO',()=>deleteDoc(doc(adm,'projects/p1/people/111')));
+await t('Administrador apaga pagamento (item 23: agora bloqueado)','NEGADO',()=>deleteDoc(doc(adm,'projects/p1/people/111')));
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');
 await env.cleanup();process.exit(falhou?1:0);

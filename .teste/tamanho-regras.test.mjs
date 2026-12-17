@@ -27,7 +27,7 @@ await t('Faixa com descrição normal','PERMITIDO',()=>setDoc(doc(lid,'projects/
 await t('Inventariante muda situação de endereço','PERMITIDO',()=>updateDoc(doc(inv,'projects/p1/ranges/r1'),{'ov.3':'contado'}));
 await t('Observação de 200 letras','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/obs/o'),{area:'Loja',t:X(200),k:'alerta'}));
 await t('Linha de andamento com 600 pontos','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/meta/progresso'),{p:Array.from({length:600},()=>({t:'x',lc:1,lt:2,ec:1,et:2}))}));
-await t('Coordenação apaga dado de meta (excluir inventário)','PERMITIDO',()=>deleteDoc(doc(coo,'projects/p1/meta/progresso')));
+await t('Coordenação apaga dado de meta (excluir inventário) (item 23: agora bloqueado)','NEGADO',()=>deleteDoc(doc(coo,'projects/p1/meta/progresso')));
 await t('Cadastro de pessoa normal','PERMITIDO',()=>setDoc(doc(coo,'pessoas/111'),{nome:'Ana Souza',cpf:'11122233344',pix:'ana@pix.com',nasc:'1990-01-01'}));
 console.log('--- o que passa do limite é recusado');
 await t('Mensagem de 5.000 letras','NEGADO',()=>setDoc(doc(inv,'projects/p1/posts/a'),msg({text:X(5000)})));

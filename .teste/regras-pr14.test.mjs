@@ -58,7 +58,7 @@ await t('Coordenação regrava o Cadastro Geral (formulário inteiro) com regist
 await t('Coordenação salva o valor da diária com registro','PERMITIDO',()=>L(coo,'uCoo','projects/p1/meta/pagamento',{diaria:120,hextra:15,em:'2026-12-16',por:'uCoo'},{tipo:'set'}));
 await t('Coordenação mexe no estado do inventário (não precisa de registro)','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/meta/progresso'),{p:[]}));
 await t('Administrador lê o histórico','PERMITIDO',()=>getDocs(query(collection(adm,'historico'),where('inv','==','p1'))));
-await t('Administrador registra exclusão junto com a exclusão','PERMITIDO',async()=>{const b=writeBatch(adm);b.set(doc(adm,'historico/hd'),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'exclusao',alvo:'pessoas/111',inv:'',ref:'Ana',campos:['nome'],antes:{nome:'Ana'},depois:{nome:''}});b.delete(doc(adm,'pessoas/111'));await b.commit()});
+await t('Administrador registra exclusão junto com a exclusão (id fixo do item 23)','PERMITIDO',async()=>{const b=writeBatch(adm);b.set(doc(adm,'historico/exc-pessoas-111-0'),{uid:'uAdm',nome:'X',nivel:4,em:serverTimestamp(),acao:'exclusao',alvo:'pessoas/111',inv:'',ref:'Ana',campos:['nome'],antes:{nome:'Ana'},depois:{nome:''}});b.delete(doc(adm,'pessoas/111'));await b.commit()});
 await t('Inventariante marca contagem (não precisa de registro)','PERMITIDO',async()=>{await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'projects/p1/ranges/r1'),{a:1,b:9,area:'Loja',ov:{},qm:{},cont:'',sit:'ativo'}));await updateDoc(doc(inv,'projects/p1/ranges/r1'),{'ov.3':'contado'})});
 console.log(falhou?`\n${falhou} TESTE(S) COM RESULTADO DIFERENTE DO ESPERADO`:'\nTODOS OS TESTES DERAM O RESULTADO ESPERADO');
 await env.cleanup();process.exit(falhou?1:0);

@@ -63,5 +63,5 @@ await t('Líder cria faixa','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/ranges/r
 await t('Coordenação edita faixa ativa','PERMITIDO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),{desc:'outra'}));
 await t('Gravação do endereço inteiro (como o app faz) arquivando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r1'),Object.assign({},R,arq('uCoo'))));
 await t('Gravação do endereço inteiro restaurando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r2'),Object.assign({},R,{a:11,b:20,arqEm:'x',arqPor:'uCoo',arqNm:'Coo',arqMot:'teste'},vol('uCoo'))));
-await t('Inventário inteiro excluído pelo Administrador (como hoje)','PERMITIDO',()=>deleteDoc(doc(adm,'projects/p1/ranges/r1')));
+await t('Inventário inteiro excluído pelo Administrador (item 23: agora bloqueado)','NEGADO',()=>deleteDoc(doc(adm,'projects/p1/ranges/r1')));
 console.log(n+' testes, '+falhou+' falharam');await env.cleanup();process.exit(falhou?1:0);

@@ -1764,7 +1764,7 @@ return{uid:me.id||"",nome:String(me.name||"").slice(0,120),nivel:NV2(),em:horaSr
 window.NC_ANOTA=(p,antes,depois,t)=>AUD.test(p)?audLog(p,depois,t,antes||null):null;
 const ehSentinela=o=>Object.values(o||{}).some(v=>v&&typeof v=="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype);/* hora do servidor (retirar/reativar) não vai para a fila guardada no aparelho */
 async function WL(p,o,t,opt){try{if(dbm.fila&&!ehSentinela(o)&&(t=="upd"||(t=="set"&&opt&&opt.seNaoExiste))){await(t=="upd"?dbm.doc(p).update(o):dbm.doc(p).set(o,opt));return true}
-const h=uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
+const h=t=="del"?"exc-"+p.split("/").join("-")+"-"+String((audAntes(p)||{}).hist||"0"):uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
 if(dbm.lote)await dbm.lote(ops);else for(const x of ops){const d=dbm.doc(x.p);await(x.t=="del"?d.delete():x.t=="set"?d.set(x.o):d.update(x.o))}return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}}
 const setDoc=(p,o,opt)=>AUD.test(p)?WL(p,o,"set",opt):W(p,d=>d.set(o,opt)),updDoc=(p,o)=>AUD.test(p)?WL(p,o,"upd"):W(p,d=>d.update(o)),delDoc=p=>AUD.test(p)?WL(p,{},"del"):W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";

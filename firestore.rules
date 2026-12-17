@@ -25,6 +25,11 @@ service cloud.firestore {
     // do histórico criado na mesma gravação (campo hist), feito por quem está logado e listando o que mudou.
     function hDoc(h) { return /databases/$(database)/documents/historico/$(h); }
     function mudou() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
+    // Item 23: exclusão só passa com o registro dela criado na mesma gravação, por quem exclui.
+    function excAnotada(alvo, h) {
+      return !exists(hDoc(h)) && existsAfter(hDoc(h)) && getAfter(hDoc(h)).data.acao == 'exclusao'
+        && getAfter(hDoc(h)).data.alvo == alvo && getAfter(hDoc(h)).data.uid == eu();
+    }
     function anotado(alvo) {
       return request.resource.data.get('hist', '') is string && request.resource.data.get('hist', '') != ''
         && !exists(hDoc(request.resource.data.hist)) && existsAfter(hDoc(request.resource.data.hist))
@@ -123,7 +128,9 @@ service cloud.firestore {
       allow read: if nv() >= 2;
       allow create: if nv() >= 2 && request.resource.data.get('cpf', '') == cpf && pessoaOk() && anotado('pessoas/' + cpf);
       allow update: if (adm() || (nv() >= 3 && !mexe(['pix', 'cpf']))) && pessoaOk() && anotado('pessoas/' + cpf);
-      allow delete: if adm();
+      // Item 23: excluir do Cadastro Geral só o Administrador, e só junto com o registro da exclusão no histórico
+      // (id fixo: exc-pessoas-{cpf}-{hist}). Sem o registro, a exclusão é recusada.
+      allow delete: if adm() && excAnotada('pessoas/' + cpf, 'exc-pessoas-' + cpf + '-' + string(resource.data.get('hist', '0')));
     }
     // item 20: histórico de alterações. Só o administrador lê; ninguém altera nem apaga.
     // Cada registro só entra junto com a mudança que ele descreve (o documento alterado aponta para ele em "hist").
@@ -217,7 +224,8 @@ service cloud.firestore {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
         allow create, update: if nv() >= 3 && vivo(p) && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'))
           && (!('p' in request.resource.data) || (request.resource.data.p is list && request.resource.data.p.size() <= 1000));
-        allow delete: if vivo(p) && ((nv() >= 3 && d != 'pagamento') || adm());
+        // Item 23: pagamento, estado e andamento não são excluídos por ninguém pelo app.
+        allow delete: if false;
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
@@ -229,7 +237,8 @@ service cloud.firestore {
           (nv() >= 3 && arqOk())
           || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
           || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
-        allow delete: if adm() && vivo(p);
+        // Item 23: faixa só é arquivada; ninguém exclui (nem o Administrador do app).
+        allow delete: if false;
       }
       // Registro de cada arquivamento/restauração de faixa: quem, hora do servidor e motivo. Ninguém altera nem apaga.
       match /arquivo/{a} {
@@ -256,7 +265,8 @@ service cloud.firestore {
             && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')))
           && anotado('projects/' + p + '/people/' + c);
         allow update: if aberto(p) && vivo(p) && pessoaOk() && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
-        allow delete: if adm() && vivo(p);
+        // Item 23: pessoa do inventário só é retirada (ret); ninguém exclui (nem o Administrador do app).
+        allow delete: if false;
         function ativo() { return resource.data.get('ret', false) != true; }
         function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot', 'hist']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
         function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor', 'hist']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
