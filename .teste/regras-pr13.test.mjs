@@ -12,7 +12,7 @@ const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisab
  await S('projects/p1/meta/estado',{fechado:false});await S('pessoas/111',{nome:'Ana',cpf:'111',pix:'ana@pix'});
 })};
 const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
-const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','naianeandrade1720@gmail.com');
+const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','adm-fixo@x.com');
 const P1=c=>doc(c,'projects/p1/people/111'),RT=c=>doc(c,'projects/p1/people/222');
 const ler=async p=>{let r;await env.withSecurityRulesDisabled(async c=>{r=(await getDoc(doc(c.firestore(),p))).data()});return r};
 let falhou=0;const t=async(n,esp,f)=>{await seed();let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+n)};

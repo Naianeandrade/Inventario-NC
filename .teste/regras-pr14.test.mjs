@@ -11,7 +11,7 @@ const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisab
  await S('historico/velho',{uid:'uLid',nome:'L',nivel:2,em:new Date(),acao:'alteracao',alvo:'projects/p1/people/111',inv:'p1',ref:'Ana',campos:['ent','sai','extra'],antes:{},depois:{}});
 })};
 const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
-const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','naianeandrade1720@gmail.com'),adm2=U('uAdm2','adm2@x.com');
+const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','adm-fixo@x.com'),adm2=U('uAdm2','adm2@x.com');
 const NV={uInv:1,uLid:2,uCoo:3,uAdm:4,uAdm2:4};let n=0;
 // grava a mudança + o registro do histórico juntos, como o app faz
 const L=(db,uid,alvo,o,{tipo='update',log={},hist,semLog=false}={})=>{const h=hist||('h'+(++n));const b=writeBatch(db);const campos=Object.keys(o);

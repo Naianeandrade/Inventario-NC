@@ -17,7 +17,7 @@ const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisab
  await S('projects/p1/fotos/f1',{by:'uInv',img:'data:'});await S('projects/p1/meta/estado',{fechado:false});
 })};
 const U=(uid,email,ver=true)=>env.authenticatedContext(uid,{email,email_verified:ver}).firestore();
-const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),vis=U('uVis','vis@x.com'),est=U('uEst','qualquer@gmail.com'),adm=U('uAdm','naianeandrade1720@gmail.com'),adm2=U('uAdm2','adm2@x.com');
+const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),vis=U('uVis','vis@x.com'),est=U('uEst','qualquer@gmail.com'),adm=U('uAdm','adm-fixo@x.com'),adm2=U('uAdm2','adm2@x.com');
 let falhou=0;const t=async(n,esp,f)=>{await seed();let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+n)};
 const inv2=U('uInv2','inv@x.com'),anon=env.unauthenticatedContext().firestore();
 const Q=(u,...w)=>{let q=collection(u,'projects/p1/posts');return getDocs(w.length?query(q,...w):q)};

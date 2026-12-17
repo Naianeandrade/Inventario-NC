@@ -6,9 +6,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const NC = require("/home/user/inventario-nc/copia.js");
+const RAIZ = process.env.NC_RAIZ || "/home/user/inventario-nc";   // pasta do repositório
+const NC = require(RAIZ + "/copia.js");
 const firebase = (await import("firebase/compat/app")).default; await import("firebase/compat/firestore");
-const HIST = process.env.HIST === "1"; let RULES = readFileSync("/home/user/inventario-nc/firestore.rules", "utf8");
+const HIST = process.env.HIST === "1"; let RULES = readFileSync(RAIZ + "/firestore.rules", "utf8");
 if (HIST) RULES = RULES.replace("match /copias/{id} {", "match /historico/{h} { allow read: if adm(); }\n    match /copias/{id} {");
 const ESP = HIST ? 24 : 23; console.log(HIST ? "== com a coleção historico (como fica depois do PR 14) ==" : "== regras atuais do main ==");
 let ok = 0, ruim = 0; const T = (c, m) => { if (c) { ok++; console.log("ok  " + m) } else { ruim++; console.log("FALHOU  " + m) } };
@@ -18,10 +19,11 @@ const FOTO = "data:image/jpeg;base64," + "A".repeat(50000), AUD = "data:audio/we
 await env.withSecurityRulesDisabled(async c => {
   const f = c.firestore(), TS = firebase.firestore.Timestamp;
   const s = (p, o) => f.doc(p).set(o);
+  await s("admins/adm-fixo@x.com", { desde: "teste" });   // item 21: administrador fixo vem de admins/{e-mail}
   await s("acesso/lider@x.com", { nome: "Líder", nivel: 2, ver: false });
   await s("acesso/vis@x.com", { nome: "Vis", nivel: 1, ver: true, lojas: ["Loja A"] });
   await s("pedidos/u9", { nome: "Novo", email: "novo@x.com", foto: FOTO, em: "2026-12-10T10:00:00Z" });
-  await s("team/adm1", { nome: "Naiane", email: "naianeandrade1720@gmail.com", seen: 1765900000000, fixo: true });
+  await s("team/adm1", { nome: "Naiane", email: "adm-fixo@x.com", seen: 1765900000000, fixo: true });
   await s("team/u2", { nome: "Líder", email: "lider@x.com", seen: 1765800000000, av: "🧑" });
   await s("pessoas/52998224725", { nome: "Maria Silva", cpf: "529.982.247-25", pix: "maria@pix.com", nasc: "1990-01-02" });
   await s("tarefas/t1", { t: "Contar gôndola", resp: "u2", st: "feito" });
@@ -44,7 +46,7 @@ await env.withSecurityRulesDisabled(async c => {
   await s("projects/p2/meta/estado", { fechado: true });
   await s("projects/p2/people/x", { nome: "Fechado", pago: "sim" });
 });
-const ADM = { email: "naianeandrade1720@gmail.com", email_verified: true };
+const ADM = { email: "adm-fixo@x.com", email_verified: true };
 const adm = env.authenticatedContext("adm1", ADM).firestore();
 const lider = env.authenticatedContext("u2", { email: "lider@x.com", email_verified: true }).firestore();
 const ler = f => p => f.collection(p).get().then(sn => sn.docs.map(d => ({ id: d.id, data: d.data() })));
@@ -75,7 +77,7 @@ const volta = await NC.decifrar(u8, SENHA); T(JSON.stringify(volta) === JSON.str
 
 // 3. registro de quem fez
 const { serverTimestamp } = firebase.firestore.FieldValue;
-const reg = (f, o) => f.collection("copias").add(Object.assign({ uid: "adm1", email: "naianeandrade1720@gmail.com", nome: "Naiane", em: serverTimestamp(), docs: 25, bytes: 1000, app: "", sha: "a".repeat(64) }, o));
+const reg = (f, o) => f.collection("copias").add(Object.assign({ uid: "adm1", email: "adm-fixo@x.com", nome: "Naiane", em: serverTimestamp(), docs: 25, bytes: 1000, app: "", sha: "a".repeat(64) }, o));
 T(await assertSucceeds(reg(adm, {})).then(() => true, () => false), "Administrador registra a cópia");
 T(await assertFails(reg(lider, { uid: "u2", email: "lider@x.com" })).then(() => true, () => false), "Líder não registra");
 T(await assertFails(reg(adm, { uid: "outro" })).then(() => true, () => false), "Não dá para registrar em nome de outra pessoa (uid)");
@@ -90,7 +92,7 @@ T(await assertFails(lider.collection("copias").get()).then(() => true, () => fal
 T(await assertSucceeds(adm.collection("copias").get()).then(() => true, () => false), "Administrador lê os registros");
 
 // 4. restauração num banco separado
-const roda = (extra, envx) => execFileSync("node", ["/home/user/inventario-nc/.ferramentas/restaurar.mjs", "/tmp/nc-copia/teste.nccopia", ...extra], { env: Object.assign({}, process.env, { NC_SENHA: SENHA, NODE_PATH: "/tmp/nc-regras/node_modules" }, envx || {}), encoding: "utf8" });
+const roda = (extra, envx) => execFileSync("node", [RAIZ + "/.ferramentas/restaurar.mjs", "/tmp/nc-copia/teste.nccopia", ...extra], { env: Object.assign({}, process.env, { NC_SENHA: SENHA, NODE_PATH: "/tmp/nc-regras/node_modules" }, envx || {}), encoding: "utf8" });
 const sha = await NC.codigo(u8); T(/^[0-9a-f]{64}$/.test(sha), "Código de conferência calculado: " + sha.slice(0, 12));
 T(obj.leituras >= obj.docs && obj.inicio <= obj.criadoEm, "Cópia informa leituras gastas (" + obj.leituras + ") e hora de início e fim");
 const conf = roda(["--conferir"]); T(conf.includes(sha), "Roteiro mostra o mesmo código de conferência do registro"); T(new RegExp(ESP + " itens").test(conf), "Conferir mostra o conteúdo sem gravar");

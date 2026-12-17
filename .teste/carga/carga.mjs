@@ -1,0 +1,103 @@
+// Teste de carga (dez/2026): N aparelhos ao mesmo tempo no emulador local, com as regras reais do app,
+// internet instável, aparelho sem internet e app fechado com alterações na fila. Nada no Firebase de verdade.
+// Uso: node carga.mjs N [segundos]
+import { createRequire } from "module"; const { chromium } = createRequire(import.meta.url)("playwright");
+const N = +process.argv[2] || 10, DUR = (+process.argv[3] || 60) * 1000;
+const AUTH = "http://127.0.0.1:9099", FS = "http://127.0.0.1:8089", P = "demo-nc", H = { "Content-Type": "application/json", Authorization: "Bearer owner" };
+const URL0 = "http://127.0.0.1:8780/pagina.html";
+const dorme = ms => new Promise(r => setTimeout(r, ms)), sorte = (a, b) => a + Math.random() * (b - a);
+const val = v => typeof v == "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v == "boolean" ? { booleanValue: v } : v && typeof v == "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, val(x)])) } } : { stringValue: String(v) };
+const des = v => !v ? undefined : "stringValue" in v ? v.stringValue : "integerValue" in v ? +v.integerValue : "doubleValue" in v ? v.doubleValue : "booleanValue" in v ? v.booleanValue : "mapValue" in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, des(x)])) : "timestampValue" in v ? v.timestampValue : "nullValue" in v ? null : v;
+async function poe(path, o) { const r = await fetch(`${FS}/v1/projects/${P}/databases/(default)/documents/${path}`, { method: "PATCH", headers: H, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, x]) => [k, val(x)])) }) }); if (!r.ok) throw new Error(path + " " + r.status); }
+async function lista(col) { let out = [], tk = ""; do { const r = await fetch(`${FS}/v1/projects/${P}/databases/(default)/documents/${col}?pageSize=300${tk ? "&pageToken=" + tk : ""}`, { headers: H }).then(r => r.json()); (r.documents || []).forEach(d => out.push({ id: d.name.split("/").pop(), ...des({ mapValue: { fields: d.fields || {} } }) })); tk = r.nextPageToken || ""; } while (tk); return out; }
+async function conta(email) {
+  const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`, { method: "POST", headers: H, body: JSON.stringify({ email, password: "Senha1234", returnSecureToken: true }) }).then(r => r.json());
+  await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${P}/accounts:update`, { method: "POST", headers: H, body: JSON.stringify({ localId: r.localId, emailVerified: true }) }); return r.localId;
+}
+await fetch(`${FS}/emulator/v1/projects/${P}/databases/(default)/documents`, { method: "DELETE" });
+await fetch(`${AUTH}/emulator/v1/projects/${P}/accounts`, { method: "DELETE" });
+// ---- preparação: N pessoas (1 em cada 5 é Líder), 1 Coordenação observando, 1 faixa de 20 endereços por pessoa
+const T = Array.from({ length: N }, (_, i) => ({ i, email: `p${i}@x.com`, nv: i % 5 == 0 ? 2 : 1, rid: "f" + i, a: 1000 + i * 100 }));
+await poe("admins/adm-fixo@x.com", { desde: "teste" });
+await poe("projects/p1", { nome: "Loja Teste", data: "2026-12-17", ts: 1 }); await poe("projects/p1/meta/estado", { fechado: false });
+await poe("projects/p1/ranges/comum", { area: "Loja", a: 1, b: 50, desc: "Faixa disputada", tipo: "Setor", sit: "ativo", cont: "pendente", ov: {} });
+for (const t of T) {
+  t.uid = await conta(t.email);
+  await poe("acesso/" + t.email, { nivel: t.nv });
+  await poe("projects/p1/ranges/" + t.rid, { area: t.i % 2 ? "Estoque" : "Loja", a: t.a, b: t.a + 19, desc: "Faixa " + t.i, tipo: "Setor", sit: "ativo", cont: "pendente", ov: {} });
+  await poe("tarefas/t" + t.i, { titulo: "Conferir " + t.i, resp: t.uid, st: "aberta", by: "x" });
+  await poe("projects/p1/people/c" + t.i, { nome: "Pessoa " + t.i, cpf: "c" + t.i, ent: "", sai: "", extra: 0, pago: "", ret: false });
+}
+const obsUid = await conta("adm-fixo@x.com");
+// ---- papéis de rede: 1/3 com internet instável, 1/10 fica sem internet e fecha o app com alterações na fila
+T.forEach(t => { t.inst = t.i % 3 == 1; t.fecha = t.i % 10 == 3; });
+const b = await chromium.launch({ args: ["--disable-gpu", "--js-flags=--max-old-space-size=256"] });
+async function abre(t, ctx) { const p = await ctx.newPage(); p.on("pageerror", e => (t.err = t.err || []).push(e.message)); await p.goto(`${URL0}?e=${t.email}&nv=${t.nv}&nm=P${t.i}`); await p.evaluate(() => window.PRONTO); return p; }
+const ini = Date.now();
+const obsCtx = await b.newContext(), obs = await abre({ email: "adm-fixo@x.com", nv: 4, i: "obs" }, obsCtx);
+await Promise.all(T.map(async t => { t.ctx = await b.newContext(); t.p = await abre(t, t.ctx); }));
+const abrir = Date.now() - ini;
+// ---- trabalho: cada pessoa marca os 20 endereços (em contagem e depois contado), bate o ponto de presença,
+// marca a tarefa e disputa endereços da faixa comum; o Líder lança entradas de presença com histórico.
+const fim = Date.now() + DUR;
+async function rede(t) {
+  if (t.inst) while (Date.now() < fim - 8000) { await dorme(sorte(3000, 9000)); await t.ctx.setOffline(true); t.off = (t.off || 0) + 1; await dorme(sorte(2000, 7000)); await t.ctx.setOffline(false); }
+}
+async function trabalho(t) {
+  const passo = DUR * 0.7 / 40;
+  for (let k = 0; k < 20; k++) {
+    const n = t.a + k;
+    if (t.fecha && k == 10) {   // sem internet: marca 5, fecha o app com a fila guardada no aparelho e abre de novo com internet
+      await t.ctx.setOffline(true);
+      for (let j = 0; j < 5; j++) { await t.p.evaluate(([r, n]) => marca(r, n, "contado"), [t.rid, t.a + k + j]); await dorme(200); }
+      t.filaAoFechar = await t.p.evaluate(() => fila()); t.log = (t.log || []).concat(await t.p.evaluate(() => LOG));
+      await t.p.close(); await dorme(4000); await t.ctx.setOffline(false); t.p = await abre(t, t.ctx); k += 4; continue;
+    }
+    await t.p.evaluate(([r, n]) => marca(r, n, "contagem"), [t.rid, n]); await dorme(sorte(passo * 0.5, passo * 1.5));
+    await t.p.evaluate(([r, n]) => marca(r, n, "contado"), [t.rid, n]); await dorme(sorte(passo * 0.5, passo * 1.5));
+    if (k % 5 == 0) await t.p.evaluate(() => pulso());
+    if (k == 7) await t.p.evaluate(i => tarefa("t" + i), t.i);
+    if (k == 12) { const n2 = 1 + (t.i % 25); await t.p.evaluate(([n, st]) => marca("comum", n, st), [n2, t.i % 2 ? "contado" : "contagem"]); }
+    if (t.nv == 2 && k % 4 == 1) { const alvo = "c" + ((t.i + k) % N); await t.p.evaluate(([c, h]) => entrada(c, h), [alvo, "08:" + String(k).padStart(2, "0") + " por " + t.i]); (t.ent = t.ent || []).push(alvo); }
+  }
+}
+await Promise.all(T.map(t => Promise.all([trabalho(t), rede(t)])));
+// ---- espera as filas esvaziarem (até 90 s)
+let filas = -1; const lim = Date.now() + 90000;
+do { await dorme(1500); filas = (await Promise.all(T.map(t => t.p.evaluate(() => fila())))).reduce((a, x) => a + Math.max(0, x), 0); } while (filas > 0 && Date.now() < lim);
+await dorme(2500);
+// ---- conferência no servidor
+const ranges = Object.fromEntries((await lista("projects/p1/ranges")).map(d => [d.id, d]));
+const people = Object.fromEntries((await lista("projects/p1/people")).map(d => [d.id, d]));
+const hist = Object.fromEntries((await lista("historico")).map(d => [d.id, d]));
+const tarefas = Object.fromEntries((await lista("tarefas")).map(d => [d.id, d]));
+const pres = Object.fromEntries((await lista("presenca")).map(d => [d.id, d]));
+let perdidos = 0, qmuErr = 0, outraConta = 0;
+for (const t of T) {
+  const r = ranges[t.rid] || {};
+  for (let k = 0; k < 20; k++) { const n = String(t.a + k); if ((r.ov || {})[n] != "contado") perdidos++; if (((r.qmu || {})[t.uid] || {})[n]?.st != "contado") qmuErr++; }
+  Object.keys(r.qmu || {}).forEach(u => { if (u != t.uid) outraConta++; });
+}
+// faixa comum: cada número tem 1 valor final; quem perdeu a disputa foi avisado (conflito) — nada some em silêncio
+const conf = (await Promise.all(T.map(t => t.p.evaluate(() => CONF)))).flat();
+const disputa = {}; T.forEach(t => { const n = String(1 + (t.i % 25)); (disputa[n] = disputa[n] || []).push(t.i % 2 ? "contado" : "contagem"); });
+let silencio = 0; Object.entries(disputa).forEach(([n, sts]) => { const fin = (ranges.comum.ov || {})[n]; const perdeu = sts.filter(s => s != fin).length; const avis = conf.filter(c => c.p.endsWith("/comum") && c.k == JSON.stringify(["ov", n])).length; if (!fin || avis < perdeu) silencio++; });
+// entradas do Líder: valor final de alguém que gravou e histórico apontando para registro do mesmo alvo, feito por conta conferida
+let semHist = 0, histErr = 0, entradas = 0;
+Object.values(people).forEach(p => { if (!p.ent) return; entradas++; const h = hist[p.hist]; if (!h) semHist++; else if (h.alvo != "projects/p1/people/" + p.id || !T.some(t => t.uid == h.uid && t.nv == 2)) histErr++; });
+const tarefasOk = T.filter(t => tarefas["t" + t.i]?.st == "feito").length, presOk = T.filter(t => pres[t.uid]).length;
+// tempo real: quanto demorou para a Coordenação ver cada marcação feita com internet
+const visto = await obs.evaluate(() => VISTO); const lat = [];
+for (const t of T) { const L = (t.log || []).concat(t.p.isClosed() ? [] : await t.p.evaluate(() => LOG)); L.forEach(m => { const v = visto[m.rid + "/" + m.n + "/" + m.st]; if (m.on && v) lat.push(Math.max(0, v - m.t)); }); }
+lat.sort((a, b) => a - b); const pc = q => lat.length ? lat[Math.min(lat.length - 1, Math.floor(q * lat.length))] : null;
+const presVis = Object.keys(await obs.evaluate(() => PRES)).length;
+const falhas = (await Promise.all(T.map(t => t.p.evaluate(() => FALHAS)))).flat().concat(await obs.evaluate(() => FALHAS));
+const erros = T.flatMap(t => t.err || []);
+const res = { N, segundos: DUR / 1000, abrir_ms: abrir, quedas_internet: T.reduce((a, t) => a + (t.off || 0), 0), fecharam_com_fila: T.filter(t => t.fecha).map(t => t.filaAoFechar),
+  marcacoes_perdidas: perdidos, quem_marcou_errado: qmuErr, conta_alheia_na_faixa: outraConta, disputas_sem_aviso: silencio, avisos_de_conflito: conf.length,
+  entradas_lider: entradas, entradas_sem_historico: semHist, historico_errado: histErr, tarefas_ok: tarefasOk + "/" + N, presenca_ok: presOk + "/" + N, presenca_vista_pela_coordenacao: presVis,
+  fila_restante: filas, tempo_real_ms: { p50: pc(0.5), p95: pc(0.95), max: lat[lat.length - 1] ?? null, amostras: lat.length }, recusas_do_servidor: falhas, erros_de_pagina: erros };
+console.log(JSON.stringify(res));
+const ok = !perdidos && !qmuErr && !outraConta && !silencio && !semHist && !histErr && tarefasOk == N && presOk == N && !filas && !falhas.length && !erros.length;
+console.log((ok ? "ok    " : "FALHA ") + `| ${N} aparelhos: ${perdidos} marcações perdidas, ${semHist + histErr} problemas de histórico, fila ${filas}, recusas ${falhas.length}, tempo real p95 ${pc(0.95)} ms`);
+await b.close(); process.exit(ok ? 0 : 1);
