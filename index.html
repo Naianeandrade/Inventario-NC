@@ -1288,7 +1288,7 @@ function repTxt(r){const n=r.reduce((s,y)=>s+y.ns.length,0),ex=r[0].ns;return (n
 function repTodos(ar){const L=D.r.filter(x=>x.area==ar&&x.sit!="cancelado"),out=[];L.forEach((x,i)=>{const cx=cset(x);L.slice(i+1).forEach(y=>{if(x.lado&&y.lado&&x.lado!=y.lado)return;const lo=Math.max(x.a,y.a),hi=Math.min(x.b,y.b);if(lo>hi)return;const cy=cset(y),ns=[];for(let n=lo;n<=hi;n++)if(!cx.has(n)&&!cy.has(n))ns.push(n);if(ns.length)out.push({x,y,ns})})});return out}
 function repAviso(){const el=$("repav");if(!el||!D)return;const r=repTodos(area);if(!r.length){el.innerHTML="";return}
 const pode=NVL()>=2&&!FECH&&!VER(),fx=x=>pode?`<button class="lnk" data-repid="${esc(x.id)}">${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}</button>`:`${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}`;
-el.innerHTML=`<div class="repav"><b>Endereços repetidos em ${esc(area)}:</b> ${r.slice(0,4).map(z=>`${repFx(z.ns)} nas faixas ${fx(z.x)} e ${fx(z.y)}`).join("; ")}${r.length>4?"; e mais "+(r.length-4):""}. ${pode?"Toque numa faixa para corrigir.":"Avise a liderança."}</div>`}
+el.innerHTML=`<div class="repav"><b>Endereços repetidos em ${esc(area)}:</b> ${r.slice(0,4).map(z=>`${repFx(z.ns)} nas faixas ${fx(z.x)} e ${fx(z.y)}`).join("; ")}${r.length>4?"; e mais "+(r.length-4):""}. Enquanto não for corrigido, esses endereços contam duas vezes no total e no percentual de andamento. ${pode?"Toque numa faixa para corrigir.":"Avise a liderança."}</div>`}
 async function sv(){
 const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
 if(isNaN(a)){$("f1").style.borderColor="#ef4444";return}
