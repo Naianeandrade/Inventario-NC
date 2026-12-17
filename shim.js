@@ -309,6 +309,18 @@
     }
   };
   if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1", uid: function () { return auth.currentUser ? auth.currentUser.uid : ""; } });
+  // Cópia de segurança (só Administrador): lê uma coleção inteira direto do servidor.
+  DB.ler = function (p) {
+    return fs.collection(p).get({ source: "server" }).then(function (sn) {
+      return sn.docs.map(function (d) { return { id: d.id, data: d.data() }; });
+    });
+  };
+  // Registra quem baixou a cópia. A hora é a do servidor. Devolve o erro de verdade (não só o aviso na tela).
+  DB.registraCopia = function (o) {
+    var u = auth.currentUser; if (!u) return Promise.reject(new Error("Entre de novo na conta."));
+    return fs.collection("copias").add({ uid: u.uid, email: String(u.email || "").toLowerCase(), nome: String(o.nome || "").slice(0, 80),
+      em: firebase.firestore.FieldValue.serverTimestamp(), docs: +o.docs || 0, bytes: +o.bytes || 0, app: String(o.app || "").slice(0, 20), sha: String(o.sha || "") });
+  };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
