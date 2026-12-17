@@ -1035,7 +1035,6 @@ function aplTipos(l){if(Array.isArray(l))l=l.map(t=>t&&!Array.isArray(t)&&typeof
 function fillFt(){const e=document.getElementById("ft");if(!e)return;const v=e.value;e.innerHTML='<option value="">Tipo: Todos</option>'+T.map(t=>`<option>${esc(t[0])}</option>`).join("");e.value=v}
 const LADO={esquerdo:"Lado esquerdo",direito:"Lado direito"};
 const CT={pendente:"Não aberto",contagem:"Em contagem",contado:"Contado"};
-const KEY="nc-inventario-v5";
 let area="Loja",q="",ft="",fs="",uc=0;
 const uid=()=>Date.now().toString(36)+(uc++)+Math.random().toString(36).slice(2,6),pad=n=>n<10?"0"+n:""+n;
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
@@ -1201,9 +1200,6 @@ function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
 const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
 const cam=act.filter(x=>x.tipo=="Câmara Fria").length,pc=tot?Math.floor(ct/tot*100):0;
-const seg=[];act.forEach(x=>{const z=seg[seg.length-1];if(z&&x.a-z[1]<=10)z[1]=Math.max(z[1],x.b);else seg.push([x.a,x.b])});
-const rg=seg.map(z=>z[0]==z[1]?pad(z[0]):pad(z[0])+" a "+z[1]).join(", ");
-const C4=(o,go)=>`<div class="r4">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r4c clk" data-go="map:${k[0]}"`:'div class="r4c"'}><span><i class="r4d ${k[0]}"></i>${k[1]}</span><b>${k[2]}</b></${go?"button":"div"}>`).join("")}</div>`;
 const C5=(o,go)=>{const w=v=>o.tt?(v/o.tt*100).toFixed(2):0;return `<div class="r5b"><i class="contado" style="width:${w(o.ck)}%"></i><i class="contagem" style="width:${w(o.cg)}%"></i></div><div class="r5">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r5c clk" data-go="map:${k[0]}" title="Ver ${k[1].toLowerCase()} no mapa"`:'span class="r5c"'}${k[2]?"":' data-z="1"'}><i class="r4d ${k[0]}"></i>${k[1]} <b>${k[2]}</b></${go?"button":"span"}>`).join("")}</div>`};
 const sm=ar=>{const al=D.r.filter(x=>x.area==ar),ac=al.filter(x=>x.sit=="ativo");
 let pe=0,cg=0,ck=0;ac.forEach(x=>expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")ck++;else if(v=="contagem")cg++;else pe++}));
@@ -1211,7 +1207,6 @@ const tt=pe+cg+ck,cc=al.reduce((q,x)=>q+nc(x),0),cf=ac.filter(x=>x.tipo=="Câmar
 const na=D.o.filter(o=>o.area==ar&&o.k=="alerta").length;
 const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))cn.push(n)});cn.sort((p,q)=>p-q);
 const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length} cancelado${cn.length==1?"":"s"}: ${cn.slice(0,12).map(pad).join(", ")}${cn.length>12?" +"+(cn.length-12):""}</div>`:"";
-const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
@@ -1522,7 +1517,6 @@ const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
-const FUNCOES=["Inventariante","Líder","Coordenação","Administrador"];
 const ehFixo=()=>((window.NC_CONFIG&&window.NC_CONFIG.admins)||[]).map(s=>String(s).toLowerCase().trim()).includes(String(me.email||"").toLowerCase());
 const SV=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IV=(()=>{const S=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;return{
@@ -1536,7 +1530,6 @@ extra:S('<circle cx="11" cy="12" r="8"/><path d="M11 8v4l3 2"/><path d="M19 17v5
 lixo:S('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>'),
 exp:S('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}})();
 const ICN={check:SV('<path d="M20 6 9 17l-5-5"/>'),undo:SV('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),down:SV('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),alert:SV('<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4"/><path d="M12 17.5v.01"/>'),all:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>'),clear:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 9 6 6M15 9l-6 6"/>')};
-const AV=["🧑","👩","👨","🦸","🧙","🐱","🐶","🦊","🐼","🦁","🐯","🐸","🌟","🔥","⚡","🍀"];
 const AVC=[["Pessoas","🧑👩👨🧔👱‍♀️👱👩‍🦱👨‍🦱👩‍🦰👨‍🦰👩‍🦳👨‍🦳👩‍🦲👨‍🦲🧕👳👲🧓👵👴👧👦😎🤓🥸🤠🥳😇🤩😺"],
 ["Trabalho","👷‍♀️👷🧑‍🔧👩‍🔧👨‍🔧🧑‍🏭👩‍🏭🧑‍💼👩‍💼👨‍💼🧑‍💻👩‍💻👨‍💻🧑‍🍳👩‍🍳👨‍🍳🧑‍🌾🧑‍🚒🧑‍✈️🧑‍🚀🕵️‍♀️🕵️💂🧑‍🏫🧑‍⚕️🧑‍🎨🧑‍🎤"],
 ["Heróis e magia","🦸‍♀️🦸🦸‍♂️🦹‍♀️🦹🧙‍♀️🧙🧙‍♂️🧚‍♀️🧚🧝‍♀️🧝🧛‍♀️🧛🧜‍♀️🧜🧞🥷🤴👸🤖👽👾👻🐉🐲🦄🔮🪄"],
@@ -1605,7 +1598,6 @@ const grw=gs.length>1?`<div class="grw" role="tablist" aria-label="Grupos">${gs.
 const sub=(gs.find(g=>g[0]==cur)||gs[0]||[0,0,[]])[2];
 Q("#tabs").classList.add("g2");
 Q("#tabs").innerHTML=grw+`<div class="sbw">${sub.map(t=>{const n=tabN(t[0]);return `<button class="tab${t[0]==tab?" on":""}${n?" tal":""}" data-tab="${t[0]}">${t[1]}${bd(n)||(t[0]=="com"&&comNaoLidos().length?`<i class="dot"></i>`:"")}</button>`}).join("")}${gs.length>1?"":`<span class="sp"></span>${fx}`}</div>`;updTitulo();permBanner()}
-function unread(){return false}
 function showTab(t){if(!tabOk(t))t="pn";if(t!="end")ui.volta=null;tab=t;
 Q("#v-end").style.display=t=="end"?"":"none";
 ["pn","tar","esc","com","rec","conv","inv","pag","rel","eq"].forEach(k=>{Q("#v-"+k).style.display=t==k?"":"none"});{const vb=Q("#vbar");if(vb)vb.hidden=!(t=="end"&&ui.volta)}
@@ -1648,8 +1640,6 @@ const ch=ui.cv,sn0=seenOf(ch);if(tab=="conv"&&!document.hidden&&ui.nov[ch]==null
 const ns=ui.nov[ch];let dv=0;
 f.innerHTML=list.length?list.map(p=>{let h=postHtml(p);if(ns!=null&&novoP(p,ns)){h=h.replace('<div class="post','<div class="post pnew');if(!dv){dv=1;h='<div class="nsep">Novas</div>'+h}}return h}).join(""):`<div class="empty">${(ui.cq||"").trim()?"Nada encontrado para essa busca.":ui.cv=="fb"?(ui.fbSt?"Nenhum feedback nesta situação.":"Nenhum feedback ainda."):"Nenhuma mensagem ainda. Escreva a primeira."}</div>`;
 fitFeed();if(near||ui.stick){f.scrollTop=f.scrollHeight;ui.stick=false}if(tab=="conv"&&!document.hidden){const mx=list.reduce((m,p)=>(p.at||"")>m?p.at:m,"");if(mx>seenOf(ch)){setSeen(ch,mx);drawTabs()}}}
-function visSeen(){try{return localStorage.getItem("nc-vis-seen")||""}catch(e){return""}}
-function visNovasAntigo(){if(NV2()<2)return false;const s=visSeen();return P.posts.some(p=>p.kind=="vis"&&p.by!=me.id&&(p.at||"")>s)}
 /* A conversa ocupa exatamente a altura livre da tela (notebook, tablet em pé/deitado, celular). */
 function fitFeed(){const f=Q("#feed"),c=Q("#comp"),v=Q("#v-conv");if(!f||!v||v.style.display=="none")return;
 const top=f.getBoundingClientRect().top+window.scrollY,ch=c&&c.style.display!="none"?c.offsetHeight+10:0;
@@ -1831,7 +1821,6 @@ modal(`<h2>${id?"Editar":"Cadastrar"} no Cadastro Geral - Equipe</h2><label>Nome
 const motivos=g=>!g?[]:Array.isArray(g.sinais)?g.sinais.filter(Boolean):(g.sinal?[g.sinal]:[]);
 const sgRow=(v,i)=>`<div class="sgr"><span class="sgn">${(i||0)+1}.</span><input class="gsm" maxlength="120" placeholder="Motivo (ex.: faltou no último inventário)" value="${esc(v||"")}"><button type="button" class="x" data-m="gsdel" aria-label="Tirar este motivo">✕</button></div>`;
 const sgNum=()=>QA("#gsl .sgr").forEach((r,i)=>{r.querySelector(".sgn").textContent=(i+1)+"."});
-const sgTag=id=>{const M=motivos(G.pessoas.find(x=>x.id==id));if(!M.length)return"";const t=M.map((m,i)=>(i+1)+". "+m).join("\n"),c=M.length==1?(M[0].length>28?M[0].slice(0,28)+"…":M[0]):M.length+" motivos";return ` <span class="sgt" title="${esc(t)}">${esc(c)}</span>`};
 async function avisaSinal(lista){const L=lista.filter(g=>motivos(g).length);if(!L.length)return true;
 const ok1=await perguntar(L.map(g=>"• "+g.nome+":\n"+motivos(g).map((m,i)=>"   "+(i+1)+". "+m).join("\n")).join("\n\n")+"\n\nQuer escalar mesmo assim?",{titulo:L.length==1?"Atenção com "+L[0].nome:"Atenção com "+L.length+" pessoas",ok:"Escalar mesmo assim",ico:"⚠️"});if(!ok1)return false;
 const T3=L.filter(g=>motivos(g).length>=3);if(!T3.length)return true;
@@ -2042,7 +2031,6 @@ const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("
 const h=hoje(),mes=h.slice(0,7);
 const TI=G.tarefas.filter(noInv),minhas=TI.filter(t=>t.resp==me.id&&t.st!="feito"),atr=TI.filter(tarAtraso);
 const esc7=G.escala.filter(s=>s.data==h&&noInv(s)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
-const recM=recInv().filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
 const pnFb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length,pnCn=comNaoLidos().length,pnIt=[[minhas.length,minhas.length==1?"tarefa sua aberta":"tarefas suas abertas","tar:minhas"],[pnCn,pnCn==1?"comunicado novo":"comunicados novos","com:nlidos"],[pnFb,pnFb==1?"feedback em aberto":"feedbacks em aberto","conv:aberto"]].filter(k=>k[0]);
 const escG=[];esc7.forEach(s=>{const k=(s.ini||"")+"|"+(s.fim||"")+"|"+(lojaNm(s.loja)||""),g=escG.find(x=>x.k==k);if(g)g.n.push(s.nome||"");else escG.push({k,ini:s.ini||"",fim:s.fim||"",lj:lojaNm(s.loja)||"",n:[s.nome||""]})});
 let inv="";
@@ -2295,7 +2283,6 @@ function seenOf(ch){const k="nc-seen-"+ch+"-"+(pid||"");let v="";try{v=localStor
 function setSeen(ch,v){try{localStorage.setItem("nc-seen-"+ch+"-"+(pid||""),v)}catch(e){}}
 function naoLidos(ch){if(!pid)return 0;const s=seenOf(ch);return P.posts.filter(p=>chOf(p)==ch&&novoP(p,s)).length}
 function totConv(){return chsOk().reduce((t,c)=>t+naoLidos(c),0)}
-function visNovas(){return naoLidos("vis")>0}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&tab=="conv")drawConv()});
 
 /* ===== Avisos: cartão no canto, som, título, ícone e notificação ===== */
