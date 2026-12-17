@@ -1113,7 +1113,7 @@ const u=EUID();if(u){x.qmu=x.qmu||{};x.qmu[u]=Object.assign({},x.qmu[u],{[n]:{st
    (conferido pelas regras do banco). O nome mostrado vem daí; registros antigos, sem essa parte, mostram o nome guardado antes. */
 const EUID=()=>{try{return (window.NC_UID&&window.NC_UID())||""}catch(e){return ""}};
 function quemQ(x,n,q){const st=eff(x,n);let best=null;Object.keys(x.qmu||{}).forEach(u=>{const e=(x.qmu[u]||{})[n];if(e&&e.st==st&&(!best||(e.t||"")>(best.t||"")))best={u,t:e.t}});
-if(best){let nm="";try{nm=window.NC_QUEM?window.NC_QUEM(best.u):""}catch(e){}return nm||"conta "+best.u.slice(0,6)}return q&&q.por||""}
+if(best){let nm="";try{nm=window.NC_QUEM?window.NC_QUEM(best.u):""}catch(e){}return nm||"conta "+best.u.slice(0,6)}return q&&q.por?q.por+" (registro antigo, não conferido)":""}
 function diff(){
 const ops=[];let n=0;
 DEL.splice(0).forEach(p=>ops.push({t:"del",path:p}));
