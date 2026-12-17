@@ -188,26 +188,40 @@
   function checaAcesso(u) {
     var em = String(u.email || "").toLowerCase(), chave = "nc-ok-" + u.uid, liberou = false;
     function libera() { if (espera) espera.style.display = "none"; if (!liberou) { liberou = true; resolveAcc(); } }
-    if (ehAdmin(u)) { window.NC_NIVEL = 4; window.NC_VER = false; window.NC_LOJAS = []; return libera(); }
-    // Quem só visualiza: guarda as lojas liberadas para abrir rápido (e sem internet).
-    var chVL = "nc-vl-" + u.uid, vl = null;
-    function usaVL(x) { vl = x; window.NC_VER = x.charAt(0) === "1"; try { window.NC_LOJAS = JSON.parse(x.slice(1)); } catch (e) { window.NC_LOJAS = []; } }
-    try { var vc = localStorage.getItem(chVL); usaVL(vc || ((localStorage.getItem("nc-ver") === "1" ? "1" : "0") + "[]")); } catch (e) { usaVL("0[]"); }
-    try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
-    var pediu = false;
-    fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
-      if (s.exists) {
-        var dd = s.data() || {}, nv = Math.min(4, Math.max(1, +dd.nivel || 1));
-        var nvl = (dd.ver && nv < 2 ? "1" : "0") + JSON.stringify(Array.isArray(dd.lojas) ? dd.lojas : []);
-        try { localStorage.setItem(chave, String(nv)); localStorage.setItem(chVL, nvl); localStorage.setItem("nc-ver", nvl.charAt(0)); } catch (e) {}
-        if (liberou && (window.NC_NIVEL !== nv || vl !== nvl)) { location.reload(); return; }
-        window.NC_NIVEL = nv; usaVL(nvl); libera(); return;
-      }
-      if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
-      try { localStorage.removeItem(chave); } catch (e) {}
-      mostraEspera(u, false);
-      if (!pediu) { pediu = true; var fp = ""; try { fp = localStorage.getItem("nc-foto-pend") || ""; } catch (e) {} fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, foto: fp, em: new Date().toISOString() }).catch(function () {}); }
-    }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
+    // Item 21: os administradores fixos não ficam mais escritos no app (config.js é público). Cada um tem um
+    // documento admins/{e-mail} criado no console do Firebase; a pessoa só consegue ler o próprio.
+    var chA = "nc-adm-" + u.uid, admCache = false;
+    function viraAdm() { window.NC_EH_ADMIN = true; window.NC_NIVEL = 4; window.NC_VER = false; window.NC_LOJAS = []; libera(); }
+    if (ehAdmin(u)) return viraAdm();
+    try { admCache = localStorage.getItem(chA) === "1"; } catch (e) {}
+    if (admCache) viraAdm();
+    fs.doc("admins/" + em).get().then(function (s) {
+      if (s.exists) { try { localStorage.setItem(chA, "1"); } catch (e) {} if (!admCache) viraAdm(); return; }
+      try { localStorage.removeItem(chA); } catch (e) {}
+      if (admCache) { location.reload(); return; }
+      segue();
+    }, function () { if (!admCache) segue(); });
+    function segue() {
+      // Quem só visualiza: guarda as lojas liberadas para abrir rápido (e sem internet).
+      var chVL = "nc-vl-" + u.uid, vl = null;
+      function usaVL(x) { vl = x; window.NC_VER = x.charAt(0) === "1"; try { window.NC_LOJAS = JSON.parse(x.slice(1)); } catch (e) { window.NC_LOJAS = []; } }
+      try { var vc = localStorage.getItem(chVL); usaVL(vc || ((localStorage.getItem("nc-ver") === "1" ? "1" : "0") + "[]")); } catch (e) { usaVL("0[]"); }
+      try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
+      var pediu = false;
+      fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
+        if (s.exists) {
+          var dd = s.data() || {}, nv = Math.min(4, Math.max(1, +dd.nivel || 1));
+          var nvl = (dd.ver && nv < 2 ? "1" : "0") + JSON.stringify(Array.isArray(dd.lojas) ? dd.lojas : []);
+          try { localStorage.setItem(chave, String(nv)); localStorage.setItem(chVL, nvl); localStorage.setItem("nc-ver", nvl.charAt(0)); } catch (e) {}
+          if (liberou && (window.NC_NIVEL !== nv || vl !== nvl)) { location.reload(); return; }
+          window.NC_NIVEL = nv; usaVL(nvl); libera(); return;
+        }
+        if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
+        try { localStorage.removeItem(chave); } catch (e) {}
+        mostraEspera(u, false);
+        if (!pediu) { pediu = true; var fp = ""; try { fp = localStorage.getItem("nc-foto-pend") || ""; } catch (e) {} fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, foto: fp, em: new Date().toISOString() }).catch(function () {}); }
+      }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
+}
   }
 
   /* ---------- confirmação de e-mail (contas com e-mail e senha) ---------- */
@@ -380,8 +394,8 @@
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
-    isOwner: function () { return userReady.then(ehAdmin); },
-    canEdit: function () { return userReady.then(ehAdmin); },
+    isOwner: function () { return userReady.then(function (u) { return accReady.then(function () { return !!window.NC_EH_ADMIN || ehAdmin(u); }); }); },
+    canEdit: function () { return userReady.then(function (u) { return accReady.then(function () { return !!window.NC_EH_ADMIN || ehAdmin(u); }); }); },
     can: function () { return Promise.resolve(true); },
     nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };

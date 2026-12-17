@@ -7,7 +7,8 @@ service cloud.firestore {
     function eu() { return request.auth.uid; }
     function email() { return request.auth.token.email.lower(); }
     // Administradores fixos (os mesmos do config.js).
-    function admin() { return verificado() && email() in ['naianeandrade1720@gmail.com', 'carlacastro_empresa@hotmail.com']; }
+    // Item 21: administrador fixo = tem documento admins/{e-mail}, criado só pelo console do Firebase (nenhum e-mail escrito aqui).
+    function admin() { return verificado() && exists(/databases/$(database)/documents/admins/$(email())); }
     function acessoDoc() { return /databases/$(database)/documents/acesso/$(email()); }
     function nv() { return !verificado() ? 0 : admin() ? 4 : exists(acessoDoc()) ? get(acessoDoc()).data.get('nivel', 1) : 0; }
     // Administrador = fixo do config.js OU quem outro administrador aprovou com nível 4.
@@ -177,6 +178,12 @@ service cloud.firestore {
       allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
     }
     // Avisos com o app fechado: cada aparelho guarda aqui o seu endereço de aviso.
+    // Item 21: lista dos administradores fixos. Cada pessoa só consegue ver o próprio documento; ninguém lista,
+    // cria, muda ou apaga pelo app (só pelo console do Firebase).
+    match /admins/{e} {
+      allow get: if verificado() && email() == e;
+      allow list, write: if false;
+    }
     match /avisos/{t} {
       // P9: cada aparelho só cria o próprio aviso; o aviso de outra pessoa não pode ser trocado (ela apaga o dela ao sair).
       allow create: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
