@@ -127,6 +127,14 @@ service cloud.firestore {
         allow create, update: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
         allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
       }
+      // Item 12 (E): imagem inteira das fotos novas, separada do registro da foto (baixada só quando alguém abre a foto).
+      // Mesmas permissões das fotos; só a imagem (img) e quem tirou (by).
+      match /fotos_img/{f} {
+        allow read: if nv() >= 1 && projOk(p);
+        allow create: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu()
+          && request.resource.data.keys().hasOnly(['img', 'by']) && request.resource.data.img is string;
+        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
+      }
       match /posts/{id} {
         allow read: if nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
         allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
