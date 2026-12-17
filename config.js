@@ -1,4 +1,4 @@
-// Configuração do Controle de Inventário.
+// Configuração do NC Inventário.
 // "admins": e-mails Google de quem pode fechar inventário, montar escala e publicar comunicados.
 window.NC_CONFIG = {
   firebase: {

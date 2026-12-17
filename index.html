@@ -1216,7 +1216,7 @@ const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}$
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
 {const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
 $("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div><div class="spk" data-sp="Total"></div>${C5(Object.assign({tt:t},z),0)}</div>`;RGR();progRec()}RG();
-$("h1").textContent="Controle de Inventário";
+$("h1").textContent="NC Inventário";
 $("h2").textContent=D.nome}
 const IC={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',alerta:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v9M12 19h.01"/></svg>',cancel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>'},NX={ok:"alerta",alerta:"cancel",cancel:"ok"};
 function RO(){
@@ -2320,7 +2320,7 @@ function irPara(go){go=String(go||"");if(go=="eq"){showTab("eq");setTimeout(()=>
 const m=go.split(":");if(m[0]!="post")return;const pj=m[1],id=m[2],ch=m[3]||"conv";
 if(pj&&pj!=pid&&typeof ROOT!="undefined"&&ROOT.p.some(x=>x.id==pj)){ROOT.cur=pj;D=ROOT.p.find(x=>x.id==pj);subCur();RA()}
 if(chsOk().includes(ch))ui.cv=ch;showTab("conv");irPost(id)}
-let tituloN=-1;function updTitulo(){const n=totConv()+(isAdm?G.pedidos.length:0);if(n==tituloN)return;tituloN=n;document.title=(n?"("+(n>99?"99+":n)+") ":"")+"Controle de Inventário";
+let tituloN=-1;function updTitulo(){const n=totConv()+(isAdm?G.pedidos.length:0);if(n==tituloN)return;tituloN=n;document.title=(n?"("+(n>99?"99+":n)+") ":"")+"NC Inventário";
 try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(()=>{});else navigator.clearAppBadge().catch(()=>{})}}catch(e){}}
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.nc=="go")irPara(d.go)});
 {const gp=new URLSearchParams(location.search).get("go");if(gp){try{history.replaceState(null,"",location.pathname)}catch(e){}setTimeout(()=>irPara(gp),1800)}}
