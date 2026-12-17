@@ -73,6 +73,27 @@ service cloud.firestore {
       allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
       allow delete: if adm();
     }
+    // Item 12: sinal de "online" (só o horário). Cada pessoa grava só o próprio; a equipe lê. Ninguém apaga.
+    match /presenca/{uid} {
+      allow read: if nv() >= 1;
+      allow create, update: if nv() >= 1 && uid == eu()
+        && request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen is int;
+      allow delete: if false;
+    }
+    // Item 12: total estimado do consumo do dia (painel do Administrador). Cada aparelho só SOMA números
+    // (nunca diminui, no máximo 500 mil por envio); só o Administrador lê; ninguém apaga.
+    match /uso/{dia} {
+      function soma(k) { return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) >= (resource == null ? 0 : resource.data.get(k, 0))
+        && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) <= 500000; }
+      allow read: if adm();
+      allow create, update: if nv() >= 1 && dia.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && request.resource.data.keys().hasOnly(['m', 'l', 'g', 'e', 'b'])
+        && request.resource.data.m == dia[0:7]
+        && soma('l') && soma('g') && soma('e') && request.resource.data.get('b', 0) is int
+        && request.resource.data.get('b', 0) >= (resource == null ? 0 : resource.data.get('b', 0));
+      allow delete: if false;
+    }
     // Cadastro Geral - Equipe: fonte oficial dos dados de cada pessoa.
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
@@ -219,6 +240,14 @@ service cloud.firestore {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
         allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
         allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
+      }
+      // Item 12 (E): imagem inteira das fotos novas, separada do registro da foto (baixada só quando alguém abre a foto).
+      // Mesmas permissões das fotos; só a imagem (img) e quem tirou (by).
+      match /fotos_img/{f} {
+        allow read: if nv() >= 1 && projOk(p);
+        allow create: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu()
+          && request.resource.data.keys().hasOnly(['img', 'by']) && request.resource.data.img is string;
+        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
       }
       match /posts/{id} {
         // Feedback privado (kind 'fb'): só quem mandou, quem recebe e o administrador. Feedback "Para: Coordenação"

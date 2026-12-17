@@ -36,6 +36,7 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="envio.js"></script>
 <script src="saida.js"></script>
 <script src="limpa.js"></script>
+<script src="uso.js"></script>
 <script src="shim.js"></script>
 <script src="copia.js"></script>
 <style>
@@ -327,6 +328,17 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 .esln{font-weight:700;font-size:15px}.eslq{background:var(--y);color:#111;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}.eslt{margin-left:auto;font-size:12px}
 .esls{transition:transform .2s;color:var(--mu)}.esl.on .esls{transform:rotate(90deg)}
 .eslb{display:none;border-top:1px solid #27272a;padding:2px 10px 6px}.esl.on .eslb{display:block}
+/* painel de consumo do Firebase, só Administrador (item 12, dez/2026) */
+.cng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:12px}@media(max-width:640px){.cng{grid-template-columns:1fr}}
+.cnl{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.cnv{margin-left:auto;font-variant-numeric:tabular-nums}.cnp{font-weight:700;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.cnb{position:relative;height:8px;border-radius:5px;background:var(--z2);border:1px solid #2a2a2e;margin-top:6px;overflow:hidden}.cnb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.cnb s{position:absolute;top:-1px;bottom:-1px;width:1px;background:#55555c}.cns{font-size:12px;margin-top:4px;font-weight:600}
+#cnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #e8892b;color:#f0c08a;background:#2a1d0e;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px}#cnav b{color:#ffd9a8}#cnav a{color:var(--y);margin-left:auto}
+#cnav.v9{border-color:var(--rd);background:#2a1010;color:#f6b4b4}#cnav.v9 b{color:#ffd0d0}
+/* registros antigos sob demanda (item 12, dez/2026) */
+.antb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px;padding:10px;border:1px dashed #3a3a40;border-radius:12px}.antb .mu{font-size:13px}
+/* fotos novas baixadas ao abrir (item 12, dez/2026) */
+.fvc{filter:blur(3px);opacity:.75}.fvl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);color:var(--tx);padding:6px 12px;border-radius:8px;font-size:13px;white-space:nowrap}
 </style>
 <style id="unslop">
 /* unslop · direção: prático, firme, de chão de loja. Grafite quente + amarelo NC só onde importa. Grade de 4px. */
@@ -1171,10 +1183,13 @@ $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(
 /* ===== gráfico de andamento da contagem (dez/2026) =====
    Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
    Todos os aparelhos leem e o gráfico se atualiza sozinho. */
-let PROG=[],prT=0;
+let PROG=[],prT=0,prEsp=false;
 function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
 const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
-function progRec(){if(!db||!D||FECH||ARQD()||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+function progRec(){if(!db||!D||FECH||ARQD()||VER()||NVL()<3||!kidsReady||subId!=D.id||prEsp)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
+/* Item 12: o histórico do gráfico é gravado no máximo 1 vez por minuto (por qualquer pessoa). O ponto de agora é sempre desenhado
+   com os dados do próprio aparelho (RGR), então ninguém vê o gráfico atrasado; só o histórico guardado fica com 1 ponto por minuto. */
+const falta=L?Math.min(60000,60000-(Date.now()-Date.parse(L.t))):0;if(falta>0){clearTimeout(prT);prEsp=true;prT=setTimeout(()=>{prEsp=false;progRec()},falta+300);return}
 const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
 let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PROG=Q;db.doc("projects/"+id+"/meta/progresso").set({p:Q}).catch(()=>{});RGR()},4000)}
 function progInicio(){const ts=[];try{if(typeof window.NC_ENT=="function")ts.push(...window.NC_ENT())}catch(e){}
@@ -1537,27 +1552,41 @@ Object.keys(by).forEach(id=>{const x=D.r.filter(r=>r.id==id)[0];if(!x)return;con
 msel.clear();save();RS();RT();RM();if(typeof toast=="function")toast(nums.length+" endereço"+(nums.length==1?"":"s")+" cancelado"+(nums.length==1?"":"s")+".")}
 let cdX=null,cdN=0;
 const FMAX=5,fLista=(x,n)=>FOTOS[x.id+":"+n]||[];
+/* Item 12 (E, dez/2026): foto nova = miniatura pequena no registro da foto (aparece na hora para todos) + imagem inteira
+   em fotos_img/{id}, baixada só quando alguém abre a foto. Fotos antigas continuam como estão (imagem no próprio registro).
+   Sem internet, a foto tirada fica guardada no aparelho (envio pendente do Firebase) e sobe quando a internet voltar. */
+const FIMG={},FIMG_ESP={};
+const fMini=f=>f?(fOk(f.mini)?f.mini:fOk(f.img)?f.img:""):"";
+const fGrande=f=>f?(fOk(f.img)?f.img:fOk(FIMG[f.id])?FIMG[f.id]:""):"";
+function fReduz(d,mx,q){return new Promise(ok=>{const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);const o=c.toDataURL("image/jpeg",q);ok(fOk(o)?o:"")};im.onerror=()=>ok("");im.src=d})}
+/* Baixa a imagem inteira de uma foto nova (uma vez por aparelho e sessão; a cópia do Firebase no aparelho guarda depois). */
+function fBaixa(f){if(!f||!f.id||fGrande(f)||!db||!D)return Promise.resolve(fGrande(f));if(FIMG_ESP[f.id])return FIMG_ESP[f.id];
+const pj=D.id;FIMG_ESP[f.id]=new Promise(ok=>{let un=null,fim=false;const acaba=v=>{if(fim)return;fim=true;clearTimeout(t);setTimeout(()=>{try{un&&un()}catch(e){}},0);if(!v)delete FIMG_ESP[f.id];ok(v||"")};
+const t=setTimeout(()=>acaba(""),15000);
+try{un=db.doc("projects/"+pj+"/fotos_img/"+f.id).onSnapshot(sn=>{const d=sn&&sn.exists?(sn.data()||{}).img:"";if(fOk(d)){FIMG[f.id]=d;acaba(d)}else if(sn&&sn.metadata&&!sn.metadata.fromCache)acaba("")},()=>acaba(""))}catch(e){acaba("")}});
+return FIMG_ESP[f.id]}
 function fotoBtn(sel){if(!sel||sel.s=="cancelado")return"";const L=fLista(sel.x,sel.n),f=L[0],pode=!VER()&&!FECH&&!!window.NC_FOTO;if(!f&&!pode)return"";
-return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver as fotos de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fOk(f.img)?`<img src="${f.img}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?(L.length>1?"Fotos ("+L.length+")":"Ver foto"):"Tirar foto"}</span></button>`}
-function fotoMini(x,n){return Promise.all(fLista(x,n).filter(f=>fOk(f.img)).slice(0,FMAX).map(f=>new Promise(ok=>{const im=new Image();im.onload=()=>{let mx=900,q=.7,o="";for(let t=0;t<4;t++){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);o=c.toDataURL("image/jpeg",q);if(o.length<110000)break;mx*=.8;q-=.08}ok(o)};im.onerror=()=>ok("");im.src=f.img}))).then(a=>a.filter(fOk))}
+return `<button data-m="ft" class="dcft${f?" tem":""}" title="${f?"Ver as fotos de onde fica este endereço":"Tirar foto de onde fica este endereço"}">${f&&fMini(f)?`<img src="${fMini(f)}" alt="">`:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>'}<span>${f?(L.length>1?"Fotos ("+L.length+")":"Ver foto"):"Tirar foto"}</span></button>`}
+function fotoMini(x,n){return Promise.all(fLista(x,n).slice(0,FMAX).map(f=>fBaixa(f).then(g=>g||fMini(f)))).then(G=>Promise.all(G.filter(fOk).map(img=>new Promise(ok=>{const im=new Image();im.onload=()=>{let mx=900,q=.7,o="";for(let t=0;t<4;t++){const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);o=c.toDataURL("image/jpeg",q);if(o.length<110000)break;mx*=.8;q-=.08}ok(o)};im.onerror=()=>ok("");im.src=img})))).then(a=>a.filter(fOk))}
 function fotoAddr(x,n){if(fLista(x,n).length)fotoVer(x,n,0);else fotoTira(x,n,"c")}
 async function fotoTira(x,n,modo){if(VER()||FECH||!window.NC_FOTO)return;const k=x.id+":"+n;if(fLista(x,n).length>=FMAX){ERR("Este endereço já tem "+FMAX+" fotos. Apague uma para colocar outra.");return}
 const r=await NC_FOTO(modo);if(!r||!fOk(r.d))return;
-const at=new Date().toISOString(),id=x.id+"_"+n+"_"+Date.now().toString(36),o={rid:x.id,n:n,area:x.area||area,img:r.d,by:r.by||"",nm:r.nm||"",at};
-FOTOS[k]=fLista(x,n).concat([Object.assign({id},o)]);const i=FOTOS[k].length-1;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n,i);
-if(db&&D){try{await db.doc("projects/"+D.id+"/fotos/"+id).set(o)}catch(e){FOTOS[k]=fLista(x,n).filter(f=>f.id!=id);RM();if(fotoCur)fotoVer(x,n,0);ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
+const at=new Date().toISOString(),id=x.id+"_"+n+"_"+Date.now().toString(36),mini=await fReduz(r.d,240,.6),o={rid:x.id,n:n,area:x.area||area,by:r.by||"",nm:r.nm||"",at};if(mini)o.mini=mini;else o.img=r.d;
+if(mini)FIMG[id]=r.d;FOTOS[k]=fLista(x,n).concat([Object.assign({id},o)]);const i=FOTOS[k].length-1;RM();if($("md").classList.contains("on")&&fotoCur)fotoVer(x,n,i);
+if(db&&D){try{if(mini)await db.doc("projects/"+D.id+"/fotos_img/"+id).set({img:r.d,by:r.by||""});await db.doc("projects/"+D.id+"/fotos/"+id).set(o)}catch(e){FOTOS[k]=fLista(x,n).filter(f=>f.id!=id);RM();if(fotoCur)fotoVer(x,n,0);ERR("Não foi possível salvar a foto. Verifique a internet e se as regras do Firebase já têm a parte das fotos.")}}}
 function fotoVer(x,n,i){const L=fLista(x,n);if(!L.length){close();return}i=Math.max(0,Math.min(L.length-1,i||0));const f=L[i];fotoCur={x,n,i};const pode=!VER()&&!FECH&&!!window.NC_FOTO,cheio=L.length>=FMAX,fm=$("fm");fm.dataset.id="";
 let quando="";try{quando=new Date(f.at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}catch(e){}
 fm.innerHTML=`<h2>Endereço ${pad(n)} · ${L.length>1?"foto "+(i+1)+" de "+L.length:"foto"}</h2><div class="mu">${esc(x.area||area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>
-<div class="fvw">${fOk(f.img)?`<img class="fvi" src="${f.img}" alt="Foto ${i+1} do endereço ${pad(n)}">`:""}${L.length>1?`<button class="fvn pv" data-a="ftp" aria-label="Foto anterior">‹</button><button class="fvn nx" data-a="ftn" aria-label="Próxima foto">›</button>`:""}</div>
+<div class="fvw">${fGrande(f)?`<img class="fvi" src="${fGrande(f)}" alt="Foto ${i+1} do endereço ${pad(n)}">`:fMini(f)?`<img class="fvi fvc" src="${fMini(f)}" alt="Foto ${i+1} do endereço ${pad(n)} (carregando)"><span class="fvl" id="fvl">Carregando a foto…</span>`:""}${L.length>1?`<button class="fvn pv" data-a="ftp" aria-label="Foto anterior">‹</button><button class="fvn nx" data-a="ftn" aria-label="Próxima foto">›</button>`:""}</div>
 <div class="mu" style="font-size:12px;margin-top:6px">Tirada${f.nm?" por "+esc(f.nm):""}${quando?" em "+quando:""}</div>
-<div class="fvt">${L.map((g,j)=>`<button class="${j==i?"on":""}" data-a="fts" data-i="${j}" aria-label="Foto ${j+1}">${fOk(g.img)?`<img src="${g.img}" alt="">`:""}</button>`).join("")}${pode&&!cheio?`<span class="fvv" title="Ainda cabe${FMAX-L.length>1?"m":""} ${FMAX-L.length}">+${FMAX-L.length}</span>`:""}</div>
+<div class="fvt">${L.map((g,j)=>`<button class="${j==i?"on":""}" data-a="fts" data-i="${j}" aria-label="Foto ${j+1}">${fMini(g)?`<img src="${fMini(g)}" alt="">`:""}</button>`).join("")}${pode&&!cheio?`<span class="fvv" title="Ainda cabe${FMAX-L.length>1?"m":""} ${FMAX-L.length}">+${FMAX-L.length}</span>`:""}</div>
 <div class="mu" style="font-size:12px">${L.length} de ${FMAX} fotos${cheio&&pode?" · apague uma para colocar outra":""}</div>
-<div class="fa">${pode&&!cheio?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button><button data-a="ftg">Da galeria</button>':""}${pode?'<button class="dg" data-a="ftx">Apagar esta</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on")}
+<div class="fa">${pode&&!cheio?'<button data-a="ftc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto</button><button data-a="ftg">Da galeria</button>':""}${pode?'<button class="dg" data-a="ftx">Apagar esta</button>':""}<span class="sp" style="flex:1"></span><button data-a="cx">Fechar</button></div>`;$("md").classList.add("on");
+if(!fGrande(f)&&fMini(f))fBaixa(f).then(g=>{if(!fotoCur||fotoCur.x!==x||fotoCur.n!==n||fotoCur.i!==i||!$("md").classList.contains("on"))return;if(g)fotoVer(x,n,i);else{const l=$("fvl");if(l)l.textContent="A foto aparece quando houver internet."}})}
 async function fotoApaga(){if(!fotoCur)return;const {x,n,i}=fotoCur,k=x.id+":"+n,L=fLista(x,n),f=L[i];if(!f)return;close();
 const ok=window.NC_PERG?await NC_PERG("A foto some para todo mundo.",{titulo:"Apagar esta foto do endereço "+pad(n)+"?",ok:"Apagar",perigo:true}):confirm("Apagar esta foto do endereço "+pad(n)+"?");if(!ok){fotoVer(x,n,i);return}
 FOTOS[k]=L.filter(g=>g!==f);if(!FOTOS[k].length)delete FOTOS[k];RM();if(FOTOS[k])fotoVer(x,n,Math.min(i,FOTOS[k].length-1));
-if(db&&D&&f.id){try{await db.doc("projects/"+D.id+"/fotos/"+f.id).delete()}catch(e){FOTOS[k]=L;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
+if(db&&D&&f.id){try{await db.doc("projects/"+D.id+"/fotos/"+f.id).delete();if(f.mini)await db.doc("projects/"+D.id+"/fotos_img/"+f.id).delete()}catch(e){FOTOS[k]=L;RM();ERR("Não foi possível apagar a foto. Só quem tirou ou a liderança pode apagar.")}}}
 $("fm").addEventListener("click",e=>{const b=e.target.closest("[data-a^=ft]");if(!b||!fotoCur)return;const a=b.dataset.a,{x,n,i}=fotoCur,L=fLista(x,n).length;
 if(a=="ftc")fotoTira(x,n,"c");else if(a=="ftg")fotoTira(x,n,"g");else if(a=="ftx")fotoApaga();else if(a=="fts")fotoVer(x,n,+b.dataset.i);else if(a=="ftp")fotoVer(x,n,(i-1+L)%L);else if(a=="ftn")fotoVer(x,n,(i+1)%L)});
 document.addEventListener("keydown",e=>{if(!fotoCur||!$("md").classList.contains("on")||!$("fm").querySelector(".fvw"))return;const {x,n,i}=fotoCur,L=fLista(x,n).length;if(L<2)return;if(e.key=="ArrowRight")fotoVer(x,n,(i+1)%L);else if(e.key=="ArrowLeft")fotoVer(x,n,(i-1+L)%L)});
@@ -1597,7 +1626,9 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],copias:[]};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],copias:[],pres:{},uso:{}};
+/* Item 12: última vez visto = o mais recente entre o perfil (versões antigas do app) e o sinal de presença. */
+const seenX=x=>Math.max(+(x&&x.seen)||0,+(G.pres[x&&x.id])||0);
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
 window.NC_ENT=()=>D&&pid==D.id?P.people.map(p=>Date.parse(p.ent||"")).filter(x=>x>0):[];
 const ui={cv:"conv",qinv:"",finv:"",fpag:"",sel:new Set(),reply:"",pend:null,rec:null,recT:0,recTimer:0,hb:0};
@@ -2120,27 +2151,48 @@ if(a=="pdok"||a=="pdpad"){let val="";if(a=="pdok"){const raw=(Q("#pdv")||{}).val
 function dEdit(b){const id=b.dataset.pd,p=P.people.find(x=>x.id==id);if(!p)return;const o=dOwn(p),td=b.closest("td");td.innerHTML=`<span class="dedw"><input class="din" inputmode="decimal" value="${o!=null?String(o).replace(".",","):""}" placeholder="${String(vDia()).replace(".",",")}" aria-label="Diária de ${esc(p.nome)}"><button class="nci sm ok" data-p="dok" data-pid="${id}" title="Salvar">${ICN.check}</button>${o!=null?`<button class="nci tx sm" data-p="dpadr" data-pid="${id}" title="Voltar para o valor de todos">Voltar</button>`:""}<button class="nci sm" data-p="dcan" title="Cancelar">${ICN.clear}</button></span>`;const i=td.querySelector(".din");i.focus();i.select();i.addEventListener("keydown",ev=>{if(ev.key=="Enter"){ev.preventDefault();td.querySelector("[data-p=dok]").click()}else if(ev.key=="Escape"){pRe()}})}
 function pRe(){const ae=document.activeElement;if(ae&&ae.blur)ae.blur();drawPag()}
 function probModal(id){const p=P.people.find(x=>x.id==id);if(!p)return;modal(`<h2>Sinalizar problema</h2><div class="mu">${esc(p.nome)}</div><label>Motivo</label><select id="pm"><option>PIX inválido</option><option>CPF divergente</option><option>Valor divergente</option><option>Horário divergente</option><option>Outro</option></select><label>Observação (opcional)</label><input id="pno" maxlength="200"><div class="fa"><button class="yb" data-m="prob" data-pid="${id}">Sinalizar</button><button data-m="x">Cancelar</button></div>`)}
+/* ===== Item 12: painel de consumo do Firebase (só Administrador). Valores ESTIMADOS pelos aparelhos (uso.js);
+   o número oficial fica no console do Firebase. Avisos em 50%, 75% e 90% dos limites gratuitos. ===== */
+const USO_LIM=[["l","Leituras","hoje",50000],["g","Gravações","hoje",20000],["e","Exclusões","hoje",20000],["b","Dados enviados","no mês",10*1073741824]];
+function usoDia(){return window.NC_USO?NC_USO.dia():new Date().toLocaleDateString("sv-SE",{timeZone:"America/Los_Angeles"})}
+function usoVal(){const d=usoDia(),h=G.uso[d]||{},m=d.slice(0,7);let b=0;Object.keys(G.uso).forEach(k=>{if(k.slice(0,7)==m)b+=+G.uso[k].b||0});return {l:+h.l||0,g:+h.g||0,e:+h.e||0,b}}
+function usoPct(){const v=usoVal(),r={};USO_LIM.forEach(([k,,,m])=>r[k]=Math.floor(v[k]/m*100));return r}
+const usoCor=p=>p>=90?"var(--rd)":p>=75?"#e8892b":"var(--y)";
+function usoHtml(){const v=usoVal(),pc=usoPct(),nf=n=>Math.round(n).toLocaleString("pt-BR"),gib=n=>(n/1073741824).toLocaleString("pt-BR",{maximumFractionDigits:1});
+const quando=ui.usoEm?new Date(ui.usoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+const row=([k,n,q,m])=>{const p=pc[k],tx=k=="b"?`${gib(v.b)} de 10 GiB`:`${nf(v[k])} de ${nf(m)}`,st=p>=90?"Acima de 90%":p>=75?"Acima de 75%":p>=50?"Acima de 50%":"";
+return `<div class="cnr"><div class="cnl"><b>${n}</b> <span class="mu">${q}</span><span class="cnv">${tx}</span><span class="cnp" style="color:${p>=50?usoCor(p):"var(--mu)"}">${p}%</span></div><div class="cnb"><i style="width:${Math.min(100,p)}%;background:${usoCor(p)}"></i><s style="left:50%"></s><s style="left:75%"></s><s style="left:90%"></s></div>${st?`<div class="cns" style="color:${usoCor(p)}">${st}</div>`:""}</div>`};
+return `<div class="box" id="cnbox" style="padding:12px;margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="h2" style="margin:0">Consumo do Firebase</h2><span class="mu">Estimado pelos aparelhos${quando?" · atualizado às "+quando:""} · só o Administrador vê</span></div>
+<div class="cng">${USO_LIM.map(row).join("")}</div>
+<div class="mu" style="line-height:1.5;margin-top:8px">Estimativa: cada aparelho com o app atualizado soma o que recebeu e gravou a cada 15 minutos. Avisos em 50%, 75% e 90% dos limites gratuitos. A cota diária renova às 5h (horário de Brasília; 4h no horário de verão dos EUA). O número oficial fica no console do Firebase, em Firestore Database &gt; Uso.</div>
+<div style="margin-top:10px"><button type="button" class="ba" data-usocon="1">Abrir console do Firebase</button></div></div>`}
+function usoAviso(){const pc=usoPct(),v=USO_LIM.map(([k,n,q])=>[pc[k],n,q,k]).sort((a,b)=>b[0]-a[0])[0];if(!v||v[0]<75)return"";
+const nm={l:"das leituras de hoje",g:"das gravações de hoje",e:"das exclusões de hoje",b:"dos dados enviados no mês"}[v[3]];
+return `<div id="cnav" class="${v[0]>=90?"v9":""}"><span><b>Consumo do Firebase:</b> ${v[0]}% ${nm} (estimado). ${v[3]=="b"?"Ao chegar em 100%, o app pode parar de atualizar até o mês virar.":"Ao chegar em 100%, a equipe para de ver as mudanças até as 5h."}</span><a href="#cnbox">Ver detalhes</a></div>`}
+function usoAlerta(){const d=usoDia(),pc=usoPct();USO_LIM.forEach(([k,n,q])=>{const p=pc[k],lv=p>=90?90:p>=75?75:p>=50?50:0;if(!lv)return;const ch="nc-uso-av-"+d+"-"+k+"-"+lv;try{if(localStorage.getItem(ch))return;localStorage.setItem(ch,"1")}catch(e){return}
+toast("Consumo do Firebase: "+p+"% "+({l:"das leituras de hoje",g:"das gravações de hoje",e:"das exclusões de hoje",b:"dos dados enviados no mês"}[k])+" (estimado).")})}
+function usoRedesenha(){const b=Q("#cnbox");if(b)b.outerHTML=usoHtml();const a=Q("#cnav"),h=usoAviso(),v=Q("#v-eq");if(a&&!h)a.remove();else if(h&&v&&v.contains(b||v)){if(a)a.outerHTML=h;else{const ref=v.querySelector(".box");if(ref)ref.insertAdjacentHTML("beforebegin",h)}}}
 function drawEq(){const r=drawEq0();drawEqList();return r}
 function drawEq0(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick);v.addEventListener("input",e=>{if(e.target.id=="qeq"){ui.qeq=e.target.value;drawEqList()}});v.addEventListener("change",e=>{if(e.target.id=="feqf"){ui.feqF=e.target.value;drawEqList()}})}
 const ae=document.activeElement;if(ae&&(ae.id=="pnome"||ae.id=="nmail"||ae.id=="qeq")&&v.contains(ae)){drawEqList();return}
 const nm0=Q("#nmail")?Q("#nmail").value:"";
-const t=Date.now(),on=x=>t-(x.seen||0)<120000;
-const L=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0));const mine=G.team.find(x=>x.id==me.id)||{};
+const t=Date.now(),on=x=>t-seenX(x)<120000;
+const L=G.team.slice().sort((a,b)=>seenX(b)-seenX(a));const mine=G.team.find(x=>x.id==me.id)||{};
 const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
 const ac=+(ui.avcat||0),lb="cursor:pointer";
-v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
+v.innerHTML=banner()+(isAdm?usoAviso():"")+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
 <div class="pfr"><div class="pfa">${avHtml(pf,72)}</div><div class="pfm"><div class="pfn"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><button class="yb" data-psave="1"${suj?"":" disabled"}>Salvar nome</button></div><div class="pfb"><span class="pff" title="A função define o que você pode fazer no app. Só a administração muda.">Função: <b>${PAP[NV2()]}</b></span><span class="pfs"></span><details class="dmenu pfm"><summary class="ba icb tbl sm3">Trocar foto <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dmp"><button type="button" class="ba icb tbl sm3" style="${lb}" data-pcam="1" title="Tirar foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><input type="file" id="pfcam" accept="image/*" capture="user" data-pfoto="1" hidden><label class="ba icb tbl sm3" style="${lb}" title="Escolher foto da galeria"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Galeria<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba dg icb tbl sm3" data-pfx="1" title="Remover foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Remover</button>`:""}<button class="ba icb tbl sm3" data-avtog="1" title="Escolher um desenho">${ui.avOpen?"Fechar desenhos":"Desenho"}</button></div></details></div></div><button class="lnk pfx pfsai" data-sair="1">Sair da conta</button></div>
 ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i==ac?"on":""}" data-avc="${i}">${c[0]}</button>`).join("")}</div>
 <div class="avs">${emoList(AVC[ac][1]).map(a=>`<button class="av${!pf.foto&&pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>`:""}
 </div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
-<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)+copiaBox()}
-function eqListHtml(){const t=Date.now(),on=x=>t-(x.seen||0)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
-const L0=G.team.slice().sort((a,b)=>(b.seen||0)-(a.seen||0)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
+<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+(isAdm?usoHtml():"")+admBox(nm0)+copiaBox()}
+function eqListHtml(){const t=Date.now(),on=x=>t-seenX(x)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
+const L0=G.team.slice().sort((a,b)=>seenX(b)-seenX(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
-return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":x.seen?"visto "+ago(x.seen):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
+return L.map(x=>`<div class="mem"><span class="mav">${avHtml(x,40)}</span><div class="mi"><b>${esc(x.nome||"Pessoa")}</b><span class="mu">${esc(funcOf(x))}</span></div><span class="rb ${on(x)?"ok":"off"}">${on(x)?"online":seenX(x)?"visto "+ago(seenX(x)):"ainda não entrou"}</span>${isAdm&&x.id!=me.id?papSel(x):""}${isAdm&&x.id!=me.id&&!x.fixo?`<button class="nci sm ghost" data-rmeq="${x.id}" title="Remover ${esc(x.nome||"")} da equipe" aria-label="Remover da equipe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}
 function drawEqList(){const b=Q("#eqL");if(b)b.innerHTML=eqListHtml()}
 function funcOf(x){if(x.fixo)return "Administrador";const a=acOf(x);if(a)return a.ver&&(a.nivel||1)<2?"Só visualizar":PAP[a.nivel||1];return x.funcao||"Inventariante"}
 function acOf(x){return G.acesso.find(a=>a.id==String(x.email||"").toLowerCase())||G.acesso.find(a=>a.uid&&a.uid==x.id)}
@@ -2171,6 +2223,7 @@ catch(er){rod=false;QA("#fm2 button,#fm2 input").forEach(x=>x.disabled=false);ms
 setTimeout(()=>{const i=Q("#cpS1");if(i)i.focus()},30)}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
+if(e.target.closest("[data-usocon]")){const pj=((window.NC_CONFIG||{}).firebase||{}).projectId||"";window.open("https://console.firebase.google.com/project/"+encodeURIComponent(pj)+"/firestore/usage","_blank","noopener");return}
 if(e.target.closest("[data-avtog]")){ui.avOpen=!ui.avOpen;drawEq();return}
 const eo=e.target.closest("[data-eqon]");if(eo){ui.feqOn=!ui.feqOn;eo.classList.toggle("on",ui.feqOn);drawEqList();return}
 if(e.target.closest("[data-copia]")){copiaAbre();return}
@@ -2199,6 +2252,11 @@ document.addEventListener("change",async e=>{const f=e.target.closest&&e.target.
 async function beat(extra){if(!dbm||!me.id)return;
 if(!ui.teamOk){if(extra)ui.beatPend=Object.assign(ui.beatPend||{},extra);return}
 const cur=G.team.find(x=>x.id==me.id);const o=Object.assign({seen:Date.now(),email:me.email||""},extra||{});
+/* Item 12: o sinal de "online" a cada 45 s vai para presenca/{id} (documento pequeno, lido só por quem está na aba Equipe).
+   O perfil em team/{id} só é gravado ao abrir o app ou quando a pessoa muda algo, e não a cada 45 s para toda a equipe. */
+/* Enquanto as regras novas não estiverem publicadas, a presença é recusada e o app continua gravando no perfil como antes. */
+try{const r=dbm.doc("presenca/"+me.id);if(r.sinal)r.sinal({seen:o.seen}).then(ok=>{ui.presFalha=!ok});else ui.presFalha=true}catch(e){ui.presFalha=true}
+if(cur&&!extra&&ui.beatTeam&&ui.presFalha===false)return;ui.beatTeam=true;
 try{if(cur)await dbm.doc("team/"+me.id).update(o);else{let fp="";try{fp=localStorage.getItem("nc-foto-pend")||""}catch(er){}const novo=Object.assign({av:"🧑",funcao:PAP[NV2()],fixo:ehFixo(),nome:me.name||"Pessoa",foto:fotoOk(fp)?fp:""},o);G.team.push(Object.assign({id:me.id},novo));await dbm.doc("team/"+me.id).set(novo);try{localStorage.removeItem("nc-foto-pend")}catch(er){}}}catch(e){}}
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 const dBR=s=>s?s.split("-").reverse().join("/"):"—";
@@ -2269,7 +2327,7 @@ function drawTarList(){const v=Q("#v-tar"),box=Q("#tarL");if(!v||!box)return;
 const f=ui.ftar||"abertas",B=tarBase(),L=tarFiltradas();
 Q("#tarCh").innerHTML=[["abertas","Abertas"],["minhas","Minhas"],["atrasadas","Atrasadas"],["feitas","Feitas"]].map(c=>{const n=B.filter(TARF[c[0]]).length;return `<button class="chp${f==c[0]?" on":""}${c[0]=="atrasadas"&&n?" al":""}${n||f==c[0]?"":" z"}" data-ft="${c[0]}">${c[1]} <span class="cn">${n}</span></button>`}).join("");
 const cl=Q("#v-tar [data-tclr]"),tem=ui.qtar||ui.ftarResp||(ui.ftarLoja!=null&&ui.ftarLoja!=pid);if(cl&&!tem)cl.remove();else if(!cl&&tem){const fl=Q("#v-tar .tb2.fl");if(fl)fl.insertAdjacentHTML("beforeend",`<button class="x" data-tclr="1">Limpar filtros</button>`)}
-box.innerHTML=L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu"><button class="lnk sub" data-tfr="${t.resp||"_sem"}" title="Ver só as tarefas de ${esc(pessoaTxt(t))}">${esc(pessoaTxt(t))}</button>${t.loja?` · <button class="lnk sub" data-tfl="${esc(t.loja)}" title="Ver só as tarefas desta loja">${esc(lojaNm(t.loja))}</button>`:""} · ${tarAtraso(t)?`<button class="lnk sub" data-ft="atrasadas" title="Ver as tarefas atrasadas">prazo ${dBR(t.prazo)}</button>`:`prazo ${dBR(t.prazo)}`}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="ba" data-te="${t.id}">Editar</button>`:""}${(t.by==me.id&&NV2()>=2)||canEd?`<button class="ba del" data-tdx="${t.id}" title="Excluir tarefa" aria-label="Excluir tarefa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`:""}`:""}</div></div>`).join(""):tarVazio(f,B,tem)}
+box.innerHTML=L.length?L.map(t=>`<div class="tk${tarAtraso(t)?" late":""}${t.st=="feito"?" done":""}"><div class="tkm"><b>${esc(t.titulo)}</b><div class="mu"><button class="lnk sub" data-tfr="${t.resp||"_sem"}" title="Ver só as tarefas de ${esc(pessoaTxt(t))}">${esc(pessoaTxt(t))}</button>${t.loja?` · <button class="lnk sub" data-tfl="${esc(t.loja)}" title="Ver só as tarefas desta loja">${esc(lojaNm(t.loja))}</button>`:""} · ${tarAtraso(t)?`<button class="lnk sub" data-ft="atrasadas" title="Ver as tarefas atrasadas">prazo ${dBR(t.prazo)}</button>`:`prazo ${dBR(t.prazo)}`}</div>${t.desc?`<div class="tkd">${esc(t.desc)}</div>`:""}</div><span class="rb pr-${t.prio=="média"?"med":t.prio}">${esc(t.prio)}</span><div class="tka">${canW&&(NV2()>=2||t.resp==me.id)?`${t.st=="a fazer"?`<button class="ba" data-ts="${t.id}:andamento">Começar</button>`:t.st=="andamento"?`<button class="yb" data-ts="${t.id}:feito">Concluir</button>`:`<button class="ba" data-ts="${t.id}:a fazer">Reabrir</button>`}${NV2()>=2?`<button class="ba" data-te="${t.id}">Editar</button>`:""}${(t.by==me.id&&NV2()>=2)||canEd?`<button class="ba del" data-tdx="${t.id}" title="Excluir tarefa" aria-label="Excluir tarefa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`:""}`:""}</div></div>`).join(""):tarVazio(f,B,tem);box.insertAdjacentHTML("beforeend",antBox("tarefas"))}
 async function tarClick(e){
 const ft=e.target.closest("[data-ft]");if(ft){ui.ftar=ft.dataset.ft;drawTarList();return}
 const tfr=e.target.closest("[data-tfr]");if(tfr){ui.ftarResp=tfr.dataset.tfr;drawTar();return}
@@ -2289,7 +2347,7 @@ const resp=Q("#tr").value,o={titulo,desc:Q("#td").value.trim(),resp,respNm:nameO
 if(id)await updDoc("tarefas/"+id,o);else await setDoc("tarefas/"+uid(),Object.assign(o,{st:"a fazer",by:me.id||"",at:now(),feitoEm:""}));mclose()}
 function drawEsc(){
 const v=Q("#v-esc");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",escClick);v.addEventListener("change",e=>{if(e.target.id=="fel"){ui.escLoja=e.target.value;drawEsc()}if(e.target.id=="fep"){ui.escPes=e.target.value;drawEsc()}})}
-ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n));
+ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n));antSemana(dias);
 const so=ui.minhaEsc,fL=ui.escLoja==null?pid||"":ui.escLoja,fP=ui.escPes||"",fil=!!((fL&&fL!=pid)||fP),semana=G.escala.filter(s=>dias.includes(s.data));
 const pes=[...new Map(G.escala.map(s=>[norm(s.nome||nameOf(s.uid)||""),s.nome||nameOf(s.uid)||""]).filter(x=>x[0])).values()].sort((a,b)=>norm(a)<norm(b)?-1:1);
 const lj=lojasOpt(fL),okS=s=>(!so||s.uid==me.id)&&(!fL||(fL=="_sem"?!s.loja:fL==pid?noInv(s):s.loja==fL))&&(!fP||norm(s.nome||nameOf(s.uid)||"")==norm(fP));
@@ -2338,7 +2396,7 @@ v.innerHTML=banner()+`<div class="tb2 com1">${GC.length?`<div class="chips fl" s
 
 ${!GC.length?vazio(ui.comAnt?"Nenhum comunicado anterior.":"Nenhum comunicado neste inventário."):!LC.length?vazio(fc=="nlidos"?"Você já leu todos os comunicados.":"Nenhum comunicado neste filtro."):LC.slice().sort(ordCom).map(c=>{const lidos=Object.keys(c.lidos||{}).filter(k=>c.lidos[k]).length,eu=!!(c.lidos&&c.lidos[me.id]);
 return `<div class="cm${c.imp?" imp":""}${eu?"":" novo"}"><div class="cmh">${c.fixado?'<button class="tg tgb" data-fc="fix" title="Ver só os fixados">Fixado</button>':""}${c.imp?'<button class="tg imp tgb" data-fc="imp" title="Ver só os importantes">Importante</button>':""}<b>${esc(c.titulo)}</b></div><div class="mu">${esc(nameOf(c.by)||c.byNm||"")} · ${dhm(c.at)}</div><div class="ptx">${esc(c.texto||"")}</div>
-<div class="cma"><span class="cml${n&&lidos>=n?" ok":""}"><span class="cmb"><i style="width:${n?Math.min(100,Math.floor(lidos/n*100)):0}%"></i></span>${n&&lidos>=n?"Todos leram":`<b>${lidos}</b> de ${n} leram`}</span>${(()=>{const f=G.team.filter(t=>!(c.lidos&&c.lidos[t.id]));return f.length&&NV2()>=2?`<button class="x" data-cq="${c.id}">${ui.comQ&&ui.comQ.has(c.id)?"Esconder":"Quem não leu ("+f.length+")"}</button>`:""})()}<span class="sp"></span>${eu?`<span class="cmeu">✓ Você leu</span>`:`<button class="yb" data-cl="${c.id}"${canW?"":" disabled"}>Marcar como lido</button>`}${canEd?`<span class="cmsep"></span><button class="nci sm ghost cmi${c.fixado?" on":""}" data-cp="${c.id}" title="${c.fixado?"Desafixar":"Fixar no topo"}" aria-label="${c.fixado?"Desafixar":"Fixar no topo"}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg></button><button class="nci sm ghost cmi dl" data-cd="${c.id}" title="Excluir comunicado" aria-label="Excluir comunicado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>${ui.comQ&&ui.comQ.has(c.id)?`<div class="cmq"><span class="mu">Ainda não leram:</span> ${G.team.filter(t=>!(c.lidos&&c.lidos[t.id])).map(t=>`<span class="tg">${esc(t.nome||"Pessoa")}</span>`).join(" ")}</div>`:""}</div>`}).join("")}`}
+<div class="cma"><span class="cml${n&&lidos>=n?" ok":""}"><span class="cmb"><i style="width:${n?Math.min(100,Math.floor(lidos/n*100)):0}%"></i></span>${n&&lidos>=n?"Todos leram":`<b>${lidos}</b> de ${n} leram`}</span>${(()=>{const f=G.team.filter(t=>!(c.lidos&&c.lidos[t.id]));return f.length&&NV2()>=2?`<button class="x" data-cq="${c.id}">${ui.comQ&&ui.comQ.has(c.id)?"Esconder":"Quem não leu ("+f.length+")"}</button>`:""})()}<span class="sp"></span>${eu?`<span class="cmeu">✓ Você leu</span>`:`<button class="yb" data-cl="${c.id}"${canW?"":" disabled"}>Marcar como lido</button>`}${canEd?`<span class="cmsep"></span><button class="nci sm ghost cmi${c.fixado?" on":""}" data-cp="${c.id}" title="${c.fixado?"Desafixar":"Fixar no topo"}" aria-label="${c.fixado?"Desafixar":"Fixar no topo"}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg></button><button class="nci sm ghost cmi dl" data-cd="${c.id}" title="Excluir comunicado" aria-label="Excluir comunicado"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>${ui.comQ&&ui.comQ.has(c.id)?`<div class="cmq"><span class="mu">Ainda não leram:</span> ${G.team.filter(t=>!(c.lidos&&c.lidos[t.id])).map(t=>`<span class="tg">${esc(t.nome||"Pessoa")}</span>`).join(" ")}</div>`:""}</div>`}).join("")}`;v.insertAdjacentHTML("beforeend",antBox("comunicados"))}
 async function comClick(e){
 if(e.target.closest("[data-cant]")){ui.comAnt=!ui.comAnt;ui.fcom="todos";drawCom();return}
 const fc=e.target.closest("[data-fc]");if(fc){ui.fcom=fc.dataset.fc;drawCom();return}
@@ -2366,7 +2424,7 @@ const rank=Object.keys(cont).sort((a,b)=>cont[b]-cont[a]).slice(0,5),med=["1º",
 v.innerHTML=banner()+`<div class="tb2"><select id="frm" aria-label="Mês"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}"${fM==m?" selected":""}>${mNm(m)}</option>`).join("")}</select>${pesR.length?`<select id="frp" aria-label="Pessoa"><option value="">Todas as pessoas</option>${pesR.map(x=>`<option value="${esc(x[0])}"${fP==x[0]?" selected":""}>${esc(x[1])}</option>`).join("")}</select>`:""}${GA.length?`<button class="chp${ui.recAnt?" on":""}" data-rant="1" title="${ui.recAnt?"Voltar para os deste inventário":"Ver os reconhecimentos de inventários anteriores"}">Anteriores <span class="cn">${GA.length}</span></button>`:""}<span class="sp"></span><button class="yb" data-r="new"${canW?"":" disabled"}>+ Reconhecer alguém</button></div>
 <div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Mais reconhecidos · ${mNm(mes)}</h2>${rank.length?rank.map((id,i)=>`<div class="li rk"><span class="pos${i==0?" p1":""}">${med[i]}</span><button class="lnk sub b" data-rp="${esc(id)}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(id)||(GR.find(r=>r.para==id)||{}).paraNm||"")}</button> <span class="mu">${cont[id]} ${cont[id]==1?"reconhecimento":"reconhecimentos"}</span></div>`).join(""):vazio("Sem reconhecimentos em "+mNm(mes)+".")}</div>
 ${LR.length?LR.slice().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).map(r=>{const lk=Object.keys(r.likes||{}).filter(k=>r.likes[k]),eu=lk.includes(me.id);
-return `<div class="rcc"><div class="rct">${avHtml(G.team.find(t=>t.id==r.para)||{},40)}</div><div class="rcb"><button class="lnk sub b" data-rp="${esc(r.para||"")}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(r.para)||r.paraNm||"")}</button> ${selo(r.selo)}<div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio(GR.length?"Nenhum reconhecimento com esses filtros.":"Nenhum reconhecimento ainda.")}`}
+return `<div class="rcc"><div class="rct">${avHtml(G.team.find(t=>t.id==r.para)||{},40)}</div><div class="rcb"><button class="lnk sub b" data-rp="${esc(r.para||"")}" title="Ver só os reconhecimentos desta pessoa">${esc(nameOf(r.para)||r.paraNm||"")}</button> ${selo(r.selo)}<div class="ptx">${esc(r.msg||"")}</div><div class="mu">de ${esc(nameOf(r.de)||r.deNm||"")} · ${dhm(r.at)}</div></div><button class="rx${eu?" me":""}" data-rl="${r.id}">❤ ${lk.length}</button>${(r.de==me.id||canEd)?`<button class="x" data-rd="${r.id}">Excluir</button>`:""}</div>`}).join(""):vazio(GR.length?"Nenhum reconhecimento com esses filtros.":"Nenhum reconhecimento ainda.")}`;v.insertAdjacentHTML("beforeend",antBox("rec"))}
 async function recClick(e){
 if(e.target.closest("[data-rant]")){ui.recAnt=!ui.recAnt;ui.recMes="";drawRec();return}
 const rp=e.target.closest("[data-rp]");if(rp){ui.recPes=rp.dataset.rp;drawRec();return}
@@ -2443,6 +2501,25 @@ Q("#fm2").addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[
 Q("#fm2").addEventListener("input",e=>{if(e.target.id=="gq"){const q=norm(e.target.value);QA("#gl [data-n]").forEach(l=>{l.style.display=l.dataset.n.includes(q)?"":"none"})}});
 Q("#md2").addEventListener("click",e=>{if(e.target.id=="md2")mclose()});
 Q("#fm2").addEventListener("click",e=>{const b=e.target.closest(".fvt [data-zf]");if(b)fotoGrande(b.dataset.zf,+b.dataset.i)});
+/* ===== Item 12 (D): registros antigos sob demanda (dez/2026). O app abre com os últimos 60 dias de comunicados,
+   tarefas, reconhecimentos e escala. Tarefas em aberto e comunicados fixados ou importantes sempre aparecem.
+   Nada é apagado: "Ver … mais antigos" passa a escutar a lista inteira (uma vez, só quando alguém pede), e a escala
+   de semanas antigas é escutada só enquanto a semana está na tela. Tudo continua em tempo real. ===== */
+const ANT_D=60,ANT_CUT=new Date(Date.now()-ANT_D*864e5).toISOString(),ANT_DIA=ANT_CUT.slice(0,10),ANT={};
+function antJunta(key){const a=ANT[key],m=new Map();Object.values(a.parts).forEach(l=>l.forEach(d=>m.set(d.id,d)));G[key]=[...m.values()]}
+function antEscuta(key,nome,ws){const a=ANT[key];let r=dbm.collection(a.path);ws.forEach(w=>r=r.where(w[0],w[1],w[2]));
+return r.onSnapshot(sn=>{a.parts[nome]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(nome=="tudo")a.tudo=2;antJunta(key);draw()},()=>{if(nome=="tudo"){a.tudo=0;toast("Não foi possível carregar os mais antigos. Tente de novo.");draw()}})}
+function antSub(path,key,qs){ANT[key]={path,parts:{},tudo:0,un:[]};return qs.map((ws,i)=>antEscuta(key,"q"+i,ws))}
+const ANT_TX={comunicados:["Mostrando os últimos 60 dias, mais os fixados e os importantes.","Ver comunicados mais antigos"],
+tarefas:["Mostrando as tarefas em aberto e as concluídas nos últimos 60 dias.","Ver tarefas concluídas mais antigas"],
+rec:["Mostrando os últimos 60 dias.","Ver reconhecimentos mais antigos"]};
+function antBox(key){const a=ANT[key],t=ANT_TX[key];if(!a||!t||a.tudo==2)return"";
+return `<div class="antb"><span class="mu">${t[0]}</span><button type="button" class="ba" data-antver="${key}"${a.tudo==1?" disabled":""}>${a.tudo==1?"Carregando…":t[1]}</button></div>`}
+function antTudo(key){const a=ANT[key];if(!a||a.tudo)return;a.tudo=1;draw();gsubs.push(antEscuta(key,"tudo",[]))}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-antver]");if(b)antTudo(b.dataset.antver)});
+/* Escala: semana anterior aos 60 dias é escutada enquanto estiver na tela (editar turno antigo continua funcionando). */
+function antSemana(dias){const a=ANT.escala;if(!a||!dbm)return;const k=dias[0]<ANT_DIA?dias[0]:"";if(a.wk==k)return;
+if(a.wkUn){a.wkUn();a.wkUn=null}delete a.parts.wk;a.wk=k;if(k)a.wkUn=antEscuta("escala","wk",[["data",">=",dias[0]],["data","<=",dias[6]]]);antJunta("escala")}
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;ui.ftarLoja=null;ui.escLoja=null;ui.comAnt=false;ui.recAnt=false;P.posts=[];P.people=[];P.retirados=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
@@ -2463,9 +2540,15 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};window.NC_MEID=()=>me.id||"";window.NC_TOAST=m=>toast(m);
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));if(!VER2()){gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G))}if(!VER2())gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));gsubs.push(colSub("copias","copias",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));/* Item 12 (D): abre com os últimos 60 dias; tarefas em aberto e comunicados fixados ou importantes sempre vêm. Correção 3: visitante não lê. */
+if(!VER2()){gsubs.push(...antSub("tarefas","tarefas",[[["at",">=",ANT_CUT]],[["st","!=","feito"]],[["feitoEm",">=",ANT_CUT]]]));gsubs.push(...antSub("escala","escala",[[["data",">=",ANT_DIA]]]));gsubs.push(...antSub("comunicados","comunicados",[[["at",">=",ANT_CUT]],[["fixado","==",true]],[["imp","==",true]]]));gsubs.push(...antSub("reconhecimentos","rec",[[["at",">=",ANT_CUT]]]))}if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));gsubs.push(colSub("copias","copias",G));
+/* Item 12: total estimado do mês (só o Administrador lê; as regras também só deixam o Administrador ler). */
+gsubs.push(dbm.collection("uso").where("m","==",usoDia().slice(0,7)).onSnapshot(sn=>{const m={};sn.docs.forEach(d=>m[d.id]=d.data()||{});G.uso=m;ui.usoEm=Date.now();usoAlerta();if(tab=="eq")usoRedesenha()},()=>{}))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
-setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id)},500);
+setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id);presSub()},500);
+/* Item 12: a presença só é escutada enquanto a aba Equipe está aberta e visível (é o único lugar que mostra "online"). */
+function presSub(){const q=!!dbm&&tab=="eq"&&!document.hidden;if(q&&!ui.presU){ui.presU=dbm.collection("presenca").onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=+(d.data()||{}).seen;if(v)m[d.id]=v});G.pres=m;if(tab=="eq")drawEqList()},()=>{})}
+else if(!q&&ui.presU){try{ui.presU()}catch(e){}ui.presU=null}}
 /* ===== Link do endereço, botão Voltar e print ===== */
 function lnkEnd(h,id){return h.replace(/Endereço (\d{1,5}) \((Loja|Estoque)\)/g,(m,n,a)=>`<button type="button" class="alnk" data-goend="${+n}" data-ga="${a}" data-gp="${id}" title="Ver o endereço ${+n} (${a})">${m}</button>`)}
 function goEnd(n,ar,post){if(typeof ncGoEnd!="function"||!ncGoEnd(n,ar))return toast("O endereço "+n+" ("+ar+") não existe neste inventário.");

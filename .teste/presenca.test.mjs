@@ -1,0 +1,27 @@
+// Item 12: regras do sinal de "online" (presenca/{uid}). Banco de teste local (emulador), nunca o Firebase de verdade.
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,getDocs,collection} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-nc',firestore:{rules:readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"),host:'127.0.0.1',port:8089}});
+const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+ await setDoc(doc(d,'acesso/inv@x.com'),{nivel:1});await setDoc(doc(d,'acesso/vis@x.com'),{nivel:1,ver:true,lojas:[]});await setDoc(doc(d,'presenca/uOutro'),{seen:1})})};
+const U=(uid,email,v=true)=>env.authenticatedContext(uid,{email,email_verified:v}).firestore();
+const inv=U('uInv','inv@x.com'),vis=U('uVis','vis@x.com'),est=U('uEst','estranho@x.com'),nv=U('uInv','inv@x.com',false),anon=env.unauthenticatedContext().firestore();
+let falhou=0,n=0;const t=async(nome,esp,f)=>{await seed();let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}n++;const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+nome)};
+console.log('--- gravar o próprio sinal');
+await t('Pessoa da equipe grava o próprio sinal (só horário)','PERMITIDO',()=>setDoc(doc(inv,'presenca/uInv'),{seen:Date.now()}));
+await t('Visitante grava o próprio sinal','PERMITIDO',()=>setDoc(doc(vis,'presenca/uVis'),{seen:Date.now()}));
+await t('Gravar o sinal de outra pessoa','NEGADO',()=>setDoc(doc(inv,'presenca/uOutro'),{seen:Date.now()}));
+await t('Colocar outro campo junto (ex.: nome)','NEGADO',()=>setDoc(doc(inv,'presenca/uInv'),{seen:Date.now(),nome:'x'}));
+await t('Horário em texto','NEGADO',()=>setDoc(doc(inv,'presenca/uInv'),{seen:'agora'}));
+await t('Quem não tem acesso ao app grava sinal','NEGADO',()=>setDoc(doc(est,'presenca/uEst'),{seen:Date.now()}));
+await t('E-mail não verificado grava sinal','NEGADO',()=>setDoc(doc(nv,'presenca/uInv'),{seen:Date.now()}));
+await t('Sem login grava sinal','NEGADO',()=>setDoc(doc(anon,'presenca/x'),{seen:Date.now()}));
+console.log('--- ler e apagar');
+await t('Equipe lê quem está online','PERMITIDO',()=>getDocs(collection(inv,'presenca')));
+await t('Quem não tem acesso lê a presença','NEGADO',()=>getDocs(collection(est,'presenca')));
+await t('Sem login lê a presença','NEGADO',()=>getDoc(doc(anon,'presenca/uOutro')));
+await t('Apagar o próprio sinal','NEGADO',()=>deleteDoc(doc(inv,'presenca/uOutro')));
+console.log('--- perfil continua como antes');
+await t('Pessoa atualiza o próprio perfil (team)','PERMITIDO',async()=>{await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'team/uInv'),{nome:'a'}));await updateDoc(doc(inv,'team/uInv'),{seen:Date.now()})});
+console.log(`${n-falhou} ok, ${falhou} falharam`);await env.cleanup();process.exit(falhou?1:0);

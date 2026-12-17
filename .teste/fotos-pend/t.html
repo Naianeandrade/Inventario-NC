@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script>
+<script>
+// Item 12 (E): página de teste. Firestore com cópia no aparelho, como o app (shim.js). Grava a foto do jeito do app:
+// primeiro a imagem inteira (fotos_img), depois o registro com a miniatura (fotos).
+firebase.initializeApp({projectId:"demo-cota",apiKey:"x"});const fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+window.PRONTO=fs.enablePersistence({synchronizeTabs:true}).then(()=>"ligado",e=>"erro:"+e.code);
+const B="projects/p1/";
+window.FOTO=(id,img,mini)=>{fs.doc(B+"fotos_img/"+id).set({img,by:"u1"}).catch(()=>{});fs.doc(B+"fotos/"+id).set({rid:"f1",n:3,mini,by:"u1",at:new Date().toISOString()}).catch(()=>{});return true};
+// Abre a foto como o app (fBaixa): escuta o documento da imagem e pega a primeira resposta que tiver imagem.
+window.ABRE=id=>new Promise(ok=>{let un=null;const t=setTimeout(()=>{un&&un();ok(null)},6000);un=fs.doc(B+"fotos_img/"+id).onSnapshot(sn=>{const d=sn.exists?sn.data().img:null;if(d){clearTimeout(t);setTimeout(()=>un(),0);ok({img:d,cache:sn.metadata.fromCache,pend:sn.metadata.hasPendingWrites})}},()=>ok(null))});
+window.LISTA=()=>new Promise(ok=>{const un=fs.collection(B+"fotos").onSnapshot(sn=>{setTimeout(()=>un(),0);ok(sn.docs.map(d=>Object.assign({id:d.id},d.data())))})});
+window.ENVIADO=()=>fs.waitForPendingWrites().then(()=>true);
+</script>

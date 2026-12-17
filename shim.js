@@ -310,6 +310,7 @@
     collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
       var r = fs.doc(p);
+      var conta = function (n) { if (USO) USO.grava(n); };
       return {
         set: function (o) { return grava(p, r.set(o)); },
         update: function (o) {
@@ -333,6 +334,36 @@
     }
   };
   if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1", uid: function () { return auth.currentUser ? auth.currentUser.uid : ""; } });
+  // Item 12 (junto com os itens 7 e 8): as escutas e gravações passam pelo contador de consumo (uso.js), quando ele existe,
+  // e o sinal de presença grava direto, sem aviso de erro (responde false se o servidor recusar).
+  var USO = window.NC_USO;
+  (function () {
+    var col0 = DB.collection, doc0 = DB.doc, lote0 = DB.lote;
+    function embCol(c, chave) {
+      return {
+        where: function (f, o, v) { return embCol(c.where(f, o, v), chave + "|" + f + o + JSON.stringify(v)); },
+        onSnapshot: function () {
+          if (!USO) return c.onSnapshot.apply(c, arguments);
+          return USO.escuta(chave, false, function (a) { return c.onSnapshot.apply(c, a); }, arguments);
+        }
+      };
+    }
+    DB.collection = function (p) { return embCol(col0.call(DB, p), "c:" + p); };
+    DB.doc = function (p) {
+      var d = doc0.call(DB, p), r = fs.doc(p);
+      return {
+        set: function (o, opt) { if (USO) USO.grava(); return d.set(o, opt); },
+        update: function (o, opt) { if (USO) USO.grava(); return d.update(o, opt); },
+        delete: function () { if (USO) USO.apaga(); return d.delete(); },
+        sinal: function (o) { if (USO) USO.grava(); return r.set(o).then(function () { return true; }, function () { return false; }); },
+        onSnapshot: function () {
+          if (!USO) return d.onSnapshot.apply(d, arguments);
+          return USO.escuta("d:" + p, true, function (a) { return d.onSnapshot.apply(d, a); }, arguments);
+        }
+      };
+    };
+    if (lote0) DB.lote = function (ops) { if (USO) ops.forEach(function (x) { if (x.t === "del") USO.apaga(); else USO.grava(); }); return lote0.call(DB, ops); };
+  })();
   // Cópia de segurança (só Administrador): lê uma coleção inteira direto do servidor.
   DB.ler = function (p) {
     return fs.collection(p).get({ source: "server" }).then(function (sn) {
@@ -353,6 +384,13 @@
     can: function () { return Promise.resolve(true); },
     nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };
+  // Soma o consumo estimado deste aparelho no total do dia (uso/{dia}); se o servidor recusar (regras antigas), tenta depois.
+  if (USO) USO.liga(function (d, m, x) {
+    if (!auth.currentUser) return false;
+    var inc = firebase.firestore.FieldValue.increment;
+    return fs.doc("uso/" + d).set({ m: m, l: inc(x.l), g: inc(x.g), e: inc(x.e), b: inc(x.b) }, { merge: true }).then(function () { return true; }, function () { return false; });
+  });
+
   window.claude = {
     use: function (k) {
       return persist.then(function () { return userReady; }).then(function () { return accReady; }).then(function () {
