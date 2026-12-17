@@ -323,6 +323,8 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 .esln{font-weight:700;font-size:15px}.eslq{background:var(--y);color:#111;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}.eslt{margin-left:auto;font-size:12px}
 .esls{transition:transform .2s;color:var(--mu)}.esl.on .esls{transform:rotate(90deg)}
 .eslb{display:none;border-top:1px solid #27272a;padding:2px 10px 6px}.esl.on .eslb{display:block}
+/* aviso fixo de endereço repetido (item 13, dez/2026) */
+.repav{border:1px solid #e8892b;color:#f0c08a;background:#2a1d0e;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px;line-height:1.5}.repav b{color:#ffd9a8}.repav .repcf{color:#ffb4a8;font-weight:600}.repav .lnk{color:var(--y);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
 </style>
 <style id="unslop">
 /* unslop · direção: prático, firme, de chão de loja. Grafite quente + amarelo NC só onde importa. Grade de 4px. */
@@ -1006,7 +1008,7 @@ html,body{overscroll-behavior-x:none;overflow-x:clip}
 <div class="mn">
 <div class="mcol">
 <div class="chips fsc noprint" id="fsc"></div>
-<div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
+<div id="repav"></div><div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
 <div class="box" id="mp" style="display:none;padding:12px"></div>
 </div>
 <aside>
@@ -1051,8 +1053,8 @@ function today(){return new Date().toLocaleDateString("sv-SE")}
 function fd(s){return String(s||"").split("-").reverse().join("/")}
 function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getElementById("md3");if(!m){m=document.createElement("div");m.id="md3";document.body.appendChild(m)}
 m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
-m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
-m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
+m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter"&&!o.seguro)fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
+m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector(o.seguro?'[data-q="0"]':'[data-q="1"]');if(b)b.focus()},30)})}
 try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
 let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
@@ -1153,14 +1155,14 @@ return true}
 function dvc(x){const e=expand([x]);if(!e.length)return x.cont;const v=e.map(z=>eff(x,z.n));return v.every(k=>k=="contado")?"contado":v.every(k=>k=="pendente")?"pendente":v.includes("contagem")?"contagem":"parcial"}
 function RFS(){const e=$("fsc");if(!e)return;
 e.innerHTML=[["","Todos"],["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"],["cancelado","Cancelados"],["ativo","Ativos"]].map(k=>`<button type="button" class="chp${fs==k[0]?" on":""}" data-fs="${k[0]}">${k[1]}</button>`).join("")}
-function RT(){RFS();
+function RT(){RFS();repAviso();
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
 $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px;white-space:nowrap">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados${(()=>{const L=expand([x]);if(!L.length||!L.every(e=>eff(x,e.n)=="contado"))return "";const ts=L.map(e=>{const q=(x.qm||{})[e.n];return q&&q.st=="contado"&&q.em?Date.parse(q.em):0});return ts.every(t=>t>0)?` · terminou ${HMq(Math.max(...ts))}`:""})()}</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 /* ===== gráfico de andamento da contagem (dez/2026) =====
    Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
    Todos os aparelhos leem e o gráfico se atualiza sozinho. */
 let PROG=[],prT=0;
-function progNow(){const r={lc:0,lt:0,ec:0,et:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";expand([x]).forEach(e=>{const c=eff(x,e.n)=="contado";if(L){r.lt++;if(c)r.lc++}else if(x.area=="Estoque"){r.et++;if(c)r.ec++}})});return r}
+function progNow(){const r={lc:0,lt:0,ec:0,et:0};unicos(D.r).forEach(u=>{const c=u.st=="contado";if(u.area=="Loja"){r.lt++;if(c)r.lc++}else if(u.area=="Estoque"){r.et++;if(c)r.ec++}});return r}
 const progIg=(a,b)=>a&&b&&a.lc==b.lc&&a.lt==b.lt&&a.ec==b.ec&&a.et==b.et;
 function progRec(){if(!db||!D||FECH||VER()||NVL()<3||!kidsReady||subId!=D.id)return;const id=D.id;clearTimeout(prT);prT=setTimeout(()=>{if(!D||D.id!=id||subId!=id||FECH)return;const nw=progNow();if(!nw.lt&&!nw.et)return;const P=PROG.slice(),L=P[P.length-1];if(progIg(L,nw))return;
 const pt=Object.assign({t:new Date().toISOString()},nw);if(P.length>=2&&Date.parse(pt.t)-Date.parse(P[P.length-2].t)<5*60000)P[P.length-1]=pt;else P.push(pt);
@@ -1168,8 +1170,8 @@ let Q=P;if(Q.length>600){const k=Q.length-200;Q=Q.filter((x,i)=>i>=k||i%2==0)}PR
 function progInicio(){const ts=[];try{if(typeof window.NC_ENT=="function")ts.push(...window.NC_ENT())}catch(e){}
 if(!ts.length&&typeof FOTOS=="object")Object.values(FOTOS).forEach(l=>l.forEach(f=>{if(f.at)ts.push(Date.parse(f.at))}));const v=ts.filter(x=>x>0);return v.length?Math.min(...v):0}
 /* andamento a partir da hora gravada em cada endereço; null se ainda não há horas gravadas */
-function progQm(){const ev=[],b={lc:0,ec:0};D.r.forEach(x=>{if(x.sit!="ativo")return;const L=x.area=="Loja";if(!L&&x.area!="Estoque")return;
-expand([x]).forEach(e=>{if(eff(x,e.n)!="contado")return;const q=x.qm&&x.qm[e.n],t=q&&q.st=="contado"&&q.em?Date.parse(q.em):0;if(t>0)ev.push([t,L]);else b[L?"lc":"ec"]++})});
+function progQm(){const ev=[],b={lc:0,ec:0};unicos(D.r).forEach(u=>{const L=u.area=="Loja";if(!L&&u.area!="Estoque")return;if(u.st!="contado")return;
+const ts=u.cop.filter(e=>eff(e.x,e.n)=="contado").map(e=>{const q=e.x.qm&&e.x.qm[e.n];return q&&q.st=="contado"&&q.em?Date.parse(q.em):0}).filter(t=>t>0),t=ts.length?Math.min(...ts):0;if(t>0)ev.push([t,L]);else b[L?"lc":"ec"]++});
 if(!ev.length)return null;ev.sort((a,c)=>a[0]-c[0]);const nw=progNow(),c={lc:b.lc,ec:b.ec},pts=[{t:new Date(ev[0][0]-60000).toISOString(),lc:c.lc,lt:nw.lt,ec:c.ec,et:nw.et}];
 ev.forEach(([t,L])=>{c[L?"lc":"ec"]++;const l=pts[pts.length-1],p={t:new Date(t).toISOString(),lc:c.lc,lt:nw.lt,ec:c.ec,et:nw.et};if(pts.length>1&&Math.floor(t/60000)==Math.floor(Date.parse(l.t)/60000))pts[pts.length-1]=p;else pts.push(p)});return pts}
 const DH=ms=>{const m=Math.round(ms/60000);return Math.floor(m/60)+"h"+String(m%60).padStart(2,"0")};
@@ -1199,14 +1201,14 @@ sv.addEventListener("pointermove",mv);sv.addEventListener("pointerdown",e=>{e.st
 if(window.ResizeObserver){let rw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!=rw){rw=w;RGR()}}).observe(document.getElementById("cards"))}
 function RS(){
 const all=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a),act=all.filter(x=>x.sit=="ativo");
-const tot=all.reduce((s,x)=>s+nm(x),0),can=all.reduce((s,x)=>s+nc(x),0),ct=act.reduce((s,x)=>s+expand([x]).filter(e=>eff(x,e.n)=="contado").length,0);
+const UA=unicos(act),tot=UA.length,can=all.reduce((s,x)=>s+nc(x),0),ct=UA.filter(u=>u.st=="contado").length;
 const cam=act.filter(x=>x.tipo=="Câmara Fria").length,pc=tot?Math.floor(ct/tot*100):0;
 const seg=[];act.forEach(x=>{const z=seg[seg.length-1];if(z&&x.a-z[1]<=10)z[1]=Math.max(z[1],x.b);else seg.push([x.a,x.b])});
 const rg=seg.map(z=>z[0]==z[1]?pad(z[0]):pad(z[0])+" a "+z[1]).join(", ");
 const C4=(o,go)=>`<div class="r4">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r4c clk" data-go="map:${k[0]}"`:'div class="r4c"'}><span><i class="r4d ${k[0]}"></i>${k[1]}</span><b>${k[2]}</b></${go?"button":"div"}>`).join("")}</div>`;
 const C5=(o,go)=>{const w=v=>o.tt?(v/o.tt*100).toFixed(2):0;return `<div class="r5b"><i class="contado" style="width:${w(o.ck)}%"></i><i class="contagem" style="width:${w(o.cg)}%"></i></div><div class="r5">${[["pendente","Não aberto",o.pe],["contagem","Em contagem",o.cg],["contado","Contado",o.ck],["cancelado","Cancelados",o.cc]].map(k=>`<${go?`button type="button" class="r5c clk" data-go="map:${k[0]}" title="Ver ${k[1].toLowerCase()} no mapa"`:'span class="r5c"'}${k[2]?"":' data-z="1"'}><i class="r4d ${k[0]}"></i>${k[1]} <b>${k[2]}</b></${go?"button":"span"}>`).join("")}</div>`};
 const sm=ar=>{const al=D.r.filter(x=>x.area==ar),ac=al.filter(x=>x.sit=="ativo");
-let pe=0,cg=0,ck=0;ac.forEach(x=>expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")ck++;else if(v=="contagem")cg++;else pe++}));
+let pe=0,cg=0,ck=0;unicos(ac).forEach(u=>{const v=u.st;if(v=="contado")ck++;else if(v=="contagem")cg++;else pe++});
 const tt=pe+cg+ck,cc=al.reduce((q,x)=>q+nc(x),0),cf=ac.filter(x=>x.tipo=="Câmara Fria").length,pp=tt?Math.floor(ck/tt*100):0;
 const na=D.o.filter(o=>o.area==ar&&o.k=="alerta").length;
 const cn=[];al.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n))cn.push(n)});cn.sort((p,q)=>p-q);
@@ -1214,7 +1216,7 @@ const cb=cn.length?`<div class="rb clk can" data-go="map:cancelado">${cn.length}
 const sk=!tt?"":pe>0?"bad":cg>0?"mid":"ok";
 const bd=!tt?"":pe>0?`${pe} endereço${pe==1?"":"s"} não aberto${pe==1?"":"s"}${cg>0?" · "+cg+" em contagem":""}`:cg>0?`${cg} em contagem`:"Todos contados";
 return `<div class="rs2${ar==area?" on":""}" data-ar="${ar}"><div class="r2h"><b>${ar}</b><span class="r2n">${ck} de ${tt} contados</span><span class="r2p">${pp}%</span></div><div class="spk" data-sp="${ar}"></div>${C5({pe,cg,ck,cc,tt},1)}</div>`};
-{const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x);if(x.sit!="ativo")return;expand([x]).forEach(e=>{const v=eff(x,e.n);if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++})});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
+{const z={pe:0,cg:0,ck:0,cc:0};D.r.forEach(x=>{z.cc+=nc(x)});unicos(D.r).forEach(u=>{const v=u.st;if(v=="contado")z.ck++;else if(v=="contagem")z.cg++;else z.pe++});const t=z.pe+z.cg+z.ck,pt=t?Math.floor(z.ck/t*100):0;
 $("cards").innerHTML=sm("Loja")+sm("Estoque")+`<div class="rs2 tt"><div class="r2h"><b>Total</b><span class="r2n">${z.ck} de ${t} contados</span><span class="r2p">${pt}%</span></div><div class="spk" data-sp="Total"></div>${C5(Object.assign({tt:t},z),0)}</div>`;RGR();progRec()}RG();
 $("h1").textContent="Controle de Inventário";
 $("h2").textContent=D.nome}
@@ -1275,17 +1277,32 @@ $("fm").dataset.id=n?"":x.id;
 $("fm").innerHTML=`<h2>${n?"Novo endereço":"Editar endereço"} – ${area}</h2><div class="g2"><div><label>Módulo de</label><input id="f1" type="number" min="1" value="${x.a}"></div><div><label>Até (opcional)</label><input id="f2" type="number" min="1" value="${x.b==x.a?"":x.b}"></div></div><label>Descrição / localização</label><input id="f3" value="${esc(x.desc)}"><div class="g2"><div><label>Tipo</label><div class="tpr"><select id="f4">${tipoOpts(x.tipo)}</select>${NVL()>=3&&!FECH?`<button type="button" class="tpb" data-a="tnew" title="Criar tipo" aria-label="Criar tipo">+</button><button type="button" class="tpb" data-a="tman" title="Incluir e excluir tipos" aria-label="Gerenciar tipos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`:""}</div></div><div><label>Situação</label><select id="f5">${opt([["ativo","Ativo"],["cancelado","Cancelado"]],x.sit)}</select></div></div><label>Lado do corredor</label><input type="hidden" id="f9" value="${esc(x.lado||"")}"><div class="lds" id="lds">${[["","Nenhum"],["esquerdo","Esquerdo"],["direito","Direito"]].map(k=>`<button type="button" data-lado="${k[0]}" class="${(x.lado||"")==k[0]?"on":""}">${k[1]}</button>`).join("")}</div><div class="g2"><div><label>Contagem</label><select id="f6">${opt(Object.keys(CT).map(k=>[k,CT[k]]),x.cont)}</select></div><div><label>Responsável</label><input id="f7" value="${esc(x.resp)}"></div></div><label>Módulos cancelados dentro da faixa (ex.: 03 ou 50, 51). Dica: no mapa, toque no número e use "Cancelar só este".</label><input id="f8" value="${esc(x.canc)}"><div class="fa">${PODE(2)?'<button class="yb" data-a="sv">Salvar</button>':""}<button data-a="cx">${PODE(2)?"Cancelar":"Fechar"}</button>${n?"":'<button data-a="vmp">Controlar números</button><button data-a="lbx">Etiquetas</button>'}<span class="sp"></span>${n||!PODE(3)?"":'<button class="dg" data-a="dl">Excluir</button>'}</div>`;
 $("md").classList.add("on")}
 const close=()=>{if(!D)return;$("md").classList.remove("on")};
-function sv(){
+/* Item 13 (dez/2026): aviso de endereço repetido. Só compara faixas da MESMA área (Loja e Estoque são separados) e do
+   mesmo lado (faixa sem lado conta para os dois). Endereço cancelado não conta. A pessoa pode salvar mesmo assim. */
+function repetidos(ar,lado,a,b,semId){const r=[];D.r.forEach(x=>{if(x.id==semId||x.area!=ar||(lado&&x.lado&&x.lado!=lado))return;const lo=Math.max(a,x.a),hi=Math.min(b,x.b);if(lo>hi)return;const c=cset(x);const ns=[];for(let n=lo;n<=hi;n++)if(!c.has(n))ns.push(n);if(ns.length)r.push({x,ns})});return r}
+function repFx(ns){const o=[];let i=0;while(i<ns.length){let j=i;while(j+1<ns.length&&ns[j+1]==ns[j]+1)j++;o.push(j>i?pad(ns[i])+" a "+pad(ns[j]):pad(ns[i]));i=j+1}return o.length>3?o.slice(0,3).join(", ")+" e outros":o.join(", ")}
+function repTxt(r){const n=r.reduce((s,y)=>s+y.ns.length,0),ex=r[0].ns;return (n==1?"O endereço "+pad(ex[0])+" já está":"Os endereços "+repFx(ex)+(n>ex.length?" e outros":"")+" já estão")+" em "+r.slice(0,3).map(y=>"faixa "+lab(y.x)+(y.x.desc?" ("+y.x.desc+")":"")).join(", ")+(r.length>3?" e mais "+(r.length-3):"")+". Salvar assim conta o mesmo endereço duas vezes."}
+/* Dois aparelhos podem criar a mesma faixa ao mesmo tempo (ou um deles sem internet): cada um só vê o que já chegou.
+   Por isso, sempre que as faixas mudam, o app confere de novo a área aberta e mostra um aviso fixo enquanto houver repetição.
+   Nada é apagado: quem pode editar toca na faixa e corrige. */
+function repTodos(ar){const L=D.r.filter(x=>x.area==ar&&x.sit!="cancelado"),out=[];L.forEach((x,i)=>{const cx=cset(x);L.slice(i+1).forEach(y=>{if(x.lado&&y.lado&&x.lado!=y.lado)return;const lo=Math.max(x.a,y.a),hi=Math.min(x.b,y.b);if(lo>hi)return;const cy=cset(y),ns=[],df=[];for(let n=lo;n<=hi;n++)if(!cx.has(n)&&!cy.has(n)){ns.push(n);if(eff(x,n)!=eff(y,n))df.push(n)}if(ns.length)out.push({x,y,ns,df})})});return out}
+function repAviso(){const el=$("repav");if(!el||!D)return;const r=repTodos(area);if(!r.length){el.innerHTML="";return}
+const pode=NVL()>=2&&!FECH&&!VER(),fx=x=>pode?`<button class="lnk" data-repid="${esc(x.id)}">${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}</button>`:`${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}`;
+el.innerHTML=`<div class="repav"><b>Endereços repetidos em ${esc(area)}:</b> ${r.slice(0,4).map(z=>`${repFx(z.ns)} nas faixas ${fx(z.x)} e ${fx(z.y)}${z.df.length?` <span class="repcf">(situação diferente em ${repFx(z.df)}: ${esc(CT[eff(z.x,z.df[0])]||eff(z.x,z.df[0]))} numa, ${esc(CT[eff(z.y,z.df[0])]||eff(z.y,z.df[0]))} na outra)</span>`:""}`).join("; ")}${r.length>4?"; e mais "+(r.length-4):""}. No total e no percentual, cada endereço repetido conta uma vez só${r.some(z=>z.df.length)?" (vale a situação mais adiantada)":""}. ${pode?"Toque numa faixa para corrigir.":"Avise a liderança."}</div>`}
+async function sv(){
 const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
 if(isNaN(a)){$("f1").style.borderColor="#ef4444";return}
 if(isNaN(b))b=a;const lo=Math.min(a,b),hi=Math.max(a,b),id=$("fm").dataset.id;
 const v={a:lo,b:hi,desc:$("f3").value.trim(),tipo:$("f4").value,sit:$("f5").value,cont:$("f6").value,resp:$("f7").value.trim(),canc:$("f8").value.trim(),lado:$("f9")?$("f9").value:""};
-if(id){const o=D.r.filter(x=>x.id==id)[0];if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
+{const ar0=id?((D.r.filter(x=>x.id==id)[0]||{}).area||area):area,rp=v.sit=="cancelado"?[]:repetidos(ar0,v.lado,lo,hi,id);
+if(rp.length&&!await perguntar(repTxt(rp),{titulo:"Endereço repetido em "+ar0,ok:"Salvar mesmo assim",nao:"Voltar e corrigir",perigo:true,seguro:true}))return}
+if(id){const o=D.r.filter(x=>x.id==id)[0];if(!o)return;if(o.cont!=v.cont)delete o.ov;Object.assign(o,v)}else D.r.push(Object.assign({id:uid(),area:area},v));
 save();close();RA()}
 $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();return}const ld=t.closest&&t.closest("[data-lado]");if(ld){$("f9").value=ld.dataset.lado;document.querySelectorAll("#lds [data-lado]").forEach(b=>b.classList.toggle("on",b===ld));return}const a=t.dataset.a;if(a=="tnew"){tiposAbre(true);return}if(a=="tman"){tiposAbre(false);return}
 if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
+$("repav").addEventListener("click",e=>{const b=e.target.closest("[data-repid]");if(!b||!D||NVL()<2)return;const x=D.r.filter(r=>r.id==b.dataset.repid)[0];if(x)form(x)});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
 $("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH||VER())return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
 $("obs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||!PODE(2))return;if(b.dataset.a=="oadd"){oadd(b.dataset.ar);return}const id=b.closest("[data-id]").dataset.id;
@@ -1327,6 +1344,7 @@ $("md").classList.add("on");$("imt").addEventListener("input",impPrev);
 $("imf").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const buf=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(er){t=new TextDecoder("windows-1252").decode(buf)}$("imt").value=t.replace(/^\ufeff/,"");impPrev()})}
 async function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);if(!L.length){$("imt").style.borderColor="#ef4444";return}
 if($("imr").checked){if(!await perguntar("Todos os endereços atuais de "+area+" serão apagados e trocados pelos "+L.length+" da importação.",{titulo:"Trocar os endereços?",ok:"Apagar e importar",perigo:true,ico:"⚠️"}))return;D.r.filter(x=>x.area==area).forEach(x=>DEL.push("projects/"+D.id+"/ranges/"+x.id));D.r=D.r.filter(x=>x.area!=area)}
+{const rp=L.filter(v=>v.sit!="cancelado"&&repetidos(area,v.lado,v.a,v.b,null).length);if(rp.length&&!await perguntar((rp.length==1?"1 faixa da importação repete":rp.length+" faixas da importação repetem")+" endereços que já existem em "+area+" (ex.: "+lab(rp[0])+"). Para trocar todos, marque a opção de apagar os atuais.",{titulo:"Endereços repetidos em "+area,ok:"Importar mesmo assim",nao:"Voltar",perigo:true,seguro:true}))return}
 L.forEach(v=>D.r.push(Object.assign({id:uid(),area:area},v)));save();close();RA();ERR("");
 const n=L.reduce((s,x)=>s+x.b-x.a+1,0);const e=$("er");e.style.background="#14532d";e.style.color="#bbf7d0";e.textContent=L.length+(L.length==1?" faixa importada, ":" faixas importadas, ")+n+(n==1?" endereço.":" endereços.");e.style.display="block";setTimeout(()=>{e.style.display="none";e.style.background="#450a0a";e.style.color="#fca5a5"},4000)}
 $("im").onclick=formImp;
@@ -1349,6 +1367,14 @@ D=ROOT.p[0]||null;ROOT.cur=D?D.id:null;subCur();save();RA()};
 let lbRows=[],lbSel=null,lbQ="t";
 function cset(x){const o=new Set();if(x.sit=="cancelado"){for(let n=x.a;n<=x.b;n++)o.add(n)}else String(x.canc||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)o.add(n)});return o}
 function expand(rows){const o=[];rows.slice().sort((p,q)=>p.a-q.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(!c.has(n))o.push({n:n,x:x})});return o}
+/* Item 13 (dez/2026, decisão da Nai): nos indicadores, cada endereço entra UMA vez, pela área, lado e número.
+   Faixa sem lado conta junto com a do lado que existir naquele número. Se as cópias têm situações diferentes,
+   vale a mais adiantada (Contado > Em contagem > Não aberto) e o aviso de repetido mostra o conflito.
+   As faixas e os registros continuam todos guardados; só a conta não soma duas vezes. */
+const ST_ORD={pendente:0,contagem:1,contado:2};
+function unicos(rows){const M=new Map();expand(rows.filter(x=>x.sit=="ativo")).forEach(e=>{const x=e.x,b=x.area+"|"+e.n;let k=b+"|"+(x.lado||"");
+if(!x.lado){for(const l of ["esquerdo","direito"])if(M.has(b+"|"+l)){k=b+"|"+l;break}}else if(M.has(b+"|")&&!M.has(k)){const g=M.get(b+"|");M.delete(b+"|");M.set(k,g)}
+const st=eff(x,e.n),g=M.get(k);if(!g)M.set(k,{n:e.n,x,area:x.area,st,cop:[e]});else{g.cop.push(e);if((ST_ORD[st]||0)>(ST_ORD[g.st]||0)){g.st=st;g.x=x}}});return [...M.values()]}
 function askLabels(rows,sel){lbRows=rows;lbSel=sel&&sel.size?sel:null;lbQ=lbSel?"s":"t";new Image().src="logo-marca.jpg";const t=expand(rows).length;$("fm").dataset.id="";
 $("fm").innerHTML=`<h2>Etiquetas das prateleiras</h2><div class="mu">Os cancelados ficam de fora.</div><label>Quais imprimir</label><div class="lbq">${lbSel?`<button class="chp" data-lq="s">Selecionados (${lbPick("s",1).length})</button>`:""}<button class="chp" data-lq="t">Todos (${t})</button><button class="chp" data-lq="n">Escolher números</button></div><input id="lnum" placeholder="Ex.: 1-10, 15, 22" autocomplete="off" hidden><label>Cópias de cada etiqueta</label><input id="lcp" type="number" min="1" max="20" value="1" inputmode="numeric" style="width:90px"><label>Tamanho</label><select id="l1"><option value="g">Grande – 1 por folha</option><option value="m" selected>Média – 4 por folha</option><option value="p">Pequena – 12 por folha</option><option value="t1">Etiqueta 100 × 50 mm – 1 por etiqueta</option><option value="t2">Etiqueta 80 × 30 mm – 1 por etiqueta</option></select><div class="mu" id="l1h" style="margin-top:8px;font-size:12px"></div><div class="fa"><button class="yb" data-a="lbp" id="lbgo">Imprimir</button><button data-a="cx">Cancelar</button></div>`;
 const l1=$("l1"),sv0=localStorage.getItem("nc_lbsz");if(sv0&&l1.querySelector(`option[value="${sv0}"]`))l1.value=sv0;
@@ -1619,7 +1645,7 @@ const fechar=!fechado(),c=contados(),aviso=x=>setDoc(base()+"posts/"+uid(),{kind
 if(fechar)await aviso("fechado");
 await setDoc(base()+"meta/estado",{fechado:fechar,em:now(),por:me.id||""});
 if(!fechar)await aviso("reaberto")}
-function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.floor(ok/at*100):0}}
+function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)unicos(D.r).forEach(u=>{at++;if(u.st=="contado")ok++});return{at,ok,pc:at?Math.floor(ok/at*100):0}}
 function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
 b.innerHTML=`<div class="fbar"><span class="fbi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div style="flex:1;min-width:180px"><b>Inventário fechado</b> por ${esc(quem)}${m.em?" em "+dhm(m.em):""}<div class="fbs2">Resultado: ${c.ok} de ${c.at} endereços contados (${c.pc}%). Só consulta.</div></div>${canEd&&dbm&&pid?`<button class="fbr" data-act="fechar">Reabrir</button>`:""}</div>`}
 Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar()});
@@ -2190,7 +2216,9 @@ await setDoc("reconhecimentos/"+uid(),{loja:pid||"",para,paraNm:nameOf(para),de:
 /* ---- Relatórios ---- */
 const RELS=[["resumo","Resumo do inventário","Loja e estoque, por tipo, equipe",2],["pend","Endereços não abertos","O que ainda falta contar",2],["canc","Endereços cancelados","Números cancelados por área",2],["pres","Presença","Entrada, saída e horas",2],["pag","Pagamentos","A pagar, pagos e problemas",4]];
 function relAreas(){const R={};["Loja","Estoque"].forEach(ar=>{const by={},z=()=>({contado:0,contagem:0,pendente:0,cancelado:0}),tot=z(),pend=[],canc=[];
-D.r.filter(x=>x.area==ar).sort((a,b)=>a.a-b.a).forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++){const s=c.has(n)?"cancelado":eff(x,n);(by[x.tipo]=by[x.tipo]||z())[s]++;tot[s]++;if(s=="cancelado")canc.push({n,x});else if(s!="contado")pend.push({n,x,s})}});R[ar]={by,tot,pend,canc}});return R}
+const AR=D.r.filter(x=>x.area==ar).sort((a,b)=>a.a-b.a);AR.forEach(x=>{by[x.tipo]=by[x.tipo]||z()});AR.forEach(x=>{const c=cset(x);for(let n=x.a;n<=x.b;n++)if(c.has(n)){(by[x.tipo]=by[x.tipo]||z()).cancelado++;tot.cancelado++;canc.push({n,x})}});
+/* item 13: endereço repetido entra uma vez (área, lado e número) */
+unicos(AR).sort((p,q)=>p.n-q.n).forEach(u=>{const s=u.st,x=u.x;(by[x.tipo]=by[x.tipo]||z())[s]++;tot[s]++;if(s!="contado")pend.push({n:u.n,x,s})});R[ar]={by,tot,pend,canc}});return R}
 const pct=(a,b)=>b?Math.floor(a/b*100)+"%":"—";
 function relMonta(k){const nome=lojaNome(),R=relAreas(),cab=["Área","Tipo","Contados","Em contagem","Não abertos","Cancelados","Andamento"],L=[["contado","Contados"],["contagem","Em contagem"],["pendente","Não abertos"],["cancelado","Cancelados"]];let h="",csv=[];
 if(k=="resumo"){const NB=(n,ar,st,lb)=>n?`<button class="rn ${st}" data-go="end:${ar}|st|${st}" title="Ver no mapa">${n}${lb?" "+lb:""}</button>`:`<span class="rz">0${lb?" "+lb:""}</span>`,BAR=(a,b)=>{const v=b?Math.floor(a/b*100):0;return `<span class="abar${v>=100?" ok":""}"><i style="width:${v}%"></i></span><span class="apc${v>=100?" ok":""}">${pct(a,b)}</span>`};
