@@ -70,7 +70,7 @@
         var ks = Object.keys(it.c);
         ks.forEach(function (k) {
           var seg = JSON.parse(k), srv = pega(d, seg), novo = it.c[k];
-          if (seg[0] === "qm") return;
+          if (seg[0] === "qm" || seg[0] === "qmu") return;
           if (igual(srv, novo)) return;
           if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), ehApaga(novo) ? FV.delete() : novo); mods.push([seg, novo]); return; }
           conflitos.push({ k: k, seg: seg, servidor: srv, meu: ehApaga(novo) ? undefined : novo, base: it.b[k] });
@@ -78,9 +78,10 @@
         });
         // quem contou / horário (qm) segue o número (ov): se o número deu conflito, fica o do servidor.
         ks.forEach(function (k) {
-          var seg = JSON.parse(k); if (seg[0] !== "qm") return;
+          var seg = JSON.parse(k); if (seg[0] !== "qm" && seg[0] !== "qmu") return;
           var srv = pega(d, seg), novo = it.c[k];
-          if (pulaQm[seg[1]] || igual(srv, novo)) return;
+          // item 5: qmu[conta][número] também segue o número
+          if (pulaQm[seg[0] === "qm" ? seg[1] : seg[2]] || igual(srv, novo)) return;
           if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), ehApaga(novo) ? FV.delete() : novo); mods.push([seg, novo]); }
         });
         if (args.length) {

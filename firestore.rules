@@ -52,6 +52,8 @@ service cloud.firestore {
             && request.resource.data.volPor == eu() && request.resource.data.volMot is string
             && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200);
     }
+    // Item 5: na parte "quem marcou" (qmu) de um endereço, cada conta só mexe na própria.
+    function qmuOk() { return request.resource.data.get('qmu', {}).diff(resource.data.get('qmu', {})).affectedKeys().hasOnly([request.auth.uid]); }
 
     match /pedidos/{uid} {
       allow create, update: if verificado() && eu() == uid;
@@ -203,13 +205,14 @@ service cloud.firestore {
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create: if aberto(p) && vivo(p) && nv() >= 2;
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]));
         // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
-        allow update: if aberto(p) && vivo(p) && (
+        // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).
+        allow update: if aberto(p) && vivo(p) && (adm() || qmuOk()) && (
           (nv() >= 3 && arqOk())
           || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
-          || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm'])));
+          || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
         allow delete: if adm() && vivo(p);
       }
       // Registro de cada arquivamento/restauração de faixa: quem, hora do servidor e motivo. Ninguém altera nem apaga.
