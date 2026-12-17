@@ -37,8 +37,19 @@ service cloud.firestore {
       // Ninguém se cadastra como "fixo" nem com função de Administrador por conta própria.
       allow create: if nv() >= 1 && uid == eu()
         && request.resource.data.get('fixo', false) == admin()
-        && (request.resource.data.get('funcao', '') != 'Administrador' || adm());
-      allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
+        && (request.resource.data.get('funcao', '') != 'Administrador' || adm())
+        && request.resource.data.get('email', '') == '';
+      // O e-mail não fica mais no perfil (que a equipe toda lê): só pode ser apagado dali.
+      allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])
+          && (!mexe(['email']) || request.resource.data.get('email', '') == '')) || adm();
+      allow delete: if adm();
+    }
+    // E-mail de cada conta: só a própria pessoa e a administração leem.
+    match /contas/{uid} {
+      allow read: if logado() && (eu() == uid || adm());
+      allow create, update: if request.resource.data.keys().hasOnly(['email'])
+        && ((verificado() && uid == eu() && request.resource.data.email == email())
+          || (adm() && request.resource.data.email is string && request.resource.data.email.size() <= 200));
       allow delete: if adm();
     }
     match /pessoas/{cpf} {
