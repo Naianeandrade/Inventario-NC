@@ -1144,6 +1144,11 @@ function loadExample(){const s0=seed(),p={id:uid(),nome:"Serrano (teste)",data:t
 function cn(s,a,b){const o=new Set();String(s||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)if(n>=a&&n<=b)o.add(n)});return o.size}
 const nc=x=>x.sit=="cancelado"?x.b-x.a+1:cn(x.canc,x.a,x.b),nm=x=>x.b-x.a+1-nc(x);
 const lab=x=>x.a==x.b?pad(x.a):pad(x.a)+" – "+x.b;
+/* Item 14 (dez/2026): planilha (CSV) não executa fórmula. Célula que começa com = + - @ (ou tab/enter antes deles) ganha um
+   apóstrofo na frente, e o Excel/Planilhas mostra como texto. Números, telefones e datas (ex.: -5, +55 11 9999-9999)
+   ficam como estão. Ao importar de volta, o apóstrofo colocado pelo app é tirado. */
+window.csvCel=v=>{let t=String(v==null?"":v);if(/^[\s]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(t)&&!/^[+-]?[\d\s().,\/:-]+$/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+const csvVolta=t=>/^'[\s]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20\t\r]/.test(t||"")?t.slice(1):t;
 const txc=t=>lum(TC[t]||"#555555")>0.6?"#111":"#fff";
 function match(x){
 if(ft&&x.tipo!=ft)return false;
@@ -1308,13 +1313,13 @@ $("ar").onchange=e=>{area=e.target.value;RA()};
 $("arsg").addEventListener("click",e=>{const b=e.target.closest("[data-ar2]");if(!b||b.dataset.ar2==area)return;area=b.dataset.ar2;oarea=area;$("ar").value=area;selX=null;selN=null;mr="";RA()});
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
 $("ex").onclick=()=>{
-const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
+const c=csvCel,h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
 const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp,LADO[x.lado]?x.lado:""].map(c).join(","));
 window.saveFile("enderecos-"+D.nome.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+area.toLowerCase()+".csv",[h.join(",")].concat(l).join("\n"))};
 let pdT;
 const nrm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
 function parseLinhas(txt){const out=[];String(txt||"").replace(/\r/g,"").split("\n").forEach(l=>{if(!l.trim())return;const d=l.includes("\t")?"\t":(l.split(";").length>l.split(",").length?";":",");const c=[];let cur="",qq=false;for(let i=0;i<l.length;i++){const ch=l[i];if(qq){if(ch=='"'){if(l[i+1]=='"'){cur+='"';i++}else qq=false}else cur+=ch}else if(ch=='"')qq=true;else if(ch==d){c.push(cur);cur=""}else cur+=ch}c.push(cur);out.push(c.map(s=>s.trim()))});return out}
-function linhaEnd(c){let a,b,i=2;const m=/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i.exec(c[0]||"");
+function linhaEnd(c){c=c.map(csvVolta);let a,b,i=2;const m=/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i.exec(c[0]||"");
 if(m){a=+m[1];b=+m[2];i=1}else{a=parseInt(c[0],10);b=parseInt(c[1],10);if(isNaN(b)){b=a;if(c[1]&&isNaN(parseInt(c[1],10)))i=1}}
 if(isNaN(a)||isNaN(b))return null;if(b<a){const t=a;a=b;b=t}if(b-a>2000)return null;
 const tp=nrm(c[i+1]),tt=T.find(t=>nrm(t[0])==tp)||T.find(t=>tp&&(nrm(t[0]).startsWith(tp)||tp.startsWith(nrm(t[0]))));
@@ -1586,7 +1591,7 @@ const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
 const b=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()};
-const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
+const csv=rows=>rows.map(r=>r.map(window.csvCel).join(",")).join("\n");
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
