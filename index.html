@@ -1170,6 +1170,11 @@ function loadExample(){const s0=seed(),p={id:uid(),nome:"Serrano (teste)",data:t
 function cn(s,a,b){const o=new Set();String(s||"").split(/[^0-9-]+/).filter(Boolean).forEach(t=>{const r=t.split("-").map(Number),i=r[0],j=r[1]||r[0];for(let n=i;n<=j&&n-i<500;n++)if(n>=a&&n<=b)o.add(n)});return o.size}
 const nc=x=>x.sit=="cancelado"?x.b-x.a+1:cn(x.canc,x.a,x.b),nm=x=>x.b-x.a+1-nc(x);
 const lab=x=>x.a==x.b?pad(x.a):pad(x.a)+" – "+x.b;
+/* Item 14 (dez/2026): planilha (CSV) não executa fórmula. Célula que começa com = + - @ (ou tab/enter antes deles) ganha um
+   apóstrofo na frente, e o Excel/Planilhas mostra como texto. Números, telefones e datas (ex.: -5, +55 11 9999-9999)
+   ficam como estão. Ao importar de volta, o apóstrofo colocado pelo app é tirado. */
+window.csvCel=v=>{let t=String(v==null?"":v);if(/^[\s]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(t)&&!/^[+-]?[\d\s().,\/:-]+$/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+const csvVolta=t=>/^'[\s]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20\t\r]/.test(t||"")?t.slice(1):t;
 const txc=t=>lum(TC[t]||"#555555")>0.6?"#111":"#fff";
 function match(x){
 if(ft&&x.tipo!=ft)return false;
@@ -1353,13 +1358,13 @@ $("ar").onchange=e=>{area=e.target.value;RA()};
 $("arsg").addEventListener("click",e=>{const b=e.target.closest("[data-ar2]");if(!b||b.dataset.ar2==area)return;area=b.dataset.ar2;oarea=area;$("ar").value=area;selX=null;selN=null;mr="";RA()});
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
 $("ex").onclick=()=>{
-const c=s=>'"'+String(s).replace(/"/g,'""')+'"',h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
+const c=csvCel,h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
 const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp,LADO[x.lado]?x.lado:""].map(c).join(","));
 window.saveFile("enderecos-"+D.nome.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+area.toLowerCase()+".csv",[h.join(",")].concat(l).join("\n"))};
 let pdT;
 const nrm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
 function parseLinhas(txt){const out=[];String(txt||"").replace(/\r/g,"").split("\n").forEach(l=>{if(!l.trim())return;const d=l.includes("\t")?"\t":(l.split(";").length>l.split(",").length?";":",");const c=[];let cur="",qq=false;for(let i=0;i<l.length;i++){const ch=l[i];if(qq){if(ch=='"'){if(l[i+1]=='"'){cur+='"';i++}else qq=false}else cur+=ch}else if(ch=='"')qq=true;else if(ch==d){c.push(cur);cur=""}else cur+=ch}c.push(cur);out.push(c.map(s=>s.trim()))});return out}
-function linhaEnd(c){let a,b,i=2;const m=/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i.exec(c[0]||"");
+function linhaEnd(c){c=c.map(csvVolta);let a,b,i=2;const m=/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i.exec(c[0]||"");
 if(m){a=+m[1];b=+m[2];i=1}else{a=parseInt(c[0],10);b=parseInt(c[1],10);if(isNaN(b)){b=a;if(c[1]&&isNaN(parseInt(c[1],10)))i=1}}
 if(isNaN(a)||isNaN(b))return null;if(b<a){const t=a;a=b;b=t}if(b-a>2000)return null;
 const tp=nrm(c[i+1]),tt=T.find(t=>nrm(t[0])==tp)||T.find(t=>tp&&(nrm(t[0]).startsWith(tp)||tp.startsWith(nrm(t[0]))));
@@ -1757,7 +1762,31 @@ const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
 const b=new Blob(["﻿"+text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()};
-const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");
+const csv=rows=>rows.map(r=>r.map(window.csvCel).join(",")).join("\n");
+/* planilha Excel (.xlsx) feita no próprio aparelho: todo texto vai como texto (CPF e PIX com zeros e "+", nada vira fórmula); só valores em reais e contagens viram número */
+const XL=(()=>{const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+const zip=fs=>{const en=new TextEncoder(),L=[],C=[];let o=0;fs.forEach(([n,t])=>{const nm=en.encode(n),d=en.encode(t),k=crc(d),h=new DataView(new ArrayBuffer(30));
+h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,k,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+L.push(new Uint8Array(h.buffer),nm,d);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,k,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,o,true);
+C.push(new Uint8Array(c.buffer),nm);o+=30+nm.length+d.length});const cs=C.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));
+e.setUint32(0,0x06054b50,true);e.setUint16(8,fs.length,true);e.setUint16(10,fs.length,true);e.setUint32(12,cs,true);e.setUint32(16,o,true);return L.concat(C,[new Uint8Array(e.buffer)])};
+const x=t=>String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const col=i=>{let s="";i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+const TXT=/cpf|pix|nasc|telefone|celular|chave/i,MOEDA=/^-?\d{1,3}(\.\d{3})*,\d{2}$|^-?\d+,\d{2}$/;
+return rows=>{const cab=rows[0]||[],tx=cab.map(h=>TXT.test(String(h))),W=cab.map(()=>8);
+const sd=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=col(ci)+(ri+1),s=v==null?"":String(v);W[ci]=Math.min(60,Math.max(W[ci]||8,s.length+2));
+if(ri>0&&!tx[ci]){if(typeof v=="number"&&isFinite(v))return`<c r="${ref}"><v>${v}</v></c>`;if(MOEDA.test(s))return`<c r="${ref}" s="2"><v>${+s.replace(/\./g,"").replace(",",".")}</v></c>`}
+if(s==="")return"";return`<c r="${ref}" t="inlineStr"${ri==0?' s="1"':""}><is><t xml:space="preserve">${x(s)}</t></is></c>`}).join("")+"</row>").join("");
+const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',R='xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',PR="http://schemas.openxmlformats.org/package/2006/relationships",OR="http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+return new Blob(zip([["[Content_Types].xml",X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+["_rels/.rels",X+`<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${OR}officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+["xl/workbook.xml",X+`<workbook ${NS} ${R}><sheets><sheet name="Planilha" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+["xl/_rels/workbook.xml.rels",X+`<Relationships xmlns="${PR}"><Relationship Id="rId1" Type="${OR}worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OR}styles" Target="styles.xml"/></Relationships>`],
+["xl/styles.xml",X+`<styleSheet ${NS}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+["xl/worksheets/sheet1.xml",X+`<worksheet ${NS} ${R}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sd}</sheetData></worksheet>`]]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}})();
+window.NC_XL=XL;
+const saveXlsx=(name,rows)=>{const b=XL(rows),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
@@ -2076,7 +2105,7 @@ if(gm.dataset.g2=="escm"){if(!pid||!podeEd())return;if(!await avisaSinal(S.filte
 if(!isAdm)return;if(!await perguntar("Vão sair do Cadastro Geral - Equipe: "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+S.length+" pessoa(s)?",ok:"Excluir marcados",perigo:true,ico:"🗑️"}))return;
 for(const g of S)await delDoc("pessoas/"+g.id);ui.gsel.clear();drawGerList();toast(S.length+" pessoa(s) excluída(s) do Cadastro Geral - Equipe ✓");return}
 const g2=e.target.closest("[data-g2]");if(g2){const a=g2.dataset.g2;if(a!="exp"&&NV2()<3)return;if(a=="new")return editGeral("");if(a=="paste"){ui.pasteG=true;return pasteModal()}
-return saveFile("cadastro-geral-inventariantes.csv",csv([["Nome","CPF","PIX","Nascimento"]].concat(G.pessoas.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc)]))))}
+return saveXlsx("cadastro-geral-inventariantes.xlsx",([["Nome","CPF","PIX","Nascimento"]].concat(G.pessoas.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc)]))))}
 const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){if(!await avisaSinal([g]))return;if(retDe(g.id)){if(await voltaRet([g])>0)toast(g.nome+" reativado(a) em "+lojaNome()+".");return}setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
 const ge=e.target.closest("[data-ged]");if(ge)return editGeral(ge.dataset.ged);
 const gd=e.target.closest("[data-gdel]");if(gd&&isAdm){const g=G.pessoas.find(p=>p.id==gd.dataset.gdel);if(g&&await perguntar("Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+g.nome+" do Cadastro Geral - Equipe?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc("pessoas/"+g.id);return}
@@ -2094,7 +2123,7 @@ async function invAct(a){
 if(a=="new")return editPerson("");
 if(a=="paste"){ui.pasteG=false;return pasteModal()}
 if(a=="glob")return globModal();
-if(a=="exp"){const rows=[["Nome","CPF","PIX","Nascimento","Entrada","Saída","Trabalhado","Hora extra"]].concat(peopleSorted().map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc),dhm(p.ent),dhm(p.sai),p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):""]));return saveFile("inventariantes-"+slug(lojaNome())+".csv",csv(rows))}
+if(a=="exp"){const rows=[["Nome","CPF","PIX","Nascimento","Entrada","Saída","Trabalhado","Hora extra"]].concat(peopleSorted().map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc),dhm(p.ent),dhm(p.sai),p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):""]));return saveXlsx("inventariantes-"+slug(lojaNome())+".xlsx",rows)}
 const S=selected();if(!S.length)return toast("Marque pelo menos uma pessoa.");
 if(a=="tirar"){if(!pode2())return;const mot=await pedeMot("Vão sair deste inventário só as "+S.length+" pessoa(s) marcada(s): "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Elas continuam no Cadastro Geral - Equipe e os registros ficam guardados.",{titulo:"Tirar "+S.length+" pessoa(s)?",ok:"Tirar marcadas",perigo:true,ico:"👥"});if(mot==null)return;if(fechado())return toast("Inventário finalizado: os registros ficam como estão.");for(const p of S)await retirarP(p,mot);ui.sel.clear();toast(S.length+" pessoa(s) tirada(s) do inventário.");return}
 if(a=="ent"){const t=now();let n=0;for(const p of S){if(p.ent)continue;await updDoc(base()+"people/"+p.id,{ent:t});n++}toast(n?n+" entrada(s) confirmada(s).":"Essas pessoas já tinham entrada.");ui.sel.clear()}
@@ -2167,7 +2196,7 @@ if(a=="dok"||a=="dpadr"){const id=b.dataset.pid,inp=Q("#v-pag .din");let val="";
 if(a=="todpad"){const L3=P.people.filter(p=>dOwn(p)!=null);if(!L3.length)return;if(!await perguntar("Todas as "+L3.length+" pessoas com diária própria vão voltar para o valor de todos ("+brl(vDia())+").",{titulo:"Pôr todos no mesmo valor?",ok:"Pôr todos no mesmo valor",nao:"Cancelar"}))return;for(const p of L3){await updDoc(base()+"people/"+p.id,{diaria:""});p.diaria=""}drawPag();toast("Todos estão com o mesmo valor.");return}
 if(a=="pdia"){const f=Q("#v-pag .pdf");if(f){f.hidden=!f.hidden;b.classList.toggle("on",!f.hidden);if(!f.hidden)Q("#pdv").focus()}return}
 if(a=="plimpa"){ui.psel=new Set();drawPag();return}
-if(a=="exp"){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"},m2=n=>(+n||0).toFixed(2).replace(".",","),L2=finSorted();return saveFile("pagamentos-"+slug(lojaNome())+".csv",csv([["Nome","CPF","PIX","Trabalhado","Hora extra","Diária (R$)","Valor hora extra (R$)","Total (R$)","Situação","Problema"]].concat(L2.map(p=>{const i=issueOf(p.id);return[p.nome,cpfT(p.cpf),p.pix,p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):"",m2(vDiaP(p)),m2(vExtP(p)),m2(vTotP(p)),NM[stPag(p)]+(p.ret?" (retirado)":""),i?i.motivo+(i.nota?" – "+i.nota:""):""]})).concat([["TOTAL","","","",dur(L2.reduce((s,p)=>s+(+p.extra||0),0)),m2(L2.reduce((s,p)=>s+vDiaP(p),0)),m2(L2.reduce((s,p)=>s+vExtP(p),0)),m2(L2.reduce((s,p)=>s+vTotP(p),0)),"",""]])))}
+if(a=="exp"){const NM={pend:"A pagar",pago:"Pago",prob:"Com problema",sem:"Em serviço",falta:"Não compareceu"},m2=n=>(+n||0).toFixed(2).replace(".",","),L2=finSorted();return saveXlsx("pagamentos-"+slug(lojaNome())+".xlsx",([["Nome","CPF","PIX","Trabalhado","Hora extra","Diária (R$)","Valor hora extra (R$)","Total (R$)","Situação","Problema"]].concat(L2.map(p=>{const i=issueOf(p.id);return[p.nome,cpfT(p.cpf),p.pix,p.sai?dur(workMin(p)):"",p.extra?dur(p.extra):"",m2(vDiaP(p)),m2(vExtP(p)),m2(vTotP(p)),NM[stPag(p)]+(p.ret?" (retirado)":""),i?i.motivo+(i.nota?" – "+i.nota:""):""]})).concat([["TOTAL","","","",dur(L2.reduce((s,p)=>s+(+p.extra||0),0)),m2(L2.reduce((s,p)=>s+vDiaP(p),0)),m2(L2.reduce((s,p)=>s+vExtP(p),0)),m2(L2.reduce((s,p)=>s+vTotP(p),0)),"",""]])))}
 if(a=="prob")return probModal(b.dataset.pid);
 if(a=="resolver"){const i=issueOf(b.dataset.pid);if(i)await updDoc(base()+"issues/"+i.id,{resolvido:now()});return}
 const S=[...(ui.psel||[])].map(pfind).filter(Boolean);if(!S.length)return toast("Marque pelo menos uma pessoa.");
@@ -2497,7 +2526,7 @@ v.innerHTML=banner()+`<div class="rl">${ok.map(r=>`<button class="rc${r[0]==k?" 
 <div class="mu" style="font-size:12px;margin:-4px 0 6px">Gerado em ${dhm(now())}.</div><div class="box" style="padding:12px">${R.h}</div>`;spkR()}
 function relClick(e){const gg=e.target.closest("[data-go]");if(gg){go(gg.dataset.go);return}const b=e.target.closest("[data-rel]");if(b){ui.rel=b.dataset.rel;drawRel();return}
 const a=e.target.closest("[data-ra]");if(!a)return;const R=relMonta(ui.rel||"resumo");
-if(a.dataset.ra=="csv")return saveFile("relatorio-"+slug(R.titulo)+"-"+slug(R.nome)+".csv",csv(R.csv));
+if(a.dataset.ra=="csv")return saveXlsx("relatorio-"+slug(R.titulo)+"-"+slug(R.nome)+".xlsx",R.csv);
 Q("#prt").innerHTML=`<h1>${esc(R.titulo)} · ${esc(R.nome)}</h1><div class="sub">NC Inventário · inventário de ${fd(D.data)} · gerado em ${dhm(now())}</div>${R.h}`;document.body.classList.add("prel");setTimeout(()=>window.print(),150)}
 window.addEventListener("afterprint",()=>document.body.classList.remove("prel"));
 Q("#fm2").addEventListener("click",async e=>{
