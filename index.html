@@ -1357,9 +1357,15 @@ $("obs").addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.tagName=="TE
 $("ar").onchange=e=>{area=e.target.value;RA()};
 $("arsg").addEventListener("click",e=>{const b=e.target.closest("[data-ar2]");if(!b||b.dataset.ar2==area)return;area=b.dataset.ar2;oarea=area;$("ar").value=area;selX=null;selN=null;mr="";RA()});
 $("nw").onclick=()=>form(null);$("pr").onclick=()=>window.print();
+/* exportar e importar Endereços sem perder a situação de cada endereço, o registro de quem mudou e o vínculo com as fotos */
+const ovTxt=x=>Object.keys(x.ov||{}).filter(n=>CT[x.ov[n]]).sort((p,q)=>p-q).map(n=>pad(+n)+": "+CT[x.ov[n]]).join(" | ");
+const qmTxt=x=>{const q=x.qm||{},k=Object.keys(q);return k.length?JSON.stringify(q):""};
+const ovLe=(t,a,b)=>{const o={};String(t||"").split("|").forEach(p=>{const m=/^\s*(\d+)\s*[:=]\s*(.+?)\s*$/.exec(p);if(!m)return;const n=+m[1],v=nrm(m[2]),k=v.startsWith("contado")?"contado":v.includes("contagem")?"contagem":v.startsWith("nao")||v.startsWith("pend")?"pendente":"";if(k&&n>=a&&n<=b)o[n]=k});return Object.keys(o).length?o:null};
+const qmLe=(t,a,b)=>{if(!t)return null;let j;try{j=JSON.parse(t)}catch(e){return null}if(!j||typeof j!="object"||Array.isArray(j))return null;const o={},S=v=>typeof v=="string"?v.slice(0,40):"";
+Object.keys(j).forEach(n=>{const v=j[n],k=+n;if(!v||typeof v!="object"||!(k>=a&&k<=b)||!CT[v.st])return;o[k]={st:v.st,em:S(v.em),ini:S(v.ini),por:S(v.por)}});return Object.keys(o).length?o:null};
 $("ex").onclick=()=>{
-const c=csvCel,h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado"];
-const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp,LADO[x.lado]?x.lado:""].map(c).join(","));
+const c=csvCel,h=["modulo_de","modulo_ate","descricao","tipo","situacao","contagem","cancelados","responsavel","lado","situacao_por_endereco","registro_por_endereco","codigo_da_faixa"];
+const l=D.r.filter(x=>x.area==area).sort((a,b)=>a.a-b.a).map(x=>[x.a,x.b,x.desc,x.tipo,x.sit,CT[x.cont],x.canc,x.resp,LADO[x.lado]?x.lado:"",ovTxt(x),qmTxt(x),x.id].map(c).join(","));
 window.saveFile("enderecos-"+D.nome.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+area.toLowerCase()+".csv",[h.join(",")].concat(l).join("\n"))};
 let pdT;
 const nrm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
@@ -1369,7 +1375,8 @@ if(m){a=+m[1];b=+m[2];i=1}else{a=parseInt(c[0],10);b=parseInt(c[1],10);if(isNaN(
 if(isNaN(a)||isNaN(b))return null;if(b<a){const t=a;a=b;b=t}if(b-a>2000)return null;
 const tp=nrm(c[i+1]),tt=T.find(t=>nrm(t[0])==tp)||T.find(t=>tp&&(nrm(t[0]).startsWith(tp)||tp.startsWith(nrm(t[0]))));
 const ct=nrm(c[i+3]);
-return{a,b,desc:c[i]||"",tipo:tt?tt[0]:(T.find(t=>t[0]=="Setor")||T[0]||["Setor"])[0],sit:nrm(c[i+2]).startsWith("cancel")?"cancelado":"ativo",cont:ct.startsWith("contado")?"contado":ct.includes("contagem")?"contagem":"pendente",canc:c[i+4]||"",resp:c[i+5]||"",lado:nrm(c[i+6]).startsWith("esq")?"esquerdo":nrm(c[i+6]).startsWith("dir")?"direito":""}}
+const r={a,b,desc:c[i]||"",tipo:tt?tt[0]:(T.find(t=>t[0]=="Setor")||T[0]||["Setor"])[0],sit:nrm(c[i+2]).startsWith("cancel")?"cancelado":"ativo",cont:ct.startsWith("contado")?"contado":ct.includes("contagem")?"contagem":"pendente",canc:c[i+4]||"",resp:c[i+5]||"",lado:nrm(c[i+6]).startsWith("esq")?"esquerdo":nrm(c[i+6]).startsWith("dir")?"direito":""};
+const ov=ovLe(c[i+7],a,b),qm=qmLe(c[i+8],a,b),cid=/^[A-Za-z0-9_-]{4,40}$/.test(c[i+9]||"")?c[i+9]:"";if(ov)r.ov=ov;if(qm)r.qm=qm;if(cid)r._cod=cid;return r}
 function impPrev(){const p=$("imp-p");if(!p)return;const L=parseLinhas($("imt").value).map(linhaEnd).filter(Boolean);const n=L.reduce((s,x)=>s+x.b-x.a+1,0);p.textContent=L.length?L.length+(L.length==1?" faixa reconhecida · ":" faixas reconhecidas · ")+n+(n==1?" endereço":" endereços"):"Nenhuma linha reconhecida ainda."}
 function formImp(){$("fm").dataset.id="";
 $("fm").innerHTML=`<h2>Importar endereços – ${area}</h2><div class="mu">Cole as linhas copiadas do Excel ou abra um arquivo CSV. Colunas, nesta ordem: <b>Módulo de</b>, <b>Até</b>, <b>Descrição</b>, <b>Tipo</b>, Situação, Contagem, Cancelados, Responsável. Só as 4 primeiras são necessárias. O arquivo do botão Exportar também serve.</div><label>Arquivo (CSV)</label><input id="imf" type="file" accept=".csv,.txt,text/csv,text/plain"><label>Ou cole aqui</label><textarea id="imt" rows="7" style="width:100%" placeholder="20&#9;28&#9;Corredor 1 – molhos e massas&#9;Corredor"></textarea><div class="mu" id="imp-p" style="margin-top:6px">Nenhuma linha reconhecida ainda.</div>${PODE(3)?`<label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--tx)"><input id="imr" type="checkbox" style="width:auto"> Arquivar os endereços atuais de ${area} antes de importar</label>`:""}<div class="fa"><button class="yb" data-a="imp">Importar</button><button data-a="cx">Cancelar</button></div>`;
@@ -1379,7 +1386,7 @@ async function doImport(){const L=parseLinhas($("imt").value).map(linhaEnd).filt
 if($("imr")&&$("imr").checked&&PODE(3)){const A=D.r.filter(x=>x.area==area);const mot=await perguntar("As "+A.length+" faixas atuais de "+area+" vão para \"Faixas arquivadas\", com tudo o que já foi registrado nelas, e dão lugar às "+L.length+" da importação. Dá para restaurar depois.",{titulo:"Arquivar os endereços atuais?",ok:"Arquivar e importar",nao:"Voltar",perigo:true,seguro:true,motivo:"Motivo do arquivamento (obrigatório)"});if(!mot)return;
 for(const x of A){if(!await arqReg("arquivar",x,mot)){ERR("Não foi possível registrar o arquivamento. Nada foi importado.");return}arqMarca(x,mot)}}
 {const rp=L.filter(v=>v.sit!="cancelado"&&repetidos(area,v.lado,v.a,v.b,null).length);if(rp.length&&!await perguntar((rp.length==1?"1 faixa da importação repete":rp.length+" faixas da importação repetem")+" endereços que já existem em "+area+" (ex.: "+lab(rp[0])+"). Para trocar todos, marque a opção de arquivar os atuais.",{titulo:"Endereços repetidos em "+area,ok:"Importar mesmo assim",nao:"Voltar",perigo:true,seguro:true}))return}
-L.forEach(v=>D.r.push(Object.assign({id:uid(),area:area},v)));save();close();RA();ERR("");
+/* código da faixa volta só se nenhuma faixa (nem arquivada) usa esse código */const usados=new Set(D.r.concat(Array.isArray(D.arq)?D.arq:[]).map(x=>x.id));L.forEach(v=>{const cod=v._cod;delete v._cod;const id=cod&&!usados.has(cod)?cod:uid();usados.add(id);D.r.push(Object.assign({id,area:area},v))});save();close();RA();ERR("");
 const n=L.reduce((s,x)=>s+x.b-x.a+1,0);const e=$("er");e.style.background="#14532d";e.style.color="#bbf7d0";e.textContent=L.length+(L.length==1?" faixa importada, ":" faixas importadas, ")+n+(n==1?" endereço.":" endereços.");e.style.display="block";setTimeout(()=>{e.style.display="none";e.style.background="#450a0a";e.style.color="#fca5a5"},4000)}
 $("im").onclick=formImp;
 function formP(ed){
