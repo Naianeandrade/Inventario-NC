@@ -1098,16 +1098,22 @@ function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
 if(b==jc(cur))return;
-if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{},a1=Object.assign({},cur),a2=Object.assign({},old);delete a1.ov;delete a2.ov;delete a1.qm;delete a2.qm;
-const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq));
-if(jc(a1)==jc(a2)&&!removed){const d={},dq={},dt={};Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
+if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{},cu=cur.qmu||{},ou=old.qmu||{},a1=Object.assign({},cur),a2=Object.assign({},old);delete a1.ov;delete a2.ov;delete a1.qm;delete a2.qm;delete a1.qmu;delete a2.qmu;
+const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq))||Object.keys(ou).some(u=>!(u in cu)||Object.keys(ou[u]||{}).some(k=>!((cu[u]||{})[k])));
+if(jc(a1)==jc(a2)&&!removed){const d={},dq={},dt={};Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;const du={};Object.keys(cu).forEach(u=>Object.keys(cu[u]||{}).forEach(k=>{if(jc((ou[u]||{})[k])!==jc(cu[u][k]))(du[u]=du[u]||{})[k]=cu[u][k]}));if(Object.keys(du).length)dt.qmu=du;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
 ops.push({t:"set",path:path,data:cur})}
 /* hora e quem contou cada endereço (dez/2026): qm[n]={st,em,ini,por}. Marcado só quando a mudança foi feita neste aparelho
    (o estado local difere do que veio do servidor), para não pôr o nome de outra pessoa. */
 const EU=()=>{try{return (window.NC_EU&&window.NC_EU())||""}catch(e){return ""}};
 function qmMark(x,path){const b=BASE.get(path);if(b==null)return;let o;try{o=JSON.parse(b)}catch(e){return}const t=new Date().toISOString();
 expand([x]).forEach(e=>{const n=e.n,st=eff(x,n);if(st==eff(o,n))return;x.qm=x.qm||{};const q=x.qm[n]||{};
-x.qm[n]=st=="contado"?{st,em:t,ini:q.st=="contagem"?(q.ini||""):"",por:EU()}:st=="contagem"?{st,em:"",ini:t,por:EU()}:{st,em:"",ini:"",por:""}})}
+x.qm[n]=st=="contado"?{st,em:t,ini:q.st=="contagem"?(q.ini||""):"",por:EU()}:st=="contagem"?{st,em:"",ini:t,por:EU()}:{st,em:"",ini:"",por:""};
+const u=EUID();if(u){x.qmu=x.qmu||{};x.qmu[u]=Object.assign({},x.qmu[u],{[n]:{st,t}})}})}
+/* item 5 (dez/2026): quem marcou cada endereço fica também em qmu[conta][número], e cada conta só grava a própria parte
+   (conferido pelas regras do banco). O nome mostrado vem daí; registros antigos, sem essa parte, mostram o nome guardado antes. */
+const EUID=()=>{try{return (window.NC_UID&&window.NC_UID())||""}catch(e){return ""}};
+function quemQ(x,n,q){const st=eff(x,n);let best=null;Object.keys(x.qmu||{}).forEach(u=>{const e=(x.qmu[u]||{})[n];if(e&&e.st==st&&(!best||(e.t||"")>(best.t||"")))best={u,t:e.t}});
+if(best){let nm="";try{nm=window.NC_QUEM?window.NC_QUEM(best.u):""}catch(e){}return nm||"conta "+best.u.slice(0,6)}return q&&q.por?q.por+" (registro antigo, não conferido)":""}
 function diff(){
 const ops=[];let n=0;
 DEL.splice(0).forEach(p=>ops.push({t:"del",path:p}));
@@ -1120,7 +1126,7 @@ return ops}
 async function apply(op){
 if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data);else await ref.delete()}
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
-else if(op.t=="upd"){const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});BASE.set(op.path,jc(q))}}
+else if(op.t=="upd"){const mU=(o,d)=>{if(!d)return;o.qmu=Object.assign({},o.qmu);Object.keys(d).forEach(u=>{o.qmu[u]=Object.assign({},o.qmu[u],d[u])})};const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});mU(o,op.data.qmu);REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});mU(q,op.data.qmu);BASE.set(op.path,jc(q))}}
 else{REM.delete(op.path);BASE.delete(op.path)}}
 function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
 async function flush(){
@@ -1487,7 +1493,7 @@ f.innerHTML=`<h2>Endereço ${pad(n)}</h2><div class="mu">${esc(area)} · ${esc(x
 $("md").classList.add("on")}
 const HMq=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function pickAddr(){const x=D.r.filter(r=>r.id==selX)[0];if(!x)return;const cur=eff(x,selN),f=$("fm");f.dataset.id="";
-f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>${(q=>q&&q.st==cur&&(q.em||q.ini)?`<div class="ctq">${q.st=="contado"?`Contado <b>${HMq(q.em)}</b>`:`Em contagem desde <b>${HMq(q.ini)}</b>`}${q.por?` por <b>${esc(q.por)}</b>`:""}${q.st=="contado"&&q.ini?` <span>· começou ${HMq(q.ini)}, levou ${Math.max(0,Math.round((Date.parse(q.em)-Date.parse(q.ini))/60000))} min</span>`:""}</div>`:"")((x.qm||{})[selN])}<div class="pk">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}"${cur==k[0]?' aria-current="true"':""}>${k[1]}${cur==k[0]?`<span class="pka">✓ agora</span>`:""}</button>`).join("")}</div><div class="fa">${PODE(2)?`<button class="dg" data-a="cn1">Cancelar só o ${pad(selN)}</button>`:""}<span class="sp"></span><button data-a="cx">Fechar</button></div>`;
+f.innerHTML=`<h2>Endereço ${pad(selN)}</h2><div class="mu">${esc(area)} · ${esc(x.tipo)} · ${esc(x.desc)}</div>${(q=>q&&q.st==cur&&(q.em||q.ini)?`<div class="ctq">${q.st=="contado"?`Contado <b>${HMq(q.em)}</b>`:`Em contagem desde <b>${HMq(q.ini)}</b>`}${quemQ(x,selN,q)?` por <b>${esc(quemQ(x,selN,q))}</b>`:""}${q.st=="contado"&&q.ini?` <span>· começou ${HMq(q.ini)}, levou ${Math.max(0,Math.round((Date.parse(q.em)-Date.parse(q.ini))/60000))} min</span>`:""}</div>`:"")((x.qm||{})[selN])}<div class="pk">${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<button class="pkb${cur==k[0]?" on":""}" style="background:var(--c-${k[0]});color:var(--t-${k[0]})" data-a="pk" data-v="${k[0]}"${cur==k[0]?' aria-current="true"':""}>${k[1]}${cur==k[0]?`<span class="pka">✓ agora</span>`:""}</button>`).join("")}</div><div class="fa">${PODE(2)?`<button class="dg" data-a="cn1">Cancelar só o ${pad(selN)}</button>`:""}<span class="sp"></span><button data-a="cx">Fechar</button></div>`;
 $("md").classList.add("on")}
 $("co").onclick=()=>{const f=$("fm");f.dataset.id="";
 f.innerHTML=`<h2>Cores das situações</h2><div class="mu">Toque na cor para escolher. Vale só neste aparelho.</div>${[["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"]].map(k=>`<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><input type="color" data-k="${k[0]}" value="${CORES[k[0]]}" style="width:56px;height:36px;padding:2px"><span class="tp" style="background:var(--c-${k[0]});color:var(--t-${k[0]})">${k[1]}</span></div>`).join("")}<div class="fa"><button class="yb" data-a="cx">Pronto</button><button data-a="rc">Restaurar cores</button></div>`;
@@ -2263,7 +2269,7 @@ try{dbm=window.claude&&window.claude.use?await window.claude.use("db"):null}catc
 try{us=window.claude&&window.claude.use?await window.claude.use("user"):null}catch(e){us=null}
 try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){dl=null}
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
-canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};
+canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};window.NC_UID=()=>me.id||"";window.NC_QUEM=u=>{try{return nameOf(u)||""}catch(e){return""}};
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
 if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
