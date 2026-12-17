@@ -33,6 +33,8 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="envio.js"></script>
+<script src="saida.js"></script>
 <script src="shim.js"></script>
 <style>
 :root{--y:#cfae6b;--bg:#09090b;--pn:#131316;--z1:#101013;--z2:#17171b;--tx:#f3f4f6;--mu:#9ca3af;--ok:#22c55e;--rd:#ef4444;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -414,6 +416,8 @@ td.m::before{content:"";display:inline-block;width:3px;height:14px;background:va
 .nb.fe{background:#1f1c12;border-color:var(--bd);border-left-color:var(--y);color:#f3dd9a}
 .nb.bd{background:var(--z1);border-color:var(--bd);border-left-color:var(--y);color:var(--tx)}
 #er{border-radius:8px!important;border-left:3px solid var(--rd)}
+/* item 7: registro ainda não confirmado pelo servidor */
+.envp{display:inline-block;font-size:11px;line-height:1.4;padding:0 6px;border-radius:999px;background:#3b2f0a;color:#f5b400;border:1px solid #6b5310;white-space:nowrap;vertical-align:1px}.envp[hidden]{display:none}
 /* listas, tarefas, escala, comunicados */
 .li{border-bottom:1px solid var(--bd)}.li.eu{background:var(--z2)}
 .tk,.dia,.cm,.rcc{border:1px solid var(--bd);border-radius:10px;background:var(--z1);padding:12px}
@@ -1060,7 +1064,7 @@ const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
 function jc(o){return JSON.stringify(o,(k,v)=>v&&typeof v=="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,q)=>(a[q]=v[q],a),{}):v)}
 function strip(x){const o={};Object.keys(x).forEach(k=>{if(k!="id")o[k]=x[k]});return o}
-function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent=m||"";e.style.display=m?"block":"none"}
+function ERR(m){const e=document.getElementById("er");if(!e)return;if(!m&&(window.NC_CONF_ON||window.NC_ENV_ERR))return;e.textContent=m||"";e.style.display=m?"block":"none"}
 function saveCur(){try{if(D)localStorage.setItem("nc-cur",D.id)}catch(e){}}
 function build(){
 const ps=[],by={},as=[];
@@ -1094,14 +1098,18 @@ const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
 sn.docs.forEach(d=>REM.set(pre+"/"+d.id,JSON.parse(JSON.stringify(d.data()))));
 if(!dirty){build();RAs()}}
+/* item 8 (dez/2026): grava só os campos que mudaram, com o valor que o aparelho via antes (base).
+   O banco (saida.js) confere no servidor: se outro aparelho já mudou o mesmo campo, o dele fica e a pessoa é avisada. */
+const APG=()=>db&&db.APAGA?db.APAGA:{__ncApaga:1};
 function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
 if(b==jc(cur))return;
-if(isR){const old=JSON.parse(b),co=cur.ov||{},oo=old.ov||{},cq=cur.qm||{},oq=old.qm||{},a1=Object.assign({},cur),a2=Object.assign({},old);delete a1.ov;delete a2.ov;delete a1.qm;delete a2.qm;
-const removed=Object.keys(oo).some(k=>!(k in co))||Object.keys(oq).some(k=>!(k in cq));
-if(jc(a1)==jc(a2)&&!removed){const d={},dq={},dt={};Object.keys(co).forEach(k=>{if(oo[k]!==co[k])d[k]=co[k]});Object.keys(cq).forEach(k=>{if(jc(oq[k])!==jc(cq[k]))dq[k]=cq[k]});if(Object.keys(d).length)dt.ov=d;if(Object.keys(dq).length)dt.qm=dq;if(Object.keys(dt).length)ops.push({t:"upd",path:path,data:dt});return}}
-ops.push({t:"set",path:path,data:cur})}
+const old=JSON.parse(b),campos={},base={},obj=v=>v&&typeof v=="object"&&!Array.isArray(v);let n=0;
+new Set([...Object.keys(old),...Object.keys(cur)]).forEach(k=>{const o=old[k],c=cur[k];
+if((k=="ov"||k=="qm")&&(obj(o)||obj(c))){const oo=obj(o)?o:{},cc=obj(c)?c:{};new Set([...Object.keys(oo),...Object.keys(cc)]).forEach(q=>{if(jc(oo[q])!==jc(cc[q])){(campos[k]=campos[k]||{})[q]=cc[q]===undefined?APG():cc[q];(base[k]=base[k]||{})[q]=oo[q];n++}});return}
+if(jc(o)!==jc(c)){campos[k]=c===undefined?APG():c;base[k]=o;n++}});
+if(n)ops.push({t:"upd",path:path,data:campos,base:base})}
 /* hora e quem contou cada endereço (dez/2026): qm[n]={st,em,ini,por}. Marcado só quando a mudança foi feita neste aparelho
    (o estado local difere do que veio do servidor), para não pôr o nome de outra pessoa. */
 const EU=()=>{try{return (window.NC_EU&&window.NC_EU())||""}catch(e){return ""}};
@@ -1117,11 +1125,12 @@ if(BASE.get(pk)!=jc(pd))ops.push({t:BASE.has(pk)?"upd":"set",path:pk,data:pd});/
 p.r.forEach(x=>{qmMark(x,pk+"/ranges/"+x.id);ch(ops,pk+"/ranges/"+x.id,strip(x),true)});(p.arq||[]).forEach(x=>ch(ops,pk+"/ranges/"+x.id,strip(x),true));
 p.o.forEach(x=>{x.ts=x.ts||(Date.now()+(n++));ch(ops,pk+"/obs/"+x.id,strip(x),false)})});
 return ops}
+function aplCampos(o,c){Object.keys(c).forEach(k=>{const v=c[k];if(v&&v.__ncApaga)delete o[k];else if(v&&typeof v=="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]=="object"&&!Array.isArray(o[k]))aplCampos(o[k],v);else o[k]=v&&typeof v=="object"?JSON.parse(JSON.stringify(v)):v});return o}
 async function apply(op){
-if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data);else await ref.delete()}
+if(db){const ref=db.doc(op.path);if(op.t=="set")await ref.set(op.data);else if(op.t=="upd")await ref.update(op.data,{base:op.base});else await ref.delete()}
 if(op.t=="set"){REM.set(op.path,JSON.parse(jc(op.data)));BASE.set(op.path,jc(op.data))}
 else if(op.t=="upd"&&/^projects\/[^\/]+$/.test(op.path)){REM.set(op.path,Object.assign({},REM.get(op.path)||{},op.data));BASE.set(op.path,jc(op.data))}
-else if(op.t=="upd"){const o=REM.get(op.path)||{};["ov","qm"].forEach(f=>{if(op.data[f])o[f]=Object.assign({},o[f],op.data[f])});REM.set(op.path,o);const b=BASE.get(op.path);if(b){const q=JSON.parse(b);["ov","qm"].forEach(f=>{if(op.data[f])q[f]=Object.assign({},q[f],op.data[f])});BASE.set(op.path,jc(q))}}
+else if(op.t=="upd"){REM.set(op.path,aplCampos(JSON.parse(jc(REM.get(op.path)||{})),op.data));const b=BASE.get(op.path);if(b)BASE.set(op.path,jc(aplCampos(JSON.parse(b),op.data)))}
 else{REM.delete(op.path);BASE.delete(op.path)}}
 function save(){if(FECH){ERR("Inventário fechado: não é possível alterar.");build();RAs();return}dirty=true;sMark(true);clearTimeout(tm);tm=setTimeout(flush,350)}
 async function flush(){
@@ -1156,7 +1165,7 @@ function RFS(){const e=$("fsc");if(!e)return;
 e.innerHTML=[["","Todos"],["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"],["cancelado","Cancelados"],["ativo","Ativos"]].map(k=>`<button type="button" class="chp${fs==k[0]?" on":""}" data-fs="${k[0]}">${k[1]}</button>`).join("")}
 function RT(){RFS();
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
-$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px;white-space:nowrap">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados${(()=>{const L=expand([x]);if(!L.length||!L.every(e=>eff(x,e.n)=="contado"))return "";const ts=L.map(e=>{const q=(x.qm||{})[e.n];return q&&q.st=="contado"&&q.em?Date.parse(q.em):0});return ts.every(t=>t>0)?` · terminou ${HMq(Math.max(...ts))}`:""})()}</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
+$("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px;white-space:nowrap">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados ${`<span class="envp" data-envc="projects/${D.id}/ranges/${x.id}"${window.NC_ENVIO&&NC_ENVIO.pendente(`projects/${D.id}/ranges/${x.id}`)?"":" hidden"}>aguardando envio</span>`}${(()=>{const L=expand([x]);if(!L.length||!L.every(e=>eff(x,e.n)=="contado"))return "";const ts=L.map(e=>{const q=(x.qm||{})[e.n];return q&&q.st=="contado"&&q.em?Date.parse(q.em):0});return ts.every(t=>t>0)?` · terminou ${HMq(Math.max(...ts))}`:""})()}</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 /* ===== gráfico de andamento da contagem (dez/2026) =====
    Guarda pontos {t,lc,lt,ec,et} em projects/{id}/meta/progresso (só Coordenação/Admin gravam, como as regras já permitem).
    Todos os aparelhos leem e o gráfico se atualiza sozinho. */
@@ -1660,7 +1669,7 @@ const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
 const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width:${px||34}px;height:${px||34}px;border-radius:50%;object-fit:cover;display:block">`:esc(t&&t.av?t.av:"🧑");
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
-function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
+function toast(m){const e=$("er");if(!e)return;if(envSeg(m))return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
 /* item 20: histórico de alterações. Toda mudança em pessoas do inventário, Cadastro Geral e valores de pagamento
    grava junto um registro em historico (quem, nível, quando, campo, antes e depois). PIX, CPF e nascimento vão mascarados.
@@ -1674,12 +1683,17 @@ if(k=="pix"){const a=s.indexOf("@");return a>0?s[0]+"***"+s.slice(a):s.length<=4
 if(k=="nasc")return "**/**/****";return s.slice(0,120)}
 function audAntes(p){let m=/^projects\/([^/]+)\/people\/(.+)$/.exec(p);if(m)return m[1]==pid?(P.people.concat(P.retirados||[]).find(x=>x.id==m[2])||null):null;
 m=/^pessoas\/(.+)$/.exec(p);if(m)return G.pessoas.find(x=>x.id==m[1])||null;m=/^projects\/([^/]+)\/meta\/pagamento$/.exec(p);if(m)return m[1]==pid?P.val:null;return null}
-function audLog(p,o,t){const a=audAntes(p),ks=[...new Set(Object.keys(o||{}).concat(t!="upd"&&a?Object.keys(a):[]))].filter(k=>k!="id"&&k!="hist").slice(0,39),an={},de={};
+function audLog(p,o,t,a0){const a=a0!==undefined?a0:audAntes(p),ks=[...new Set(Object.keys(o||{}).concat(t!="upd"&&a?Object.keys(a):[]))].filter(k=>k!="id"&&k!="hist").slice(0,39),an={},de={};
 ks.forEach(k=>{an[k]=audV(k,a?a[k]:"");de[k]=t=="del"?"":audV(k,o[k])});const m=/^projects\/([^/]+)\//.exec(p);
 return{uid:me.id||"",nome:String(me.name||"").slice(0,120),nivel:NV2(),em:horaSrv(),acao:t=="del"?"exclusao":t=="set"&&!a?"criacao":"alteracao",alvo:p,inv:m?m[1]:"",ref:String((o&&o.nome)||(a&&a.nome)||"").slice(0,120),campos:ks,antes:an,depois:de}}
-async function WL(p,o,t){try{const h=uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
+/* junção dos itens 8 e 20: com a gravação conferida (saida.js), a mudança campo a campo vai pela fila e o registro
+   do histórico é criado dentro da mesma transação (NC_ANOTA monta o registro com o que estava no servidor). */
+window.NC_ANOTA=(p,antes,depois,t)=>AUD.test(p)?audLog(p,depois,t,antes||null):null;
+const ehSentinela=o=>Object.values(o||{}).some(v=>v&&typeof v=="object"&&!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype);/* hora do servidor (retirar/reativar) não vai para a fila guardada no aparelho */
+async function WL(p,o,t,opt){try{if(dbm.fila&&!ehSentinela(o)&&(t=="upd"||(t=="set"&&opt&&opt.seNaoExiste))){await(t=="upd"?dbm.doc(p).update(o):dbm.doc(p).set(o,opt));return true}
+const h=uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
 if(dbm.lote)await dbm.lote(ops);else for(const x of ops){const d=dbm.doc(x.p);await(x.t=="del"?d.delete():x.t=="set"?d.set(x.o):d.update(x.o))}return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}}
-const setDoc=(p,o)=>AUD.test(p)?WL(p,o,"set"):W(p,d=>d.set(o)),updDoc=(p,o)=>AUD.test(p)?WL(p,o,"upd"):W(p,d=>d.update(o)),delDoc=p=>AUD.test(p)?WL(p,{},"del"):W(p,d=>d.delete());
+const setDoc=(p,o,opt)=>AUD.test(p)?WL(p,o,"set",opt):W(p,d=>d.set(o,opt)),updDoc=(p,o)=>AUD.test(p)?WL(p,o,"upd"):W(p,d=>d.update(o)),delDoc=p=>AUD.test(p)?WL(p,{},"del"):W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
 window.saveFile=async(name,text)=>{
 try{if(dl){await dl.save({filename:name,data:"﻿"+text});return}}catch(e){if(e&&e.code=="declined")return}
@@ -1688,6 +1702,42 @@ const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function fotoGrande(id,i){const p=P.posts.find(x=>x.id==id),L=p&&Array.isArray(p.fts)?p.fts.filter(imgOk):[];if(!L.length)return;i=Math.max(0,Math.min(L.length-1,i||0));
 modal(`<img src="${L[i]}" style="width:100%;border-radius:10px;display:block" alt="Foto ${i+1}">${L.length>1?`<div class="fvt">${L.map((f,j)=>`<button class="${j==i?"on":""}" data-zf="${id}" data-i="${j}" aria-label="Foto ${j+1}"><img src="${f}" alt=""></button>`).join("")}</div>`:""}<div class="fa"><button data-m="x">Fechar</button></div>`)}
+/* ---- item 8: aviso quando duas pessoas mudam a mesma informação ao mesmo tempo ---- */
+const CFN={cont:"situação",desc:"descrição",resp:"responsável",canc:"cancelados",sit:"situação do endereço",tipo:"tipo",lado:"lado",ent:"entrada",sai:"saída",extra:"hora extra",pago:"pagamento",diaria:"diária",nome:"nome",pix:"PIX",nasc:"nascimento",cpf:"CPF",t:"texto",data:"data"};
+function cfVal(k,v){if(v===undefined||v===null||v==="")return k=="pago"?"não pago":"vazio";if(k=="ov")return CT[v]||String(v);if((k=="ent"||k=="sai"||k=="pago")&&/^\d{4}-\d\d-\d\dT/.test(v))return(k=="pago"?"pago às ":"")+hm(v);if(k=="pix"||k=="cpf"||k=="nasc")return"(dado protegido)";if(k=="cont")return CT[v]||String(v);return String(v).slice(0,40)}
+function cfOnde(p){let m=p.match(/\/ranges\/([^\/]+)$/);if(m){const x=typeof D!="undefined"&&D?D.r.find(r=>r.id==m[1]):null;return x?"Endereço "+lab(x)+" ("+x.area+")":"Endereço"}
+m=p.match(/\/people\/([^\/]+)$/);if(m){const x=P.people.find(q=>q.id==m[1]);return x?x.nome:"Inventariante"}
+m=p.match(/^pessoas\/([^\/]+)$/);if(m){const x=G.pessoas.find(q=>q.id==m[1]);return "Cadastro Geral"+(x?": "+x.nome:"")}
+if(/\/obs\//.test(p))return "Observação";return "Registro"}
+window.NC_AO_CONFLITO=(p,L)=>{const it=L.map(c=>{if(c.k=="*")return cfOnde(p)+": já tinha sido adicionado por outro aparelho (mantido como estava)";const s=c.seg||[],k=s[0],nome=k=="ov"?"número "+s[1]:(CFN[k]||k);return cfOnde(p)+", "+nome+": ficou "+cfVal(k,c.servidor)+" (você tinha colocado "+cfVal(k,c.meu)+")"});
+const e=$("er");if(!e||!it.length)return;window.NC_CONF_ON=true;const ant=e.dataset.cf?e.dataset.cf.split("\n"):[];const tudo=ant.concat(it).slice(-6);e.dataset.cf=tudo.join("\n");
+e.style.background="#3b2f0a";e.style.color="#f5b400";e.style.whiteSpace="pre-line";e.style.cursor="pointer";e.style.borderLeftColor="#f5b400";e.style.display="block";
+e.textContent="Outra pessoa alterou a mesma informação antes. Ficou o que foi salvo primeiro e a sua alteração não foi gravada. Confira e, se precisar, faça de novo.\n"+tudo.map(x=>"• "+x).join("\n")+"\n(toque para fechar)";
+try{draw()}catch(x){}};
+document.addEventListener("click",ev=>{const e=$("er");if(window.NC_CONF_ON&&e&&ev.target.closest("#er")){window.NC_CONF_ON=false;e.dataset.cf="";e.style.whiteSpace="";e.style.cursor="";e.style.borderLeftColor="";e.style.display="none"}});
+/* ---- item 7 (dez/2026): só "salvo" depois que o servidor confirma (envio.js) ----
+   Enquanto houver gravação sem confirmação: aviso "aguardando envio" (e marca em cada registro).
+   Recusa do servidor: aviso fixo "Não foi salvo", que só some ao tocar. */
+const ENVOK=/✓|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|tirad|removid/i;
+let envMsg="",envT=0,envVis=false,envErr=false,envNF=0;
+function envSeg(m){const E=window.NC_ENVIO;if(!E||!m)return false;if(envErr&&!/Não|inválid|erro/i.test(m))return true;
+if(ENVOK.test(m)&&!/Não|inválid/i.test(m)&&E.estado().pend>0){envMsg=m;envAgenda();return true}return false}
+function envPinta(t,tipo){const e=$("er");if(!e)return;if(window.NC_CONF_ON&&tipo!="err")return;/* 7+8: não cobre o aviso de alteração ao mesmo tempo */e.textContent=t;e.style.display=t?"block":"none";e.style.cursor=tipo=="err"?"pointer":"";
+e.style.background=tipo=="ok"?"#14532d":tipo=="err"?"#450a0a":"#3b2f0a";e.style.color=tipo=="ok"?"#bbf7d0":tipo=="err"?"#fca5a5":"#f5b400";e.style.borderLeftColor=tipo=="ok"?"#22c55e":tipo=="err"?"":"#f5b400"}
+function envTx(s){const n=s.pend,q=n==1?"1 alteração":n+" alterações";
+if(!n&&s.antigos)return "Enviando alterações guardadas neste aparelho… aguardando confirmação do servidor.";
+if(!s.online)return "Sem internet. "+q+(s.persiste===false?" aguardando envio. Não feche o app até a internet voltar.":(n==1?" guardada":" guardadas")+" neste aparelho, aguardando envio. "+(n==1?"Será enviada":"Serão enviadas")+" sozinha"+(n==1?"":"s")+" quando a conexão voltar.");
+return "Enviando "+q+"… aguardando confirmação do servidor."+(s.persiste===false?" Não feche o app agora.":"")}
+function envAgenda(){if(envT)return;envT=setTimeout(()=>{envT=0;const s=NC_ENVIO.estado();if((s.pend>0||s.antigos)&&!envErr){envVis=true;envPinta(envTx(s),"pend")}},1200)}
+function envMarca(){const E=window.NC_ENVIO;if(!E)return;document.querySelectorAll("[data-envc]").forEach(x=>{x.hidden=!E.pendente(x.dataset.envc)})}
+function envMuda(s){envMarca();
+if(s.nFalhas>envNF){envNF=s.nFalhas;const f=s.falha||{};envErr=true;window.NC_ENV_ERR=true;envMsg="";envVis=false;
+envPinta((f.code=="permission-denied"?"Não foi salvo: sem permissão para esta alteração. Confira se você entrou com a conta certa.":"Não foi salvo: "+(f.code||"falha na comunicação com o servidor")+". Tente de novo.")+" (toque para fechar)","err");return}
+if(s.pend>0||s.antigos){if(envVis&&!envErr)envPinta(envTx(s),"pend");else envAgenda();return}
+if(envT){clearTimeout(envT);envT=0}
+if(envErr)return;
+if(envMsg||envVis){const m=envMsg||"Tudo salvo no servidor ✓";envMsg="";envVis=false;envPinta(m,"ok");setTimeout(()=>{const e=$("er");if(e&&e.textContent==m)e.style.display="none"},3000)}}
+if(window.NC_ENVIO){NC_ENVIO.ao(envMuda);document.addEventListener("click",e=>{if(envErr&&e.target.closest("#er")){envErr=false;window.NC_ENV_ERR=false;NC_ENVIO.limpaFalhas();envNF=0;envPinta("","")}})}
 function modal(html){Q("#fm2").innerHTML=html;Q("#md2").classList.add("on")}
 function mclose(){Q("#md2").classList.remove("on");Q("#fm2").innerHTML=""}
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&!e.defaultPrevented&&Q("#md2")&&Q("#md2").classList.contains("on"))mclose()});
@@ -1771,7 +1821,7 @@ ${p.text?`<div class="ptx${soEmo(p.text)?" big":""}">${menHtml(lnkEnd(esc(p.text
 const fb=p.kind=="fb"?`<div class="fbh"><span class="fbs ${p.st=="resolvido"?"ok":"op"}">${p.st=="resolvido"?"✓ Resolvido":"Em aberto"}</span></div>`:"";
 const res=p.kind=="fb"&&p.st=="resolvido"&&p.nota?`<div class="quote"><b>Resolução:</b> ${esc(p.nota)}</div>`:"";
 const acts=podeEd()?`<button class="x" data-reply="${p.id}">Responder</button><button class="x rcb" data-react="${p.id}" title="Reagir" aria-label="Reagir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg></button>${p.kind=="fb"&&canEd?`<button class="x" data-resolve="${p.id}">${p.st=="resolvido"?"Reabrir":"Resolver"}</button>`:""}${(mine||canEd)?`<button class="x pdel" data-delp="${p.id}" title="Excluir mensagem" aria-label="Excluir mensagem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}`:"";
-return `<div class="post${mine?" mine":""}${Array.isArray(p.men)&&p.men.includes(me.id)?" pmen":""}${rxHtml(p)?" temrx":""}${ui.flash==p.id?" pflash":""}" data-pid="${p.id}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir · puxe para a direita para responder"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b>${p.kind=="vis"&&!p.para?'<span class="vpl">visitante</span>':""}${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
+return `<div class="post${mine?" mine":""}${Array.isArray(p.men)&&p.men.includes(me.id)?" pmen":""}${rxHtml(p)?" temrx":""}${ui.flash==p.id?" pflash":""}" data-pid="${p.id}" style="--pc:${col}"><div class="pav" style="overflow:hidden">${avOf(p.by)}</div><div class="pbub"${podeEd()?` data-post="${p.id}" title="Toque para reagir · puxe para a direita para responder"`:""}><div class="pmeta"><b style="color:${col}">${esc(nm)}</b><span class="envp" data-envc="${base()}posts/${p.id}"${window.NC_ENVIO&&NC_ENVIO.pendente(`${base()}posts/${p.id}`)?"":" hidden"}>aguardando envio</span>${p.kind=="vis"&&!p.para?'<span class="vpl">visitante</span>':""}${p.kind=="fb"?`<span>→ ${esc(p.para?(nameOf(p.para)||"Pessoa"):"Coordenação")}</span>`:""}<span>${dhm(p.at)}</span></div>${fb}${body}${res}${rxHtml(p)}<div class="pact">${acts}</div></div></div>`}
 function wireComp(){
 const f=Q("#comp");
 Q("#cchips").addEventListener("click",e=>{const b=e.target.closest("[data-cv]");if(b){ui.cv=b.dataset.cv;drawConv();return}const s=e.target.closest("[data-fbs]");if(s){ui.fbSt=s.dataset.fbs;drawConv()}});
@@ -1919,7 +1969,7 @@ return invFx(norm([p.nome,cpfT(p.cpf),cpfD(p.cpf),p.ent?"entrada "+hm(p.ent):"",
 function invVisible(){const tk=invFx(norm(ui.qinv).trim().replace(/\s+/g," ")).split(" ").filter(Boolean);return peopleSorted().filter(p=>{if(tk.length){const h=invTxt(p);if(!tk.every(t=>h.includes(t)))return false}
 const f=ui.finv;if(f=="ret")return false;if(f=="ent")return !!p.ent;if(f=="sai")return !!p.sai;if(f=="semsai")return p.ent&&!p.sai;if(f=="sement")return !p.ent;if(f=="extra")return !!p.extra;return true})}
 function drawInvList(){const b=Q("#invb");if(!b)return;if(ui.finv=="ret")return drawRetList(b);const L=invVisible();
-b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""}</td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td class="ivst">${!p.ent?`<span class="rb ivse">Sem entrada</span>${fechado()?"":`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Registrar entrada</button>`}`:!p.sai?`${fechado()?`<span class="rb ivse">Sem saída</span>`:`<span class="rb ivtr">Trabalhando</span>`}${fechado()?"":`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Registrar saída</button>`}`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?fechado()?"—":`<span class="mu">${dur(Math.max(0,Math.round((Date.now()-new Date(p.ent))/60000)))} até agora</span>`:"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Adicionar de… → Cadastro Geral - Equipe\" ou \"+ Cadastrar\"."}</td></tr>`;
+b.innerHTML=L.length?L.map(p=>`<tr data-pid="${p.id}"><td><input type="checkbox" data-ck="${p.id}"${ui.sel.has(p.id)?" checked":""}></td><td>${esc(p.nome)}${issueOf(p.id)?` <span class="rb bad">pagamento</span>`:""} <span class="envp" data-envc="${base()}people/${p.id}"${window.NC_ENVIO&&NC_ENVIO.pendente(`${base()}people/${p.id}`)?"":" hidden"}>aguardando envio</span></td><td class="mu">${esc(cpfT(p.cpf))}</td><td>${hm(p.ent)}</td><td>${hm(p.sai)}</td><td class="ivst">${!p.ent?`<span class="rb ivse">Sem entrada</span>${fechado()?"":`<button class="yb" data-pe="${p.id}"${podeEd()?"":" disabled"}>Registrar entrada</button>`}`:!p.sai?`${fechado()?`<span class="rb ivse">Sem saída</span>`:`<span class="rb ivtr">Trabalhando</span>`}${fechado()?"":`<button class="ba" data-ps="${p.id}"${podeEd()?"":" disabled"}>Registrar saída</button>`}`:`<span class="rb ok">Concluído</span>`}</td><td>${p.sai?dur(workMin(p)):p.ent?fechado()?"—":`<span class="mu">${dur(Math.max(0,Math.round((Date.now()-new Date(p.ent))/60000)))} até agora</span>`:"—"}</td><td>${p.extra?dur(p.extra):"—"}</td><td>${pode2()?`<button class="nci sm ghost" data-tira="${p.id}" title="Tirar ${esc(p.nome)} deste inventário" aria-label="Tirar do inventário"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</td></tr>`).join(""):`<tr><td colspan="9" class="empty">${P.people.length?"Nenhum resultado.":"Ninguém escalado neste inventário. Use \"Adicionar de… → Cadastro Geral - Equipe\" ou \"+ Cadastrar\"."}</td></tr>`;
 selUpd()}
 /* item 19: lista de quem foi retirado deste inventário (registros guardados, com opção de reativar) */
 function drawRetList(b){const tk=norm(ui.qinv).trim().split(/\s+/).filter(Boolean),L=(P.retirados||[]).slice().sort((a,c)=>norm(a.nome)<norm(c.nome)?-1:1).filter(p=>{const h=norm(p.nome+" "+cpfT(p.cpf)+" "+cpfD(p.cpf));return tk.every(t=>h.includes(t))});
@@ -1963,12 +2013,12 @@ const gm=e.target.closest("[data-g2=escm],[data-g2=delm],[data-g2=tirm]");if(gm)
 if(gm.dataset.g2=="tirm"){if(!pode2()||!pid)return;const T2=S.map(g=>P.people.find(p=>p.id==g.id)).filter(Boolean);if(!T2.length)return toast("Nenhuma das pessoas marcadas está escalada.");
 const mot=await pedeMot("Saem da escala de "+lojaNome()+": "+T2.slice(0,6).map(p=>p.nome).join(", ")+(T2.length>6?"…":"")+". Elas continuam no Cadastro Geral - Equipe e os registros ficam guardados.",{titulo:"Tirar "+T2.length+" pessoa(s) da escala?",ok:"Tirar da escala",perigo:true,ico:"👥"});if(mot==null)return;
 if(fechado())return toast("Inventário finalizado: os registros ficam como estão.");for(const p of T2)await retirarP(p,mot);ui.gsel.clear();drawGerList();toast(T2.length+" pessoa(s) saíram da escala ✓");return}
-if(gm.dataset.g2=="escm"){if(!pid||!podeEd())return;if(!await avisaSinal(S.filter(g=>!P.people.some(p=>p.id==g.id))))return;const rv=await voltaRet(S.filter(g=>!P.people.some(p=>p.id==g.id)));let n=Math.max(rv,0),ja=0;for(const g of S){if(P.people.some(p=>p.id==g.id)){ja++;continue}if(retDe(g.id))continue;await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}ui.gsel.clear();drawGerList();toast(n+" escalado(s) para "+lojaNome()+"."+(ja?" "+ja+" já estava(m) escalado(s).":""));return}
+if(gm.dataset.g2=="escm"){if(!pid||!podeEd())return;if(!await avisaSinal(S.filter(g=>!P.people.some(p=>p.id==g.id))))return;const rv=await voltaRet(S.filter(g=>!P.people.some(p=>p.id==g.id)));let n=Math.max(rv,0),ja=0;for(const g of S){if(P.people.some(p=>p.id==g.id)){ja++;continue}if(retDe(g.id))continue;await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});n++}ui.gsel.clear();drawGerList();toast(n+" escalado(s) para "+lojaNome()+"."+(ja?" "+ja+" já estava(m) escalado(s).":""));return}
 if(!isAdm)return;if(!await perguntar("Vão sair do Cadastro Geral - Equipe: "+S.slice(0,6).map(p=>p.nome).join(", ")+(S.length>6?"…":"")+". Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+S.length+" pessoa(s)?",ok:"Excluir marcados",perigo:true,ico:"🗑️"}))return;
 for(const g of S)await delDoc("pessoas/"+g.id);ui.gsel.clear();drawGerList();toast(S.length+" pessoa(s) excluída(s) do Cadastro Geral - Equipe ✓");return}
 const g2=e.target.closest("[data-g2]");if(g2){const a=g2.dataset.g2;if(a!="exp"&&NV2()<3)return;if(a=="new")return editGeral("");if(a=="paste"){ui.pasteG=true;return pasteModal()}
 return saveFile("cadastro-geral-inventariantes.csv",csv([["Nome","CPF","PIX","Nascimento"]].concat(G.pessoas.slice().sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(p=>[p.nome,cpfT(p.cpf),p.pix,nasT(p.nasc)]))))}
-const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){if(!await avisaSinal([g]))return;if(retDe(g.id)){if(await voltaRet([g])>0)toast(g.nome+" reativado(a) em "+lojaNome()+".");return}setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
+const es=e.target.closest("[data-esc]");if(es){const g=G.pessoas.find(p=>p.id==es.dataset.esc);if(g&&pid&&!P.people.some(p=>p.id==g.id)){if(!await avisaSinal([g]))return;if(retDe(g.id)){if(await voltaRet([g])>0)toast(g.nome+" reativado(a) em "+lojaNome()+".");return}setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});toast(g.nome+" escalado(a) para "+lojaNome()+".")}return}
 const ge=e.target.closest("[data-ged]");if(ge)return editGeral(ge.dataset.ged);
 const gd=e.target.closest("[data-gdel]");if(gd&&isAdm){const g=G.pessoas.find(p=>p.id==gd.dataset.gdel);if(g&&await perguntar("Quem já está escalado em algum inventário continua lá.",{titulo:"Excluir "+g.nome+" do Cadastro Geral - Equipe?",ok:"Excluir",perigo:true,ico:"🗑️"}))delDoc("pessoas/"+g.id);return}
 const ti=e.target.closest("[data-tira]");if(ti){const p=P.people.find(x=>x.id==ti.dataset.tira);let mot=null;if(p&&pode2()&&(mot=await pedeMot("Só "+p.nome+" sai deste inventário. Os outros continuam, ela continua no Cadastro Geral - Equipe e os registros dela ficam guardados.",{titulo:"Tirar "+p.nome+"?",ok:"Tirar só esta pessoa",perigo:true,ico:"👤"}))!=null){if(await retirarP(p,mot)){ui.sel.delete(p.id);toast(p.nome+" foi tirado(a) do inventário.")}}return}
@@ -2006,8 +2056,8 @@ if(id){const e=Q("#fent").value,s=Q("#ps").value;o.ent=e?new Date(e).toISOString
 /* (dez/2026) Cadastro Geral é a fonte oficial: fora o administrador, ninguém regrava PIX e CPF de lá */
 const g0=G.pessoas.find(x=>x.id==id);if(g0){if(NV2()>=4)await setDoc("pessoas/"+id,{nome,cpf,pix,nasc:nasc||"",alerta});else if(NV2()>=3)await updDoc("pessoas/"+id,{nome,nasc:nasc||"",alerta})}else if(NV2()>=3)await setDoc("pessoas/"+id,{nome,cpf,pix,nasc:nasc||"",alerta});return mclose()}
 const g=G.pessoas.find(x=>x.id==cpf);
-if(g){if((g.pix||"")!=pix)toast("Essa pessoa já está no Cadastro Geral - Equipe: foi adicionada com o PIX de lá.");await setDoc(base()+"people/"+cpf,{nome:g.nome||nome,cpf:g.cpf||cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""})}
-else{await setDoc("pessoas/"+cpf,{nome,cpf,pix,nasc:nasc||"",alerta});await setDoc(base()+"people/"+cpf,Object.assign(o,{ent:"",sai:"",extra:0,pago:""}))}
+if(g){if((g.pix||"")!=pix)toast("Essa pessoa já está no Cadastro Geral - Equipe: foi adicionada com o PIX de lá.");await setDoc(base()+"people/"+cpf,{nome:g.nome||nome,cpf:g.cpf||cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true})}
+else{await setDoc("pessoas/"+cpf,{nome,cpf,pix,nasc:nasc||"",alerta});await setDoc(base()+"people/"+cpf,Object.assign(o,{ent:"",sai:"",extra:0,pago:""}),{seNaoExiste:true})}
 mclose()}
 function pasteModal(){modal(`<h2>Colar do Excel</h2><div class="mu">Cole as linhas com as colunas: Nome, CPF, PIX, Nascimento (dd/mm/aaaa). Pode copiar direto da planilha.</div><textarea id="pt" rows="8" style="width:100%;margin-top:8px"></textarea><div class="fa"><button class="yb" data-m="paste">Importar</button><button data-m="x">Cancelar</button></div>`)}
 async function doPaste(){const lines=Q("#pt").value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);let ok=0,dup=0,bad=[],ret=[];
@@ -2015,7 +2065,7 @@ for(const l of lines){const c=l.split(/\t|;/).map(x=>x.trim());const cpf=cpfD(c[
 if(ui.pasteG?G.pessoas.some(p=>p.id==cpf):P.people.some(p=>p.id==cpf)){dup++;continue}
 if(!ui.pasteG&&retDe(cpf)){ret.push(retDe(cpf));continue}
 let nasc="";const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(c[3]||"");if(m)nasc=m[3]+"-"+pad2(+m[2])+"-"+pad2(+m[1]);
-const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(ui.pasteG){if(NV2()>=3)await setDoc("pessoas/"+cpf,o)}else{const g=G.pessoas.find(x=>x.id==cpf);if(!g)await setDoc("pessoas/"+cpf,o);const og=g?{nome:g.nome||o.nome,cpf:g.cpf||cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false}:o;await setDoc(base()+"people/"+cpf,Object.assign({},og,{ent:"",sai:"",extra:0,pago:""}))}ok++}
+const o={nome:c[0],cpf,pix:c[2]||"",nasc,alerta:true};if(ui.pasteG){if(NV2()>=3)await setDoc("pessoas/"+cpf,o)}else{const g=G.pessoas.find(x=>x.id==cpf);if(!g)await setDoc("pessoas/"+cpf,o);const og=g?{nome:g.nome||o.nome,cpf:g.cpf||cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false}:o;await setDoc(base()+"people/"+cpf,Object.assign({},og,{ent:"",sai:"",extra:0,pago:""}),{seNaoExiste:true})}ok++}
 mclose();const rv=ret.length?await voltaRet(ret):0;toast(ok+" importados"+(dup?", "+dup+" já existiam":"")+(rv>0?", "+rv+" reativado(s)":"")+(rv<0?", "+(-rv)+" retirado(s) antes não voltaram":"")+(bad.length?", "+bad.length+" com CPF inválido":"")+".")}
 function globModal(){const have=new Set(P.people.map(p=>p.id));const L=G.pessoas.filter(p=>!have.has(p.id)).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1);
 modal(`<h2>Escalar do Cadastro Geral - Equipe</h2><div class="mu">Marque quem vai trabalhar neste inventário.</div><input id="gq" placeholder="Buscar…" style="width:100%;margin-top:8px"><div class="ncsb"><span class="ncc zero" id="gcnt">0 selecionados de ${L.length}</span><span><button type="button" data-gsel="all">${ICN.all} Marcar todos</button><button type="button" data-gsel="none">${ICN.clear} Limpar</button></span></div><div id="gl" class="gl">${L.length?L.map(p=>`<label class="ck" data-n="${esc(norm(p.nome))}"><input type="checkbox" data-g="${p.id}"> ${esc(p.nome)} <span class="mu">${esc(cpfT(p.cpf))}</span></label>`).join(""):`<div class="empty">Ninguém para adicionar.</div>`}</div><div class="fa"><button class="yb" data-m="glob" id="gbtn">Escalar marcados</button><button data-m="x">Cancelar</button></div>`)}
@@ -2365,7 +2415,7 @@ if(m=="savep")return savePerson(b.dataset.pid);
 if(m=="saveg")return saveGeral(b.dataset.pid);
 if(m=="delp"){let mot=null;if((mot=await pedeMot("A pessoa sai deste inventário, mas continua no Cadastro Geral - Equipe e os registros dela ficam guardados.",{titulo:"Tirar do inventário?",ok:"Tirar",perigo:true,ico:"👤"}))!=null){const p=P.people.find(x=>x.id==b.dataset.pid);if(p&&await retirarP(p,mot))mclose()}return}
 if(m=="paste")return doPaste();
-if(m=="glob"){const GL=QA("#gl [data-g]:checked").map(c=>G.pessoas.find(p=>p.id==c.dataset.g)).filter(Boolean);if(!await avisaSinal(GL))return;const rv=await voltaRet(GL.filter(g=>!P.people.some(p=>p.id==g.id)));let n=Math.max(rv,0);for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)&&!retDe(g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""});n++}}mclose();return toast(n+" adicionado(s).")}
+if(m=="glob"){const GL=QA("#gl [data-g]:checked").map(c=>G.pessoas.find(p=>p.id==c.dataset.g)).filter(Boolean);if(!await avisaSinal(GL))return;const rv=await voltaRet(GL.filter(g=>!P.people.some(p=>p.id==g.id)));let n=Math.max(rv,0);for(const c of QA("#gl [data-g]:checked")){const g=G.pessoas.find(p=>p.id==c.dataset.g);if(g&&!P.people.some(p=>p.id==g.id)&&!retDe(g.id)){await setDoc(base()+"people/"+g.id,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});n++}}mclose();return toast(n+" adicionado(s).")}
 if(m=="extra"){if(NV2()<3)return mclose();const v=parseDur(Q("#exm").value);if(isNaN(v)||v>10080)return toast("Tempo inválido. Use minutos (90) ou 1:30.");for(const p of selected())await updDoc(base()+"people/"+p.id,{extra:v});ui.sel.clear();return mclose()}
 if(m=="prob"){const id=b.dataset.pid;await setDoc(base()+"issues/"+uid(),{pessoa:id,motivo:Q("#pm").value,nota:Q("#pno").value.trim(),aberto:now(),resolvido:"",by:me.id||""});return mclose()}});
 Q("#fm2").addEventListener("change",e=>{if(e.target.matches&&e.target.matches("[data-g]"))gCount()});
