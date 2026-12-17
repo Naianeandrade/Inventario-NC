@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script><script src="limpa.js"></script>
+<script>
+// Item 11: página de teste. Liga o Firestore (emulador) como o app faz.
+// ?velho=1 imita a versão antiga (liga a cópia sem limpeza); ?conta=0 abre sem ninguém conectado; padrão: conectado.
+firebase.initializeApp({projectId:"demo-limpa",apiKey:"x"});let fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+const Q=new URLSearchParams(location.search);const conta=Q.get("conta")=="0"?null:{uid:"u1"};
+window.PRONTO=(Q.get("velho")?Promise.resolve(true):NC_LIMPEZA.naAbertura(fs,{conta:Promise.resolve(conta),projeto:"demo-limpa"}))
+ .then(pode=>pode?fs.enablePersistence({synchronizeTabs:true}).then(()=>"ligado",()=>"sem-persistencia"):"nao-ligou");
+window.W=(p,o)=>{fs.doc(p).set(o).catch(()=>{});return true};
+window.LE=p=>fs.doc(p).get().then(d=>d.exists?d.data():null);
+window.LOC=p=>fs.doc(p).get({source:"cache"}).then(d=>d.exists?d.data():null,()=>"sem-cache");
+window.SAIDA={perguntou:0,resposta:false,saiu:0,esperou:0,textos:[]};
+let cancela=null;window.CANCELA=()=>cancela&&cancela();
+window.SAIR=(resp)=>{SAIDA.resposta=resp;SAIDA.fim=null;const pr=NC_LIMPEZA.sair({fs,auth:{signOut:()=>{SAIDA.saiu++;return Promise.resolve()}},espera:2000,passo:700,
+ pergunta:(t,o)=>{SAIDA.perguntou++;SAIDA.texto=t;SAIDA.op=o;return Promise.resolve(SAIDA.resposta)},
+ aguardando:()=>{SAIDA.esperou++;SAIDA.aberta=true;return {cancelado:new Promise(r=>{cancela=r}),texto:t=>SAIDA.textos.push(t),fecha:()=>{SAIDA.aberta=false}}},
+ recarrega:()=>{}});pr.then(r=>{SAIDA.fim=r});return pr};
+window.SAIR_SEM_ESPERAR=(resp)=>{SAIR(resp);return true};
+window.IDB=()=>indexedDB.databases().then(L=>L.map(d=>d.name).filter(n=>/firestore/i.test(n)));
+</script>

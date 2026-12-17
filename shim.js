@@ -20,11 +20,19 @@
   firebase.initializeApp(F);
   var fs = firebase.firestore();
   fs.settings({ ignoreUndefinedProperties: true, cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
-  var persist = fs.enablePersistence({ synchronizeTabs: true }).then(function () { return true; }, function () { return false; });
+  // Item 11: se a última saída não conseguiu apagar a cópia do aparelho, apaga agora, antes de carregar qualquer dado.
+  // Também: abrindo sem ninguém conectado, apaga a cópia que sobrou de uma conta anterior antes de a próxima pessoa entrar.
+  var auth = firebase.auth();
+  var LIMPA = window.NC_LIMPEZA;
+  var contaNaAbertura = new Promise(function (r) { var des = auth.onAuthStateChanged(function (u) { des(); r(u); }, function () { r(true); }); });
+  var persist = (LIMPA ? LIMPA.naAbertura(fs, { conta: contaNaAbertura, projeto: F.projectId }) : Promise.resolve(true)).then(function (pode) {
+    if (pode) return fs.enablePersistence({ synchronizeTabs: true }).then(function () { return true; }, function () { return false; });
+    return false;
+  }).catch(function () { return false; });
   // Item 7: acompanha cada gravação até o servidor confirmar (envio.js).
   var ENV = window.NC_ENVIO || null;
-  if (ENV) ENV.liga(fs, persist);
-  var auth = firebase.auth();
+  // (junção com o item 11) só liga depois de decidir a cópia do aparelho: antes disso o banco não pode ser usado.
+  if (ENV) persist.then(function () { ENV.liga(fs, persist); });
   var admins = (C.admins || []).map(function (s) { return String(s).toLowerCase().trim(); });
 
   /* ---------- aviso de internet ---------- */
@@ -254,14 +262,30 @@
     if (u) {
       if (tela) tela.style.display = "none"; resolveUser(u);
       if (DB && DB.fila) DB.fila.roda(); // item 8: envia o que ficou guardado desta conta
-      if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
+      // Item 11: só lê o banco depois de decidir se a cópia do aparelho pode ser ligada.
+      persist.then(function () { if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); }); });
     }
     else {
       if (document.body) mostraLogin();
       else document.addEventListener("DOMContentLoaded", function () { mostraLogin(); });
     }
   });
-  window.NC_SAIR = function () { auth.signOut().then(function () { location.reload(); }); };
+  /* Item 11: sair confere se ficou algo sem enviar, desliga o aviso deste aparelho e apaga os dados guardados nele. */
+  window.NC_SAIR = function () {
+    if (!LIMPA) { auth.signOut().then(function () { location.reload(); }); return; }
+    var tempo = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    LIMPA.sair({
+      fs: fs, auth: auth,
+      pergunta: function (t, o) { return window.NC_PERG ? window.NC_PERG(t, o) : Promise.resolve(false); },
+      aguardando: LIMPA.janelaEspera,
+      aviso: function (t) { var e = el("er"); if (e) { e.textContent = t; e.style.display = "block"; e.style.background = "#3b2f0a"; e.style.color = "#f5b400"; } },
+      antesDeSair: function () {
+        var tk = ""; try { tk = localStorage.getItem("nc-push-tk") || ""; } catch (e) {}
+        return tk ? Promise.race([fs.doc("avisos/" + tk).delete(), tempo(3000)]) : null;
+      },
+      recarrega: function () { location.reload(); }
+    });
+  };
 
   /* ---------- banco: mesma interface que o app já usa ---------- */
   function simples(v) { return v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype; }
