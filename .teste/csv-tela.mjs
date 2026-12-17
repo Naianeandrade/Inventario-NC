@@ -23,12 +23,6 @@ await p.evaluate(()=>{doImport()});await p.waitForTimeout(300);
 for(let i=0;i<3;i++){if(await p.evaluate(()=>document.getElementById('md3')?.classList.contains('on'))){await p.click('#md3 [data-q="1"]');await p.waitForTimeout(300)}}
 const voltou=await p.evaluate(()=>D.r.filter(r=>r.area=='Loja').sort((a,b)=>a.a-b.a).slice(0,4).map(x=>x.desc));
 ok(JSON.stringify(voltou)==JSON.stringify(descs),'Importar o arquivo exportado devolve as descrições exatamente como eram: '+JSON.stringify(voltou));
-// 3) Inventariantes e Pagamentos (outra parte do app)
-await p.evaluate(()=>{const k=[...NC_ST.keys()].find(k=>/\/people\//.test(k));const v=NC_ST.get(k);v.nome='=HYPERLINK("x")';v.pix='+55 11 98888-7777';NC_FIRE()});await p.waitForTimeout(400);
-await p.click('#tabs .gb:text-is("Inventário")');await p.waitForTimeout(200);await p.click('[data-tab="inv"]');await p.waitForTimeout(500);
-await p.evaluate(()=>{window.__CSV=[]});await p.click('[data-i="exp"]').catch(()=>p.evaluate(()=>document.querySelector('[data-i="exp"]').click()));await p.waitForTimeout(400);
-let c2=await p.evaluate(()=>window.__CSV.at(-1)||'');ok(c2.includes(`"'=HYPERLINK(""x"")"`),'Inventariantes: nome com fórmula vira texto');ok(c2.includes('"+55 11 98888-7777"'),'Inventariantes: PIX de telefone fica igual');
-await p.click('[data-tab="pag"]');await p.waitForTimeout(500);await p.evaluate(()=>{window.__CSV=[];const b=document.querySelector('[data-p="exp"]');b&&b.click()});await p.waitForTimeout(400);
-c2=await p.evaluate(()=>window.__CSV.at(-1)||'');ok(c2.includes(`"'=HYPERLINK(""x"")"`),'Pagamentos: nome com fórmula vira texto');
+// 3) Inventariantes, Pagamentos, Relatórios e Cadastro Geral agora saem em .xlsx: ver .teste/xlsx-tela.mjs
 ok(!err.length,'Sem erros na tela'+(err.length?': '+err.join(' | '):''));
 await b.close();console.log(R.join('\n'));const f=R.filter(x=>!x.startsWith('ok')).length;console.log((R.length-f)+' ok, '+f+' falharam');process.exit(f?1:0);
