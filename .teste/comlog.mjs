@@ -6,7 +6,7 @@ export * from 'firebase/firestore';
 const AUD=/^(projects\/[^/]+\/people\/[^/]+|pessoas\/[^/]+|projects\/[^/]+\/meta\/pagamento)$/;
 const M=new WeakMap();let n=0;
 const ADM=['naianeandrade1720@gmail.com','carlacastro_empresa@hotmail.com'];
-globalThis.__ctx=(env,uid,tok)=>{const c=env.authenticatedContext(uid,tok);const f=c.firestore();M.set(f,{uid,email:String(tok&&tok.email||'').toLowerCase(),ver:!!(tok&&tok.email_verified)});return{firestore:()=>f}};
+globalThis.__ctx=(env,uid,tok)=>{const c=env.authenticatedContext(uid,tok);const f=c.firestore();const inf={uid,email:String(tok&&tok.email||'').toLowerCase(),ver:!!(tok&&tok.email_verified)};M.set(f,inf);if(f._delegate)M.set(f._delegate,inf);return{firestore:()=>f}};
 async function nivel(db,i){if(!i||!i.ver)return 0;if(ADM.includes(i.email))return 4;try{const s=await F.getDoc(F.doc(db,'acesso/'+i.email));return s.exists()?(s.data().nivel||1):0}catch(e){return 0}}
 async function lote(ref,o,tipo){const db=ref.firestore,i=M.get(db);if(!i)return tipo=='set'?F.setDoc(ref,o):F.updateDoc(ref,o);
  const h='t'+Date.now()+'x'+(n++);let antes=null;try{const s=await F.getDoc(ref);antes=s.exists()?s.data():null}catch(e){}

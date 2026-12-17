@@ -14,4 +14,4 @@ for T in $L; do
   else sed -e "s#from 'firebase/firestore'#from './comlog.mjs'#" -e "s#env\.authenticatedContext(#__ctx(env,#g" $R/.teste/$T > $D/.teste/$T; fi
   CMD="$CMD echo '=== $T'; node .teste/$T;"
 done
-npx firebase emulators:exec --only firestore --project demo-nc "$CMD" 2>&1 | grep -E "^(===|ok|FALHA|aberta|FECHADA|---|Resultado|TODOS|[0-9]+ )"
+npx firebase emulators:exec --only firestore --project demo-nc "$CMD" 2>&1 | grep -E "^(===|ok|FALHA|aberta|FECHADA|---|Resultado|TODOS|[0-9]+ )|testes, "

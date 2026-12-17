@@ -148,7 +148,7 @@
     // Caminhos com histórico obrigatório (item 20): pessoas do inventário, Cadastro Geral e valores de pagamento.
     var AUDR = /^projects\/[^\/]+\/people\/[^\/]+$|^pessoas\/[^\/]+$|^projects\/[^\/]+\/meta\/pagamento$/;
     var S = criar({ fs: fs, uid: op.uid, FieldPath: firebase.firestore.FieldPath, FieldValue: firebase.firestore.FieldValue, chave: op.chave,
-      anota: function (p, a, d, t) { if (!AUDR.test(p)) return null; if (!G.NC_ANOTA) return undefined; return G.NC_ANOTA(p, a, d, t); },
+      anota: function (p, a, d, t) { if (!AUDR.test(p)) return null; if (!G.NC_ANOTA) return (G.document && G.document.readyState === "loading") ? undefined : null; return G.NC_ANOTA(p, a, d, t); },
       aoConflito: function (p, c) { if (G.NC_AO_CONFLITO) G.NC_AO_CONFLITO(p, c); },
       aoFalha: function (p, e) { if (op.falha) op.falha(e); } });
     var CACHE = {}, LIS = [];
