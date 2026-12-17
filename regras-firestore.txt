@@ -48,6 +48,20 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen is int;
       allow delete: if false;
     }
+    // Item 12: total estimado do consumo do dia (painel do Administrador). Cada aparelho só SOMA números
+    // (nunca diminui, no máximo 500 mil por envio); só o Administrador lê; ninguém apaga.
+    match /uso/{dia} {
+      function soma(k) { return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) >= (resource == null ? 0 : resource.data.get(k, 0))
+        && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) <= 500000; }
+      allow read: if adm();
+      allow create, update: if nv() >= 1 && dia.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && request.resource.data.keys().hasOnly(['m', 'l', 'g', 'e', 'b'])
+        && request.resource.data.m == dia[0:7]
+        && soma('l') && soma('g') && soma('e') && request.resource.data.get('b', 0) is int
+        && request.resource.data.get('b', 0) >= (resource == null ? 0 : resource.data.get('b', 0));
+      allow delete: if false;
+    }
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
       allow create, update: if nv() >= 3;

@@ -33,6 +33,7 @@ if(/[?&]visitante=1(&|$)/.test(location.search)){document.getElementById("mfst")
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="uso.js"></script>
 <script src="shim.js"></script>
 <style>
 :root{--y:#cfae6b;--bg:#09090b;--pn:#131316;--z1:#101013;--z2:#17171b;--tx:#f3f4f6;--mu:#9ca3af;--ok:#22c55e;--rd:#ef4444;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -323,6 +324,13 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 .esln{font-weight:700;font-size:15px}.eslq{background:var(--y);color:#111;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}.eslt{margin-left:auto;font-size:12px}
 .esls{transition:transform .2s;color:var(--mu)}.esl.on .esls{transform:rotate(90deg)}
 .eslb{display:none;border-top:1px solid #27272a;padding:2px 10px 6px}.esl.on .eslb{display:block}
+/* painel de consumo do Firebase, só Administrador (item 12, dez/2026) */
+.cng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:12px}@media(max-width:640px){.cng{grid-template-columns:1fr}}
+.cnl{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.cnv{margin-left:auto;font-variant-numeric:tabular-nums}.cnp{font-weight:700;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.cnb{position:relative;height:8px;border-radius:5px;background:var(--z2);border:1px solid #2a2a2e;margin-top:6px;overflow:hidden}.cnb i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.cnb s{position:absolute;top:-1px;bottom:-1px;width:1px;background:#55555c}.cns{font-size:12px;margin-top:4px;font-weight:600}
+#cnav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #e8892b;color:#f0c08a;background:#2a1d0e;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px}#cnav b{color:#ffd9a8}#cnav a{color:var(--y);margin-left:auto}
+#cnav.v9{border-color:var(--rd);background:#2a1010;color:#f6b4b4}#cnav.v9 b{color:#ffd0d0}
 </style>
 <style id="unslop">
 /* unslop · direção: prático, firme, de chão de loja. Grafite quente + amarelo NC só onde importa. Grade de 4px. */
@@ -1521,7 +1529,7 @@ const VER2=()=>!!window.NC_VER&&NV2()<2;
 const tabOk=k=>(!VER2()||["pn","end","conv"].includes(k))&&!(k=="inv"&&NV2()<2)&&!(k=="pag"&&NV2()<4)&&!(k=="rel"&&NV2()<2);
 const TABS=[["pn","Painel"],["tar","Tarefas"],["esc","Escala"],["com","Comunicados"],["rec","Reconhecimento"],["end","Endereços"],["conv","Conversas"],["inv","Inventariantes"],["pag","Pagamentos"],["rel","Relatórios"],["eq","Equipe"]];
 let tab="pn",pid=null,subs=[],gsubs=[];
-const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],pres:{}};
+const P={posts:[],people:[],issues:[],meta:null},G={team:[],pessoas:[],tarefas:[],escala:[],comunicados:[],rec:[],pedidos:[],acesso:[],pres:{},uso:{}};
 /* Item 12: última vez visto = o mais recente entre o perfil (versões antigas do app) e o sinal de presença. */
 const seenX=x=>Math.max(+(x&&x.seen)||0,+(G.pres[x&&x.id])||0);
 /* horas de entrada da equipe deste inventário, para o início da linha de andamento */
@@ -1955,6 +1963,27 @@ if(a=="pdok"||a=="pdpad"){let val="";if(a=="pdok"){const raw=(Q("#pdv")||{}).val
 function dEdit(b){const id=b.dataset.pd,p=P.people.find(x=>x.id==id);if(!p)return;const o=dOwn(p),td=b.closest("td");td.innerHTML=`<span class="dedw"><input class="din" inputmode="decimal" value="${o!=null?String(o).replace(".",","):""}" placeholder="${String(vDia()).replace(".",",")}" aria-label="Diária de ${esc(p.nome)}"><button class="nci sm ok" data-p="dok" data-pid="${id}" title="Salvar">${ICN.check}</button>${o!=null?`<button class="nci tx sm" data-p="dpadr" data-pid="${id}" title="Voltar para o valor de todos">Voltar</button>`:""}<button class="nci sm" data-p="dcan" title="Cancelar">${ICN.clear}</button></span>`;const i=td.querySelector(".din");i.focus();i.select();i.addEventListener("keydown",ev=>{if(ev.key=="Enter"){ev.preventDefault();td.querySelector("[data-p=dok]").click()}else if(ev.key=="Escape"){pRe()}})}
 function pRe(){const ae=document.activeElement;if(ae&&ae.blur)ae.blur();drawPag()}
 function probModal(id){const p=P.people.find(x=>x.id==id);if(!p)return;modal(`<h2>Sinalizar problema</h2><div class="mu">${esc(p.nome)}</div><label>Motivo</label><select id="pm"><option>PIX inválido</option><option>CPF divergente</option><option>Valor divergente</option><option>Horário divergente</option><option>Outro</option></select><label>Observação (opcional)</label><input id="pno" maxlength="200"><div class="fa"><button class="yb" data-m="prob" data-pid="${id}">Sinalizar</button><button data-m="x">Cancelar</button></div>`)}
+/* ===== Item 12: painel de consumo do Firebase (só Administrador). Valores ESTIMADOS pelos aparelhos (uso.js);
+   o número oficial fica no console do Firebase. Avisos em 50%, 75% e 90% dos limites gratuitos. ===== */
+const USO_LIM=[["l","Leituras","hoje",50000],["g","Gravações","hoje",20000],["e","Exclusões","hoje",20000],["b","Dados enviados","no mês",10*1073741824]];
+function usoDia(){return window.NC_USO?NC_USO.dia():new Date().toLocaleDateString("sv-SE",{timeZone:"America/Los_Angeles"})}
+function usoVal(){const d=usoDia(),h=G.uso[d]||{},m=d.slice(0,7);let b=0;Object.keys(G.uso).forEach(k=>{if(k.slice(0,7)==m)b+=+G.uso[k].b||0});return {l:+h.l||0,g:+h.g||0,e:+h.e||0,b}}
+function usoPct(){const v=usoVal(),r={};USO_LIM.forEach(([k,,,m])=>r[k]=Math.floor(v[k]/m*100));return r}
+const usoCor=p=>p>=90?"var(--rd)":p>=75?"#e8892b":"var(--y)";
+function usoHtml(){const v=usoVal(),pc=usoPct(),nf=n=>Math.round(n).toLocaleString("pt-BR"),gib=n=>(n/1073741824).toLocaleString("pt-BR",{maximumFractionDigits:1});
+const quando=ui.usoEm?new Date(ui.usoEm).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+const row=([k,n,q,m])=>{const p=pc[k],tx=k=="b"?`${gib(v.b)} de 10 GiB`:`${nf(v[k])} de ${nf(m)}`,st=p>=90?"Acima de 90%":p>=75?"Acima de 75%":p>=50?"Acima de 50%":"";
+return `<div class="cnr"><div class="cnl"><b>${n}</b> <span class="mu">${q}</span><span class="cnv">${tx}</span><span class="cnp" style="color:${p>=50?usoCor(p):"var(--mu)"}">${p}%</span></div><div class="cnb"><i style="width:${Math.min(100,p)}%;background:${usoCor(p)}"></i><s style="left:50%"></s><s style="left:75%"></s><s style="left:90%"></s></div>${st?`<div class="cns" style="color:${usoCor(p)}">${st}</div>`:""}</div>`};
+return `<div class="box" id="cnbox" style="padding:12px;margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="h2" style="margin:0">Consumo do Firebase</h2><span class="mu">Estimado pelos aparelhos${quando?" · atualizado às "+quando:""} · só o Administrador vê</span></div>
+<div class="cng">${USO_LIM.map(row).join("")}</div>
+<div class="mu" style="line-height:1.5;margin-top:8px">Estimativa: cada aparelho com o app atualizado soma o que recebeu e gravou a cada 15 minutos. Avisos em 50%, 75% e 90% dos limites gratuitos. A cota diária renova às 5h (horário de Brasília; 4h no horário de verão dos EUA). O número oficial fica no console do Firebase, em Firestore Database &gt; Uso.</div>
+<div style="margin-top:10px"><button type="button" class="ba" data-usocon="1">Abrir console do Firebase</button></div></div>`}
+function usoAviso(){const pc=usoPct(),v=USO_LIM.map(([k,n,q])=>[pc[k],n,q,k]).sort((a,b)=>b[0]-a[0])[0];if(!v||v[0]<75)return"";
+const nm={l:"das leituras de hoje",g:"das gravações de hoje",e:"das exclusões de hoje",b:"dos dados enviados no mês"}[v[3]];
+return `<div id="cnav" class="${v[0]>=90?"v9":""}"><span><b>Consumo do Firebase:</b> ${v[0]}% ${nm} (estimado). ${v[3]=="b"?"Ao chegar em 100%, o app pode parar de atualizar até o mês virar.":"Ao chegar em 100%, a equipe para de ver as mudanças até as 5h."}</span><a href="#cnbox">Ver detalhes</a></div>`}
+function usoAlerta(){const d=usoDia(),pc=usoPct();USO_LIM.forEach(([k,n,q])=>{const p=pc[k],lv=p>=90?90:p>=75?75:p>=50?50:0;if(!lv)return;const ch="nc-uso-av-"+d+"-"+k+"-"+lv;try{if(localStorage.getItem(ch))return;localStorage.setItem(ch,"1")}catch(e){return}
+toast("Consumo do Firebase: "+p+"% "+({l:"das leituras de hoje",g:"das gravações de hoje",e:"das exclusões de hoje",b:"dos dados enviados no mês"}[k])+" (estimado).")})}
+function usoRedesenha(){const b=Q("#cnbox");if(b)b.outerHTML=usoHtml();const a=Q("#cnav"),h=usoAviso(),v=Q("#v-eq");if(a&&!h)a.remove();else if(h&&v&&v.contains(b||v)){if(a)a.outerHTML=h;else{const ref=v.querySelector(".box");if(ref)ref.insertAdjacentHTML("beforebegin",h)}}}
 function drawEq(){const r=drawEq0();drawEqList();return r}
 function drawEq0(){
 const v=Q("#v-eq");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",eqClick);v.addEventListener("input",e=>{if(e.target.id=="qeq"){ui.qeq=e.target.value;drawEqList()}});v.addEventListener("change",e=>{if(e.target.id=="feqf"){ui.feqF=e.target.value;drawEqList()}})}
@@ -1964,14 +1993,14 @@ const t=Date.now(),on=x=>t-seenX(x)<120000;
 const L=G.team.slice().sort((a,b)=>seenX(b)-seenX(a));const mine=G.team.find(x=>x.id==me.id)||{};
 const nomeSalvo=mine.nome||me.name||"",pf={av:mine.av||"🧑",nome:ui.pnome!=null?ui.pnome:nomeSalvo,foto:mine.foto||""},suj=ui.pnome!=null&&ui.pnome.trim()!=nomeSalvo;
 const ac=+(ui.avcat||0),lb="cursor:pointer";
-v.innerHTML=banner()+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
+v.innerHTML=banner()+(isAdm?usoAviso():"")+`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2">Meu perfil</h2>
 <div class="pfr"><div class="pfa">${avHtml(pf,72)}</div><div class="pfm"><div class="pfn"><input id="pnome" maxlength="60" placeholder="Seu nome" value="${esc(pf.nome)}" aria-label="Meu nome"><button class="yb" data-psave="1"${suj?"":" disabled"}>Salvar nome</button></div><div class="pfb"><span class="pff" title="A função define o que você pode fazer no app. Só a administração muda.">Função: <b>${PAP[NV2()]}</b></span><span class="pfs"></span><details class="dmenu pfm"><summary class="ba icb tbl sm3">Trocar foto <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dmp"><button type="button" class="ba icb tbl sm3" style="${lb}" data-pcam="1" title="Tirar foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><input type="file" id="pfcam" accept="image/*" capture="user" data-pfoto="1" hidden><label class="ba icb tbl sm3" style="${lb}" title="Escolher foto da galeria"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Galeria<input type="file" accept="image/*" data-pfoto="1" hidden></label>${pf.foto?`<button class="ba dg icb tbl sm3" data-pfx="1" title="Remover foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Remover</button>`:""}<button class="ba icb tbl sm3" data-avtog="1" title="Escolher um desenho">${ui.avOpen?"Fechar desenhos":"Desenho"}</button></div></details></div></div><button class="lnk pfx pfsai" data-sair="1">Sair da conta</button></div>
 ${ui.avOpen?`<div class="avt">${AVC.map((c,i)=>`<button type="button" class="${i==ac?"on":""}" data-avc="${i}">${c[0]}</button>`).join("")}</div>
 <div class="avs">${emoList(AVC[ac][1]).map(a=>`<button class="av${!pf.foto&&pf.av==a?" on":""}" data-av="${a}">${a}</button>`).join("")}</div>`:""}
 </div>
 <div class="box" style="padding:12px"><h2 class="h2">Equipe (${L.length}) · ${L.filter(on).length} online</h2>
 ${L.length>3?`<div class="tb2 fl" style="margin-top:0"><input id="qeq" type="search" placeholder="Buscar pessoa…" value="${esc(ui.qeq||"")}"><select id="feqf" aria-label="Função"><option value="">Todas as funções</option>${[...new Set(L.map(funcOf))].sort().map(f=>`<option${ui.feqF==f?" selected":""}>${esc(f)}</option>`).join("")}</select><button class="chp${ui.feqOn?" on":""}" data-eqon="1">Online agora</button></div>`:""}<div id="eqL"></div>
-<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+admBox(nm0)}
+<div class="mu" style="margin-top:10px">Para a equipe aparecer aqui, cada pessoa precisa abrir o app, entrar com a conta Google e ser aprovada.</div></div>`+(isAdm?usoHtml():"")+admBox(nm0)}
 function eqListHtml(){const t=Date.now(),on=x=>t-seenX(x)<120000,tk=norm(ui.qeq||"").trim().split(/\s+/).filter(Boolean);
 const L0=G.team.slice().sort((a,b)=>seenX(b)-seenX(a)),L=L0.filter(x=>(!tk.length||tk.every(w=>norm((x.nome||"")+" "+funcOf(x)+" "+(x.email||"")).includes(w)))&&(!ui.feqF||funcOf(x)==ui.feqF)&&(!ui.feqOn||on(x)));
 if(!L0.length)return `<div class="empty">Ninguém abriu o app ainda.</div>`;if(!L.length)return `<div class="empty">Ninguém com esses filtros.</div>`;
@@ -1988,6 +2017,7 @@ return `<div class="box" style="padding:12px;margin-top:12px"><h2 class="h2">Ped
 <h2 class="h2" style="margin-top:18px">Pessoas autorizadas (${G.acesso.length})</h2><div class="tb2"><input id="nmail" type="email" placeholder="Liberar um Gmail antes da pessoa entrar…" value="${esc(nm0)}"><select id="nmnv" aria-label="Função">${papOpts(1)}</select><button class="ba" data-addm="1">Liberar</button></div>${G.acesso.length?G.acesso.slice().sort((a,b)=>a.id<b.id?-1:1).map(a=>`<div class="li"><span>${esc(a.nome||"")}</span> <span class="mu">${esc(a.id)} · ${papNome(a)}</span>${a.ver&&(a.nivel||1)<2?` <span class="mu">· ${(a.lojas||[]).length?esc(a.lojas.join(", ")):'<b style="color:#fca5a5">nenhuma loja</b>'}</span><button class="x" data-lojas="${esc(a.id)}">Lojas</button>`:""}<button class="x" data-rm="${esc(a.id)}">Remover</button></div>`).join(""):`<div class="mu">Ninguém liberado ainda (os administradores entram sempre).</div>`}</div>`}
 function ago(ms){if(!ms)return"nunca";const m=Math.round((Date.now()-ms)/60000);return m<60?"há "+m+" min":m<1440?"há "+Math.round(m/60)+" h":"há "+Math.round(m/1440)+" d"}
 async function eqClick(e){
+if(e.target.closest("[data-usocon]")){const pj=((window.NC_CONFIG||{}).firebase||{}).projectId||"";window.open("https://console.firebase.google.com/project/"+encodeURIComponent(pj)+"/firestore/usage","_blank","noopener");return}
 if(e.target.closest("[data-avtog]")){ui.avOpen=!ui.avOpen;drawEq();return}
 const eo=e.target.closest("[data-eqon]");if(eo){ui.feqOn=!ui.feqOn;eo.classList.toggle("on",ui.feqOn);drawEqList();return}
 if(!isAdm&&e.target.closest("[data-ap],[data-rp],[data-addm],[data-rm],[data-rmeq]"))return toast("Só o administrador pode liberar acesso e mudar funções.");
@@ -2275,7 +2305,9 @@ try{dl=window.claude&&window.claude.use?await window.claude.use("downloads"):nul
 if(us){try{me=await us.me()||me;me.name=me.name||"";isOwner=await us.isOwner();canEd=await us.canEdit();const c=await us.can("data.write");canW=c!==false}catch(e){}}
 canEd=NV2()>=3;isAdm=NV2()>=4;window.NC_EU=()=>{try{return nameOf(me.id)||me.name||""}catch(e){return me.name||""}};
 if(dbm){gsubs.push(dbm.collection("team").onSnapshot({includeMetadataChanges:true},sn=>{G.team=sn.docs.map(d=>Object.assign({id:d.id},d.data()));
-if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
+if(!ui.teamOk&&(!sn.metadata.fromCache||G.team.some(x=>x.id==me.id))){ui.teamOk=true;const pd=ui.beatPend;ui.beatPend=null;beat(pd)}draw()},()=>{}));if(NV2()>=2)gsubs.push(colSub("pessoas","pessoas",G));gsubs.push(colSub("tarefas","tarefas",G));gsubs.push(colSub("escala","escala",G));gsubs.push(colSub("comunicados","comunicados",G));gsubs.push(colSub("reconhecimentos","rec",G));if(isAdm){gsubs.push(colSub("pedidos","pedidos",G,pedidosChegaram));gsubs.push(colSub("acesso","acesso",G));
+/* Item 12: total estimado do mês (só o Administrador lê; as regras também só deixam o Administrador ler). */
+gsubs.push(dbm.collection("uso").where("m","==",usoDia().slice(0,7)).onSnapshot(sn=>{const m={};sn.docs.forEach(d=>m[d.id]=d.data()||{});G.uso=m;ui.usoEm=Date.now();usoAlerta();if(tab=="eq")usoRedesenha()},()=>{}))}beat();ui.hb=setInterval(()=>{if(!document.hidden)beat()},45000)}
 window.NC_SUG=window.NC_SUG||{};NC_SUG.qinv=()=>P.people.map(p=>p.nome);NC_SUG.qger=()=>G.pessoas.map(p=>p.nome);
 setInterval(()=>{const id=(typeof D!=="undefined"&&D)?D.id:null;if(id!==pid)subProject(id);presSub()},500);
 /* Item 12: a presença só é escutada enquanto a aba Equipe está aberta e visível (é o único lugar que mostra "online"). */
