@@ -1596,7 +1596,7 @@ m=/^pessoas\/(.+)$/.exec(p);if(m)return G.pessoas.find(x=>x.id==m[1])||null;m=/^
 function audLog(p,o,t){const a=audAntes(p),ks=[...new Set(Object.keys(o||{}).concat(t!="upd"&&a?Object.keys(a):[]))].filter(k=>k!="id"&&k!="hist").slice(0,39),an={},de={};
 ks.forEach(k=>{an[k]=audV(k,a?a[k]:"");de[k]=t=="del"?"":audV(k,o[k])});const m=/^projects\/([^/]+)\//.exec(p);
 return{uid:me.id||"",nome:String(me.name||"").slice(0,120),nivel:NV2(),em:horaSrv(),acao:t=="del"?"exclusao":t=="set"&&!a?"criacao":"alteracao",alvo:p,inv:m?m[1]:"",ref:String((o&&o.nome)||(a&&a.nome)||"").slice(0,120),campos:ks,antes:an,depois:de}}
-async function WL(p,o,t){try{const h=uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
+async function WL(p,o,t){try{/* item 23: exclusão usa id fixo do registro (exc-caminho-hist), conferido nas regras */const h=t=="del"?"exc-"+p.split("/").join("-")+"-"+String((audAntes(p)||{}).hist||"0"):uid(),ops=[{t:"set",p:"historico/"+h,o:audLog(p,o,t)},t=="del"?{t,p}:{t,p,o:Object.assign({},o,{hist:h})}];
 if(dbm.lote)await dbm.lote(ops);else for(const x of ops){const d=dbm.doc(x.p);await(x.t=="del"?d.delete():x.t=="set"?d.set(x.o):d.update(x.o))}return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}}
 const setDoc=(p,o)=>AUD.test(p)?WL(p,o,"set"):W(p,d=>d.set(o)),updDoc=(p,o)=>AUD.test(p)?WL(p,o,"upd"):W(p,d=>d.update(o)),delDoc=p=>AUD.test(p)?WL(p,{},"del"):W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
