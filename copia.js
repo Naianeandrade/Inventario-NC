@@ -7,10 +7,11 @@
   "use strict";
   var FORMATO = "nc-copia", CIFRADO = "nc-copia-cifrada", VERS = 1, ITER = 600000;
   // Coleções do topo. "historico" e "copias" podem não existir ainda: se o banco negar, a cópia segue e avisa.
-  var COLS = ["acesso", "pedidos", "team", "pessoas", "tarefas", "escala", "comunicados", "reconhecimentos", "historico", "copias"];
-  var OPCIONAIS = ["historico", "copias"];
-  // Partes de cada inventário (projects/{id}/...).
-  var SUBS = ["meta", "ranges", "obs", "people", "issues", "fotos", "posts"];
+  // (junção) também: e-mails das contas (item 4), registro de inventários arquivados (item 10) e presença e consumo (item 12).
+  var COLS = ["acesso", "pedidos", "team", "pessoas", "tarefas", "escala", "comunicados", "reconhecimentos", "historico", "copias", "contas", "arquivo_inv", "presenca", "uso"];
+  var OPCIONAIS = ["historico", "copias", "contas", "arquivo_inv", "presenca", "uso"];
+  // Partes de cada inventário (projects/{id}/...): também as fotos inteiras (item 12) e o registro de faixas arquivadas (item 9).
+  var SUBS = ["meta", "ranges", "obs", "people", "issues", "fotos", "fotos_img", "arquivo", "posts"];
   var FORA = ["avisos"];
 
   /* ---- valores especiais do Firestore viram texto simples e voltam iguais ---- */
