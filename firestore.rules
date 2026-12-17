@@ -185,6 +185,8 @@ service cloud.firestore {
         && request.resource.data.acao in ['acesso_feedback_privado']
         && request.resource.data.inv is string && request.resource.data.itens is list && request.resource.data.itens.size() <= 50
         && ate('nome', 120);
+      allow update, delete: if false;
+    }
     // Registro de quem baixou a "cópia de tudo": só Administrador cria, com o próprio nome e a hora do servidor.
     // Ninguém altera nem apaga (nem o Administrador).
     match /copias/{id} {
