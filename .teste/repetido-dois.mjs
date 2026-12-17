@@ -20,7 +20,7 @@ ok(!(await p.evaluate(()=>document.getElementById('md3')?.classList.contains('on
 await outro('fB',{area:'Loja',a:916,b:920,lado:'esquerdo',desc:'Do aparelho B'});await p.waitForTimeout(500);
 let t=await banner();
 ok(/Endereços repetidos em Loja/.test(t)&&/916 a 918/.test(t),tag+': quando a faixa do outro aparelho chega, aparece o aviso fixo com os números repetidos');
-ok(/Do aparelho B/.test(t),tag+': o aviso diz em quais faixas');ok(/contam duas vezes no total e no percentual/.test(t),tag+': o aviso diz que o total e o percentual estão afetados');
+ok(/Do aparelho B/.test(t),tag+': o aviso diz em quais faixas');ok(/cada endereço repetido conta uma vez só/.test(t),tag+': o aviso diz que no total e no percentual cada endereço conta uma vez');
 ok(await p.evaluate(b=>[...NC_ST.keys()].filter(k=>k.startsWith(b+'/')).map(k=>NC_ST.get(k)).filter(x=>x.a>=915&&x.a<=916).length,base)==2,tag+': as duas faixas foram guardadas (nenhuma apagou a outra)');
 if(nv>=2){await p.click('#repav [data-repid]');await p.waitForTimeout(300);ok(await p.evaluate(()=>document.getElementById('md').classList.contains('on')&&/Editar endereço/.test(document.getElementById('fm').innerText)),tag+': tocar na faixa do aviso abre a edição para corrigir');await p.evaluate(()=>document.querySelector('#fm [data-a="cx"]')?.click())}
 else ok(!(await p.locator('#repav [data-repid]').count())&&/Avise a liderança/.test(t),tag+': inventariante vê o aviso, sem botão de editar');
