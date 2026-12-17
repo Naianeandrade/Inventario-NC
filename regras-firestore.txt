@@ -20,7 +20,6 @@ service cloud.firestore {
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
     function pessoaDoc(c) { return /databases/$(database)/documents/pessoas/$(c); }
-    function ate(campo, max) { return request.resource.data.get(campo, '').size() <= max; }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
     // item 20: toda mudança em pessoas, Cadastro Geral e valores de pagamento precisa vir com o registro
     // do histórico criado na mesma gravação (campo hist), feito por quem está logado e listando o que mudou.
@@ -54,9 +53,19 @@ service cloud.firestore {
     }
     // Item 5: na parte "quem marcou" (qmu) de um endereço, cada conta só mexe na própria.
     function qmuOk() { return request.resource.data.get('qmu', {}).diff(resource.data.get('qmu', {})).affectedKeys().hasOnly([request.auth.uid]); }
+    // Item 6: tamanho máximo dos textos, fotos e áudios (folga sobre o que o app já limita). Evita documentos gigantes.
+    function ate(c, max) { return !(c in request.resource.data) || (request.resource.data[c] is string && request.resource.data[c].size() <= max); }
+    function lista(c, n, max) { return !(c in request.resource.data) || (request.resource.data[c] is list && request.resource.data[c].size() <= n
+      && (request.resource.data[c].size() < 1 || (request.resource.data[c][0] is string && request.resource.data[c][0].size() <= max))
+      && (request.resource.data[c].size() < 2 || (request.resource.data[c][1] is string && request.resource.data[c][1].size() <= max))
+      && (request.resource.data[c].size() < 3 || (request.resource.data[c][2] is string && request.resource.data[c][2].size() <= max))
+      && (request.resource.data[c].size() < 4 || (request.resource.data[c][3] is string && request.resource.data[c][3].size() <= max))
+      && (request.resource.data[c].size() < 5 || (request.resource.data[c][4] is string && request.resource.data[c][4].size() <= max))); }
+    function faixaOk() { return ate('desc', 400) && ate('resp', 200) && ate('canc', 2000) && ate('tipo', 60); }
+    function pessoaOk() { return ate('nome', 120) && ate('cpf', 20) && ate('pix', 200) && ate('nasc', 20); }
 
     match /pedidos/{uid} {
-      allow create, update: if verificado() && eu() == uid;
+      allow create, update: if verificado() && eu() == uid && ate('nome', 120) && ate('foto', 130000) && ate('email', 200);
       allow read: if logado() && (eu() == uid || adm());
       allow delete: if adm();
     }
@@ -72,10 +81,12 @@ service cloud.firestore {
       allow create: if nv() >= 1 && uid == eu()
         && request.resource.data.get('fixo', false) == admin()
         && (request.resource.data.get('funcao', '') != 'Administrador' || adm())
-        && request.resource.data.get('email', '') == '';
+        && request.resource.data.get('email', '') == ''
+        && ate('nome', 120) && ate('foto', 130000) && ate('av', 40);
       // O e-mail não fica mais no perfil (que a equipe toda lê): só pode ser apagado dali.
       allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])
-          && (!mexe(['email']) || request.resource.data.get('email', '') == '')) || adm();
+          && (!mexe(['email']) || request.resource.data.get('email', '') == '')
+          && ate('nome', 120) && ate('foto', 130000) && ate('av', 40)) || adm();
       allow delete: if adm();
     }
     // E-mail de cada conta: só a própria pessoa e a administração leem.
@@ -110,8 +121,8 @@ service cloud.firestore {
     // Cadastro Geral - Equipe: fonte oficial dos dados de cada pessoa.
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
-      allow create: if nv() >= 2 && request.resource.data.get('cpf', '') == cpf && anotado('pessoas/' + cpf);
-      allow update: if (adm() || (nv() >= 3 && !mexe(['pix', 'cpf']))) && anotado('pessoas/' + cpf);
+      allow create: if nv() >= 2 && request.resource.data.get('cpf', '') == cpf && pessoaOk() && anotado('pessoas/' + cpf);
+      allow update: if (adm() || (nv() >= 3 && !mexe(['pix', 'cpf']))) && pessoaOk() && anotado('pessoas/' + cpf);
       allow delete: if adm();
     }
     // item 20: histórico de alterações. Só o administrador lê; ninguém altera nem apaga.
@@ -136,23 +147,25 @@ service cloud.firestore {
     // correção 3: quem só visualiza (visitante) não lê Tarefas, Escala nem Comunicados internos.
     match /tarefas/{id} {
       allow read: if nv() >= 1 && !visitante();
-      allow create: if nv() >= 2;
-      allow update: if nv() >= 2 || (nv() >= 1 && !visitante() && resource.data.resp == eu() && so(['st', 'feitoEm']));
+      allow create: if nv() >= 2 && ate('titulo', 240) && ate('desc', 1000) && ate('respNm', 120);
+      allow update: if (nv() >= 2 && ate('titulo', 240) && ate('desc', 1000) && ate('respNm', 120)) || (nv() >= 1 && !visitante() && resource.data.resp == eu() && so(['st', 'feitoEm']));
       allow delete: if nv() >= 3 || (nv() >= 2 && resource.data.by == eu());
     }
     match /escala/{id} {
       allow read: if nv() >= 1 && !visitante();
-      allow write: if nv() >= 3;
+      allow create, update: if nv() >= 3 && ate('nome', 120) && ate('obs', 240);
+      allow delete: if nv() >= 3;
     }
     match /comunicados/{id} {
       allow read: if nv() >= 1 && !visitante();
-      allow create, delete: if nv() >= 3;
-      allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['lidos']));
+      allow create: if nv() >= 3 && ate('titulo', 240) && ate('texto', 3000) && ate('byNm', 120);
+      allow delete: if nv() >= 3;
+      allow update: if (nv() >= 3 && ate('titulo', 240) && ate('texto', 3000) && ate('byNm', 120)) || (nv() >= 1 && !visitante() && so(['lidos']));
     }
     // correção 3: quem só visualiza (visitante) não vê nem escreve no Reconhecimento.
     match /reconhecimentos/{id} {
       allow read: if nv() >= 1 && !visitante();
-      allow create: if nv() >= 1 && !visitante() && request.resource.data.de == eu();
+      allow create: if nv() >= 1 && !visitante() && request.resource.data.de == eu() && ate('msg', 600) && ate('deNm', 120) && ate('paraNm', 120);
       allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['likes']));
       allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
     }
@@ -200,16 +213,17 @@ service cloud.firestore {
       allow delete: if false;
       match /meta/{d} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create, update: if nv() >= 3 && vivo(p) && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'));
+        allow create, update: if nv() >= 3 && vivo(p) && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'))
+          && (!('p' in request.resource.data) || (request.resource.data.p is list && request.resource.data.p.size() <= 1000));
         allow delete: if vivo(p) && ((nv() >= 3 && d != 'pagamento') || adm());
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create: if aberto(p) && vivo(p) && nv() >= 2 && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]));
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]));
         // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
         // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).
-        allow update: if aberto(p) && vivo(p) && (adm() || qmuOk()) && (
+        allow update: if aberto(p) && vivo(p) && faixaOk() && (adm() || qmuOk()) && (
           (nv() >= 3 && arqOk())
           || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
           || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
@@ -229,17 +243,17 @@ service cloud.firestore {
       }
       match /obs/{o} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create, update: if aberto(p) && vivo(p) && nv() >= 2;
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 2 && ate('t', 1000);
         allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || adm());
       }
       match /people/{c} {
         allow read: if nv() >= 2 && veArq(p);
-        allow create: if aberto(p) && vivo(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false && pessoaOk()
           && (adm() || (exists(pessoaDoc(c))
             && request.resource.data.get('pix', '') == get(pessoaDoc(c)).data.get('pix', '')
             && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')))
           && anotado('projects/' + p + '/people/' + c);
-        allow update: if aberto(p) && vivo(p) && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
+        allow update: if aberto(p) && vivo(p) && pessoaOk() && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
         allow delete: if adm() && vivo(p);
         function ativo() { return resource.data.get('ret', false) != true; }
         function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot', 'hist']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
@@ -252,16 +266,16 @@ service cloud.firestore {
       // Foto de onde fica cada endereço (botão "Tirar foto" no quadro do endereço).
       match /fotos/{f} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu() && ate('img', 250000) && ate('nm', 120);
         allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
       }
       // Item 12 (E): imagem inteira das fotos novas, separada do registro da foto (baixada só quando alguém abre a foto).
       // Mesmas permissões das fotos; só a imagem (img) e quem tirou (by).
       match /fotos_img/{f} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu()
-          && request.resource.data.keys().hasOnly(['img', 'by']) && request.resource.data.img is string;
-        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu()
+          && request.resource.data.keys().hasOnly(['img', 'by']) && request.resource.data.img is string && request.resource.data.img.size() <= 250000;
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
       }
       match /posts/{id} {
         // Feedback privado (kind 'fb'): só quem mandou, quem recebe e o administrador. Feedback "Para: Coordenação"
@@ -272,7 +286,8 @@ service cloud.firestore {
           || (resource.data.kind != 'fb' && (nv() >= 2 || (nv() >= 1 && projOk(p) && resource.data.kind == 'msg' && !visitante())))
           || (resource.data.kind == 'fb' && resource.data.para == '' && nv() >= 3));
         allow create: if aberto(p) && vivo(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu()
-          && (!visitante() || (request.resource.data.get('kind', '') == 'vis' && request.resource.data.get('para', '') == ''));
+          && (!visitante() || (request.resource.data.get('kind', '') == 'vis' && request.resource.data.get('para', '') == ''))
+          && ate('text', 4000) && ate('img', 250000) && ate('aud', 250000) && ate('nm', 120) && ate('stk', 60) && lista('fts', 5, 250000);
         allow update: if aberto(p) && vivo(p) && (adm()
           || (resource.data.get('kind', '') != 'fb' && (nv() >= 3 || (nv() >= 1 && !visitante() && so(['rx']))))
           || (resource.data.get('kind', '') == 'fb' && request.resource.data.get('kind', '') == 'fb'
