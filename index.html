@@ -323,6 +323,8 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 .esln{font-weight:700;font-size:15px}.eslq{background:var(--y);color:#111;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}.eslt{margin-left:auto;font-size:12px}
 .esls{transition:transform .2s;color:var(--mu)}.esl.on .esls{transform:rotate(90deg)}
 .eslb{display:none;border-top:1px solid #27272a;padding:2px 10px 6px}.esl.on .eslb{display:block}
+/* aviso fixo de endereço repetido (item 13, dez/2026) */
+.repav{border:1px solid #e8892b;color:#f0c08a;background:#2a1d0e;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px;line-height:1.5}.repav b{color:#ffd9a8}.repav .lnk{color:var(--y);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
 </style>
 <style id="unslop">
 /* unslop · direção: prático, firme, de chão de loja. Grafite quente + amarelo NC só onde importa. Grade de 4px. */
@@ -1006,7 +1008,7 @@ html,body{overscroll-behavior-x:none;overflow-x:clip}
 <div class="mn">
 <div class="mcol">
 <div class="chips fsc noprint" id="fsc"></div>
-<div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
+<div id="repav"></div><div class="box tw"><table><thead><tr><th style="width:96px">Módulos</th><th>Descrição / localização</th><th>Tipo</th><th>Contagem</th></tr></thead><tbody id="tbd"></tbody></table></div>
 <div class="box" id="mp" style="display:none;padding:12px"></div>
 </div>
 <aside>
@@ -1153,7 +1155,7 @@ return true}
 function dvc(x){const e=expand([x]);if(!e.length)return x.cont;const v=e.map(z=>eff(x,z.n));return v.every(k=>k=="contado")?"contado":v.every(k=>k=="pendente")?"pendente":v.includes("contagem")?"contagem":"parcial"}
 function RFS(){const e=$("fsc");if(!e)return;
 e.innerHTML=[["","Todos"],["pendente","Não aberto"],["contagem","Em contagem"],["contado","Contado"],["cancelado","Cancelados"],["ativo","Ativos"]].map(k=>`<button type="button" class="chp${fs==k[0]?" on":""}" data-fs="${k[0]}">${k[1]}</button>`).join("")}
-function RT(){RFS();
+function RT(){RFS();repAviso();
 const l=D.r.filter(x=>x.area==area&&match(x)).sort((a,b)=>a.a-b.a);
 $("tbd").innerHTML=l.length?l.map(x=>`<tr data-id="${x.id}"><td class="m">${lab(x)}</td><td>${esc(x.desc)}${x.lado&&LADO[x.lado]?` <span class="ldb">${LADO[x.lado]}</span>`:""}${x.resp?` <span class="mu">(${esc(x.resp)})</span>`:""}${x.canc?`<span class="cn">cancelado: ${esc(x.canc)}</span>`:""}${x.sit=="ativo"?"":` <span class="sit ${x.sit}">Cancelado</span>`}</td><td><span class="tp tpd"><i style="background:${TC[x.tipo]||"#555"}"></i>${esc(x.tipo)}</span></td><td>${(d=>VER()?`<span class="cs ${d}" style="display:inline-block;text-align:center">${d=="parcial"?"Faltam "+expand([x]).filter(e=>eff(x,e.n)!="contado").length:CT[d]}</span>`:`<select class="cs ${d}" data-f="cont" aria-label="Contagem"${FECH?" disabled":""}>${d=="parcial"?`<option value="" selected disabled>Faltam ${expand([x]).filter(e=>eff(x,e.n)!="contado").length}</option>`:""}${Object.keys(CT).map(k=>`<option value="${k}"${k==d?" selected":""}>${CT[k]}</option>`).join("")}</select>`)(dvc(x))}<div class="mu" style="font-size:11px;margin-top:2px;white-space:nowrap">${expand([x]).filter(e=>eff(x,e.n)=="contado").length}/${nm(x)} contados${(()=>{const L=expand([x]);if(!L.length||!L.every(e=>eff(x,e.n)=="contado"))return "";const ts=L.map(e=>{const q=(x.qm||{})[e.n];return q&&q.st=="contado"&&q.em?Date.parse(q.em):0});return ts.every(t=>t>0)?` · terminou ${HMq(Math.max(...ts))}`:""})()}</div></td></tr>`).join(""):`<tr><td colspan="4" class="empty">${!kidsReady?"Carregando endereços…":D.r.some(x=>x.area==area)?"Nenhum endereço encontrado.":"Inventário em branco. Clique em + Novo endereço para começar."}</td></tr>`}
 /* ===== gráfico de andamento da contagem (dez/2026) =====
@@ -1280,6 +1282,13 @@ const close=()=>{if(!D)return;$("md").classList.remove("on")};
 function repetidos(ar,lado,a,b,semId){const r=[];D.r.forEach(x=>{if(x.id==semId||x.area!=ar||(lado&&x.lado&&x.lado!=lado))return;const lo=Math.max(a,x.a),hi=Math.min(b,x.b);if(lo>hi)return;const c=cset(x);const ns=[];for(let n=lo;n<=hi;n++)if(!c.has(n))ns.push(n);if(ns.length)r.push({x,ns})});return r}
 function repFx(ns){const o=[];let i=0;while(i<ns.length){let j=i;while(j+1<ns.length&&ns[j+1]==ns[j]+1)j++;o.push(j>i?pad(ns[i])+" a "+pad(ns[j]):pad(ns[i]));i=j+1}return o.length>3?o.slice(0,3).join(", ")+" e outros":o.join(", ")}
 function repTxt(r){const n=r.reduce((s,y)=>s+y.ns.length,0),ex=r[0].ns;return (n==1?"O endereço "+pad(ex[0])+" já está":"Os endereços "+repFx(ex)+(n>ex.length?" e outros":"")+" já estão")+" em "+r.slice(0,3).map(y=>"faixa "+lab(y.x)+(y.x.desc?" ("+y.x.desc+")":"")).join(", ")+(r.length>3?" e mais "+(r.length-3):"")+". Salvar assim conta o mesmo endereço duas vezes."}
+/* Dois aparelhos podem criar a mesma faixa ao mesmo tempo (ou um deles sem internet): cada um só vê o que já chegou.
+   Por isso, sempre que as faixas mudam, o app confere de novo a área aberta e mostra um aviso fixo enquanto houver repetição.
+   Nada é apagado: quem pode editar toca na faixa e corrige. */
+function repTodos(ar){const L=D.r.filter(x=>x.area==ar&&x.sit!="cancelado"),out=[];L.forEach((x,i)=>{const cx=cset(x);L.slice(i+1).forEach(y=>{if(x.lado&&y.lado&&x.lado!=y.lado)return;const lo=Math.max(x.a,y.a),hi=Math.min(x.b,y.b);if(lo>hi)return;const cy=cset(y),ns=[];for(let n=lo;n<=hi;n++)if(!cx.has(n)&&!cy.has(n))ns.push(n);if(ns.length)out.push({x,y,ns})})});return out}
+function repAviso(){const el=$("repav");if(!el||!D)return;const r=repTodos(area);if(!r.length){el.innerHTML="";return}
+const pode=NVL()>=2&&!FECH&&!VER(),fx=x=>pode?`<button class="lnk" data-repid="${esc(x.id)}">${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}</button>`:`${lab(x)}${x.desc?" ("+esc(x.desc)+")":""}`;
+el.innerHTML=`<div class="repav"><b>Endereços repetidos em ${esc(area)}:</b> ${r.slice(0,4).map(z=>`${repFx(z.ns)} nas faixas ${fx(z.x)} e ${fx(z.y)}`).join("; ")}${r.length>4?"; e mais "+(r.length-4):""}. ${pode?"Toque numa faixa para corrigir.":"Avise a liderança."}</div>`}
 async function sv(){
 const a=parseInt($("f1").value,10);let b=parseInt($("f2").value,10);
 if(isNaN(a)){$("f1").style.borderColor="#ef4444";return}
@@ -1293,6 +1302,7 @@ $("md").addEventListener("click",e=>{const t=e.target;if(t.id=="md"){close();ret
 if(a=="cx"){if(D)close();else gate()}else if(a=="sv")sv();else if(a=="pv")pv();else if(a=="pk"){const x=D.r.filter(r=>r.id==selX)[0];if(x){x.ov=x.ov||{};x.ov[selN]=t.dataset.v;save();close();RS();RT();RM()}}else if(a=="ra"){const x=D.r.filter(r=>r.id==cdX)[0];if(x){if(x.sit=="cancelado")x.sit="ativo";else{const q=cset(x);q.delete(cdN);x.canc=[...q].sort((p,r)=>p-r).join(",")}save();close();RS();RT();RM()}}else if(a=="g1")formP(false);else if(a=="g2")loadExample();else if(a=="rc"){CORES=Object.assign({},CK);aplCores();salvaCores();$("co").onclick()}else if(a=="vmp"){const id=$("fm").dataset.id,x=D.r.filter(r=>r.id==id)[0],f0=expand([x])[0];mr=id;mfs="";selX=id;selN=f0?f0.n:null;view="mapa";close();RA()}else if(a=="lbx"){const x=D.r.filter(r=>r.id==$("fm").dataset.id)[0];close();askLabels([x])}else if(a=="lbp")doLabels();else if(a=="cn1"){const x=D.r.filter(r=>r.id==selX)[0],n=selN;if(x&&PODE(2))perguntar("Os outros endereços da faixa "+lab(x)+" continuam valendo. Dá para reativar depois tocando nele no mapa.",{titulo:"Cancelar só o endereço "+pad(n)+"?",ok:"Cancelar o "+pad(n),nao:"Voltar",perigo:true,ico:"🚫"}).then(ok=>{if(!ok)return;const q=cset(x);q.add(n);x.canc=[...q].sort((p,r)=>p-r).map(pad).join(", ");if(x.ov)delete x.ov[n];save();close();RS();RT();RM()})}else if(a=="imp")doImport();
 else if(a=="dl"){const id=$("fm").dataset.id;DEL.push("projects/"+D.id+"/ranges/"+id);D.r=D.r.filter(x=>x.id!=id);save();close();RA()}});
 document.addEventListener("keydown",e=>{if(e.key=="Escape")close()});
+$("repav").addEventListener("click",e=>{const b=e.target.closest("[data-repid]");if(!b||!D||NVL()<2)return;const x=D.r.filter(r=>r.id==b.dataset.repid)[0];if(x)form(x)});
 $("tbd").addEventListener("click",e=>{if(e.target.closest("select"))return;const tr=e.target.closest("tr[data-id]");if(tr&&NVL()>=2)form(D.r.filter(x=>x.id==tr.dataset.id)[0])});
 $("tbd").addEventListener("change",e=>{const tr=e.target.closest("tr[data-id]");if(!tr||e.target.dataset.f!="cont"||FECH||VER())return;{const o=D.r.filter(x=>x.id==tr.dataset.id)[0];o.cont=e.target.value;delete o.ov}save();RT();RS();RM()});
 $("obs").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||!PODE(2))return;if(b.dataset.a=="oadd"){oadd(b.dataset.ar);return}const id=b.closest("[data-id]").dataset.id;
