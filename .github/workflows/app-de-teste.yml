@@ -1,4 +1,5 @@
-# Publica o app SÓ no projeto Firebase de testes (nc-inventario-teste), sem chave guardada:
+# Publica SÓ O APP (Hosting) no projeto Firebase de testes (nc-inventario-teste), sem chave guardada.
+# As regras do banco NÃO são publicadas daqui (quem troca regra consegue abrir os dados): a Nai publica pelo console.
 # o GitHub prova quem é (Workload Identity Federation) e o Google só aceita este repositório
 # e este ramo (claude/app-de-teste). O main e a produção (inventario-nc-46116) não têm acesso.
 name: App de teste (projeto nc-inventario-teste)
@@ -53,13 +54,12 @@ jobs:
           ! grep -rq "inventario-nc-46116" site_teste/config.js
           rm -f site_teste/gha-creds-*.json
           cat > firebase.json <<'JSON'
-          {"hosting":{"public":"site_teste","headers":[{"source":"**/@(sw.js|index.html|config.js)","headers":[{"key":"Cache-Control","value":"no-cache"}]}]},
-           "firestore":{"rules":"firestore.rules"}}
+          {"hosting":{"public":"site_teste","headers":[{"source":"**/@(sw.js|index.html|config.js)","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}}
           JSON
       - uses: actions/setup-node@v4
         if: steps.auth.outcome == 'success'
         with:
           node-version: 20
-      - name: Publicar regras e app no projeto de testes
+      - name: Publicar só o app no projeto de testes
         if: steps.auth.outcome == 'success'
-        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --project "$PROJETO" --non-interactive
+        run: npx --yes firebase-tools@13 deploy --only hosting --project "$PROJETO" --non-interactive
