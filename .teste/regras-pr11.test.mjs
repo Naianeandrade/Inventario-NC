@@ -54,7 +54,7 @@ await t('Líder marca entrada e saída','PERMITIDO',()=>updateDoc(doc(lid,'proje
 await t('Líder salva o formulário sem mudar o PIX','PERMITIDO',()=>updateDoc(doc(lid,'projects/p1/people/111'),{nome:'Ana S',pix:'ana@pix',cpf:'111'}));
 await t('Líder cadastra pessoa nova (Cadastro Geral e depois inventário)','PERMITIDO',async()=>{await setDoc(doc(lid,'pessoas/333'),{nome:'Caio',cpf:'333',pix:'caio@pix'});await setDoc(doc(lid,'projects/p1/people/333'),{nome:'X',cpf:'333',pix:'caio@pix',ent:'',sai:'',extra:0,pago:''})});
 await t('Coordenação cadastra pessoa nova (Cadastro Geral e depois inventário)','PERMITIDO',async()=>{await setDoc(doc(coo,'pessoas/555'),{nome:'Eva',cpf:'555',pix:'eva@pix'});await setDoc(doc(coo,'projects/p1/people/555'),{nome:'X',cpf:'555',pix:'eva@pix',ent:'',sai:'',extra:0,pago:''})});
-await t('Líder tira e põe de volta com o PIX do Cadastro Geral','PERMITIDO',async()=>{await deleteDoc(doc(lid,'projects/p1/people/111'));await setDoc(doc(lid,'projects/p1/people/111'),{nome:'X',cpf:'111',pix:'ana@pix',ent:'',sai:'',extra:0,pago:''})});
+await t('Líder apaga a pessoa do inventário para recadastrar (item 23: agora bloqueado; o app retira, item 19)','NEGADO',()=>deleteDoc(doc(lid,'projects/p1/people/111')));
 await t('Líder escala do Cadastro Geral em outro inventário (PIX de lá)','PERMITIDO',()=>setDoc(doc(lid,'projects/p2/people/111'),{nome:'X',cpf:'111',pix:'ana@pix',ent:'',sai:'',extra:0,pago:''}));
 await t('Administrador põe no inventário com outro PIX','PERMITIDO',()=>setDoc(doc(adm,'projects/p2/people/111'),{nome:'X',cpf:'111',pix:'outro@pix',ent:'',sai:'',extra:0,pago:''}));
 
