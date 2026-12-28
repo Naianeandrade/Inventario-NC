@@ -136,6 +136,10 @@ service cloud.firestore {
               && (so(['rx']) || nv() >= 3)));
         allow delete: if adm() || (verificado() && resource.data.by == eu())
           || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == ''));
+        // Mensagens muito antigas sem o campo kind: só o Administrador completa o kind, uma vez e sem mexer em mais nada
+        // ("msg", ou "fb" se a mensagem tinha destinatário). Vale também com o inventário fechado.
+        allow update: if adm() && !('kind' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kind'])
+          && request.resource.data.kind == (resource.data.get('para', '') != '' ? 'fb' : 'msg');
       }
     }
   }
