@@ -238,7 +238,10 @@ service cloud.firestore {
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
-        allow create: if aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]));
+        // Correção F1: faixa nova não nasce arquivada, a não ser por Coordenação/Administração, em nome próprio e com motivo.
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]))
+          && (request.resource.data.get('arq', false) != true
+            || (nv() >= 3 && request.resource.data.get('arqPor', '') == eu() && motOk(request.resource.data.get('arqMot', ''))));
         // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
         // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).

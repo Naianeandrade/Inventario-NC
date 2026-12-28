@@ -29,7 +29,7 @@ await p.locator('#pav').click();await p.waitForTimeout(600);
 await p.screenshot({path:F+'/i10-lista-'+n+'.png'});
 let lt=await p.evaluate(()=>document.getElementById('fm').innerText);ok(/Motivo: Inventário encerrado e pago/.test(lt)&&/Revisar até/.test(lt),n+': lista mostra motivo e prazo de revisão');
 await p.locator('[data-a="inva"]').click();await p.waitForTimeout(1800);
-const ro=await p.evaluate(()=>({d:D&&D.arq===true,pode:PODE(2),tag:document.getElementById('pjst').textContent,pd:getComputedStyle(document.getElementById('pd')).display}));
+const ro=await p.evaluate(()=>({d:D&&D.arqInv===true,pode:PODE(2),tag:document.getElementById('pjst').textContent,pd:getComputedStyle(document.getElementById('pd')).display}));
 ok(ro.d&&!ro.pode&&/Arquivado/.test(ro.tag)&&ro.pd=='none',n+': Administrador abre o arquivado só para leitura');
 await p.evaluate(()=>{const x=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()=='Pagamentos');if(x)x.click()});await p.waitForTimeout(1200);
 await p.screenshot({path:F+'/i10-pag-'+n+'.png'});
