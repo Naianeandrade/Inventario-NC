@@ -17,6 +17,10 @@ def fim(msg):
     sys.exit(1)
 
 P = None; TK = None; LEITURAS = 0; AVISOS = set()
+# Cota grátis do Firestore: 50.000 leituras por dia, dividida com a equipe que usa o app.
+# O Firestore cobra 1 leitura por documento devolvido numa lista (mínimo 1 por pedido) e 1 por pedido de nomes de coleções.
+# Para nunca gastar a cota da equipe, a ferramenta para (sem mudar nada) se passar deste limite.
+LIMITE_LEITURAS = 20000
 def trava(metodo, u):
     """Só deixa passar leitura do projeto escolhido. Qualquer outra coisa para a ferramenta."""
     fs = f"https://firestore.googleapis.com/v1/projects/{P}/databases/(default)/documents"
@@ -37,7 +41,12 @@ def chama(metodo, u, corpo=None):
         req = urllib.request.Request(trava(metodo, u), data=dados, method=metodo, headers=h)
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
-                LEITURAS += 1; t = r.read(); return r.status, (json.loads(t) if t else {})
+                t = r.read(); j = json.loads(t) if t else {}
+                if "firestore.googleapis.com" in u:   # só o Firestore conta na cota de leituras
+                    LEITURAS += max(1, len(j.get("documents", [])))
+                    if LEITURAS > LIMITE_LEITURAS:
+                        fim(f"o backup já usou mais de {LIMITE_LEITURAS} leituras e parou para não gastar a cota grátis da equipe. Nenhum arquivo de backup foi criado.")
+                return r.status, j
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 503) and tentativa < 4: time.sleep(2 * (tentativa + 1)); continue
             return e.code, {"_erro": e.read()[:300].decode("utf-8", "replace")}
@@ -78,7 +87,10 @@ def main():
     global P, TK
     print("== Backup dos dados (só leitura) ==")
     atual = gcloud("config", "get-value", "project")
-    P = input(f"Digite o nome do projeto para o backup ({' ou '.join(PROJETOS)}): ").strip()
+    so = sys.argv[1] if len(sys.argv) > 1 else ""   # ex.: python3 backup-dados.py nc-inventario-teste  -> aceita SÓ esse projeto
+    if so and so not in PROJETOS: fim("projeto desconhecido. Só estes dois são aceitos: " + ", ".join(PROJETOS) + ".")
+    P = input(f"Digite o nome do projeto para o backup ({so or ' ou '.join(PROJETOS)}): ").strip()
+    if so and P != so: fim(f'este comando aceita só o projeto "{so}".')
     if P not in PROJETOS: fim("projeto desconhecido. Só estes dois são aceitos: " + ", ".join(PROJETOS) + ".")
     if atual != P: fim(f'o projeto escolhido no Cloud Shell é "{atual}", não "{P}". Rode: gcloud config set project {P}')
     TK = gcloud("auth", "print-access-token")
@@ -140,7 +152,7 @@ def main():
         for k in sorted(cont): f.write(f"  {k}: {cont[k]}\n")
     print(f"ok   arquivo conferido: abre com a senha e tem os mesmos {len(docs)} registros")
     print(f"\nBACKUP PRONTO (nada foi mudado no Firebase).\n  arquivo: {arq}\n  resumo:  {res}" + (f"\n  regras:  {ra}" if regras else ""))
-    print(f"  leituras usadas: {LEITURAS} (o plano gratuito permite 50.000 por dia)")
+    print(f"  leituras usadas: {LEITURAS} (o plano gratuito permite 50.000 por dia, contando o uso da equipe)")
     print("Para baixar para o seu aparelho, rode:\n  cloudshell download " + arq + "\n  cloudshell download " + res)
     print("Mande para o Claude só o arquivo de resumo (ele não tem dados pessoais). O arquivo .enc e a senha ficam só com você.")
 
