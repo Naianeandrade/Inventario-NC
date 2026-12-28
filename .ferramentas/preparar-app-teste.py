@@ -68,9 +68,23 @@ def fim(msg):
     print("Copie este texto e mande para o Claude.")
     sys.exit(1)
 
+# Trava: este comando só fala com o projeto de testes, com o site de teste e com o GitHub (para baixar a versão).
+PERMITIDOS = (
+    f"https://codeload.github.com/Naianeandrade/Inventario-NC/tar.gz/{SHA}",
+    f"https://cloudresourcemanager.googleapis.com/v1/projects/{P}",
+    f"https://firestore.googleapis.com/v1/projects/{P}/",
+    f"https://identitytoolkit.googleapis.com/admin/v2/projects/{P}/",
+    f"https://identitytoolkit.googleapis.com/v1/projects/{P}/",
+    f"https://firebaserules.googleapis.com/v1/projects/{P}/",
+    f"https://firebasehosting.googleapis.com/v1beta1/projects/{P}/",
+    f"https://firebasehosting.googleapis.com/v1beta1/sites/{P}/",
+    f"https://upload-firebasehosting.googleapis.com/upload/sites/{P}/",
+    f"https://{P}.web.app/",
+)
 def url(u):
-    raiz = os.environ.get("NC_TESTE_URL")   # só usado nos testes do Claude, com um servidor falso
-    return raiz + "/" + u.split("://", 1)[1] if raiz else u
+    if not u.startswith(PERMITIDOS) or PROD in u or "761785879656" in u:
+        fim("TRAVA: o comando tentou acessar um endereço fora do projeto de testes (" + u[:120] + "). Nada foi feito nesse endereço.")
+    return u
 
 TK = None
 def chama(metodo, u, corpo=None, cru=None, tipo="application/json", aceita=(200,)):
@@ -120,9 +134,13 @@ for nome, h in MANIFESTO.items():
     if nome not in arqs or hashlib.sha256(arqs[nome]).hexdigest() != h: fim(f"o arquivo {nome} não é igual ao que o Claude testou.")
 regras = arqs.pop("firestore.rules").decode()
 site = dict(arqs); site["config.js"] = CONFIG_TESTE.encode()
+# As 3 marcas de pré-visualização de link (og:url/og:image/twitter:image) apontam para o site oficial: no app de teste, apontam para o site de teste.
+site["index.html"] = site["index.html"].replace(b"https://naianeandrade.github.io/Inventario-NC/", f"https://{P}.web.app/".encode())
 for nome, c in site.items():
-    if nome.endswith(".js") and (PROD.encode() in c or b"761785879656" in c): fim(f"apareceu configuração da produção em {nome}.")
-print(f"ok   {len(MANIFESTO)} arquivos conferidos, iguais aos testados; app com {len(site)} arquivos e config.js só do projeto de testes")
+    if PROD.encode() in c or b"761785879656" in c or b"naianeandrade.github.io" in c: fim(f"apareceu endereço ou configuração do ambiente oficial em {nome}.")
+if b'projectId: "nc-inventario-teste"' not in site["config.js"]: fim("o config.js de teste não ficou certo.")
+print(f"ok   {len(MANIFESTO)} arquivos conferidos, iguais aos testados")
+print(f"ok   app com {len(site)} arquivos; nenhum aponta para o ambiente oficial (config.js e links de pré-visualização só do projeto de testes)")
 
 print("== 3. Situação atual do projeto de testes (só leitura) ==")
 s, _ = chama("GET", f"https://firestore.googleapis.com/v1/projects/{P}/databases/(default)")
@@ -168,7 +186,8 @@ if pend_contas: print("  - marcar como verificadas as contas fictícias: " + ", 
 if not admin_ok: print(f"  - criar a administradora fictícia {ADMIN_TESTE} em admins")
 if not site_ok: print(f"  - criar o site {P}.web.app")
 print(f"  - publicar o app (versão {VERSAO}) em https://{P}.web.app")
-print("Nada é apagado. A produção, o GitHub e o main não são tocados.")
+print("Nada é apagado. Nenhum dado real é lido ou alterado: só as 5 contas fictícias e a administradora fictícia.")
+print("A produção (inventario-nc-46116), o GitHub e o main não são tocados: o comando é travado para só acessar o projeto de testes.")
 try: r = input("Para continuar, digite PUBLICAR e aperte Enter: ").strip()
 except EOFError: r = ""
 if r != "PUBLICAR": fim("você não digitou PUBLICAR.")
@@ -198,7 +217,7 @@ if not admin_ok:
     if s not in (200, 409): fim(f"não consegui criar a administradora fictícia ({s} {d.get('_erro','')}).")
     FEITO.append("administradora fictícia criada"); print("ok   administradora fictícia criada em admins")
 if site_ok is None:
-    if gcloud("services", "enable", "firebasehosting.googleapis.com", "--project", P) is None: fim("não consegui ligar o Hosting (gratuito) no projeto de testes.")
+    if gcloud("services", "enable", "firebasehosting.googleapis.com", "--project=" + P) is None: fim("não consegui ligar o Hosting (gratuito) no projeto de testes.")
     FEITO.append("Hosting ligado"); site_ok = False
 if not site_ok:
     s, d = chama("POST", f"https://firebasehosting.googleapis.com/v1beta1/projects/{P}/sites?siteId={P}", {}, aceita=(409,))
