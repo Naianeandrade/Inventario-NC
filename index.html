@@ -2588,12 +2588,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-antver]");
 /* Escala: semana anterior aos 60 dias é escutada enquanto estiver na tela (editar turno antigo continua funcionando). */
 function antSemana(dias){const a=ANT.escala;if(!a||!dbm)return;const k=dias[0]<ANT_DIA?dias[0]:"";if(a.wk==k)return;
 if(a.wkUn){a.wkUn();a.wkUn=null}delete a.parts.wk;a.wk=k;if(k)a.wkUn=antEscuta("escala","wk",[["data",">=",dias[0]],["data","<=",dias[6]]]);antJunta("escala")}
+/* Mensagens muito antigas sem o campo "kind" só chegam para o Administrador (as listas da equipe filtram por kind).
+   Quando o Administrador abre a conversa, o app completa o kind uma vez: "msg", ou "fb" (privado) se tinha destinatário. Nada é apagado. */
+const SEMTIPO=new Set();function semTipo(id){if(typeof D!="undefined"&&D&&D.id==id&&D.arqInv===true)return;/* arquivado = só leitura */(P.posts||[]).forEach(p=>{if(typeof p.kind=="string"||SEMTIPO.has(id+"/"+p.id))return;SEMTIPO.add(id+"/"+p.id);try{dbm.doc("projects/"+id+"/posts/"+p.id).update({kind:p.para?"fb":"msg"}).catch(()=>{})}catch(e){}})}
 function colSub(path,key,into,after){return dbm.collection(path).onSnapshot(sn=>{into[key]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));if(after)after();draw()},()=>{})}
 function subProject(id){subs.forEach(u=>{try{u()}catch(e){}});subs=[];pid=id;ui.ftarLoja=null;ui.escLoja=null;ui.comAnt=false;ui.recAnt=false;P.posts=[];P.people=[];P.retirados=[];P.issues=[];P.meta=null;ui.sel.clear();if(ui.psel)ui.psel.clear();ui.reply="";
 if(!id||!dbm){draw();return}
 /* (dez/2026) privacidade: cada nível baixa só as conversas que pode ver. Feedback privado: só quem mandou, quem recebe e o administrador;
    feedback "Para: Coordenação": também a coordenação. */
-if(NV2()>=4)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram()}));
+if(NV2()>=4)subs.push(colSub("projects/"+id+"/posts","posts",P,()=>{ui.stick=ui.stick||false;postsChegaram();semTipo(id)}));
 else{const pm={},pc=dbm.collection("projects/"+id+"/posts"),add=(k,q)=>subs.push(q.onSnapshot(sn=>{pm[k]=sn.docs.map(d=>Object.assign({id:d.id},d.data()));const all={};Object.values(pm).forEach(l=>l.forEach(x=>all[x.id]=x));P.posts=Object.values(all);postsChegaram();draw()},()=>{}));
 if(!VER2())add("m",pc.where("kind","==","msg"));add("b",pc.where("by","==",me.id||"-"));add("p",pc.where("para","==",me.id||"-"));if(NV2()>=2)add("v",pc.where("kind","==","vis"));if(NV2()>=3)add("c",pc.where("kind","==","fb").where("para","==",""))}
 if(NV2()>=2)subs.push(colSub("projects/"+id+"/people","people",P,()=>{P.retirados=P.people.filter(p=>p.ret===true);P.people=P.people.filter(p=>p.ret!==true)}));

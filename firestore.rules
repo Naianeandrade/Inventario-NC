@@ -319,6 +319,10 @@ service cloud.firestore {
               && ((!visitante() && so(['rx'])) || nv() >= 3)));
         allow delete: if vivo(p) && (adm() || (verificado() && resource.data.by == eu())
           || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == '')));
+        // Mensagens muito antigas sem o campo kind: só o Administrador completa o kind, uma vez e sem mexer em mais nada
+        // ("msg", ou "fb" se a mensagem tinha destinatário). Vale também com o inventário fechado (não em inventário arquivado).
+        allow update: if vivo(p) && adm() && !('kind' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kind'])
+          && request.resource.data.kind == (resource.data.get('para', '') != '' ? 'fb' : 'msg');
       }
     }
     // Item 10: registro de cada arquivamento, restauração e revisão de inventário (quem, hora do servidor, motivo).
