@@ -5,18 +5,18 @@
 import gzip, hashlib, io, json, os, re, subprocess, sys, tarfile, time, urllib.error, urllib.request
 
 P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
-SHA = "2c008e7e8e2b26064a7407a22c865526b6726473"   # versão integrada das correções (ramo claude/integracao-testes, nc-v117: + F1 e F2)
-VERSAO = "nc-v117"
+SHA = "36105485119552633a935fcab484489b3219513b"   # versão integrada das correções (ramo claude/integracao-testes, nc-v118: + F1, F2 e mensagens antigas sem tipo)
+VERSAO = "nc-v118"
 MANIFESTO = {  # sha256 dos arquivos testados nesta versão
     "copia.js": "78856cb730b34dd89932a69394405e5f502e1d1b017a431233d8b52f2bbea672",
     "envio.js": "ecd9a08bab6e491452180f8685b3e22a5585654f46bf376e3eea006a69688776",
-    "firestore.rules": "12b2139565fb8474b98aa25ad4dd4dc7cb37dd2a4e18e1533960f3a64ff15916",
+    "firestore.rules": "c7a5dea6b1263c27227802d0a6d952530ca2663bb281264da3e76d4e94e6e1f1",
     "fundo-barra.jpg": "f08bb31884a6be9cf4cbc8e0f0d5f3708e88a59058bf9617f97b2a547194249c",
     "fundo-marca.jpg": "439c335709a22b3e6d71c2b75cdb572e5ce5813e76f464b58e9aef5cf48a4e93",
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
     "icon-512.png": "72422db8b6d827e7c05d3635e8f976564129e8e1553a835b66dd78b2b56ea3b5",
     "icon-maskable-512.png": "bc77c0266e0ff9905b3b9cc411797e1f25fc72116603c266ca3fd0670b93454a",
-    "index.html": "c03624c72b4aa96c30fda5876d463e8ffd7478954036be64c7ac781ff00f885a",
+    "index.html": "980132cfe3373a7ba8525e22a467704753e8619dfb67e27fea6f9bc294d192f5",
     "limpa.js": "c4c15439b1bcebb1ed5d6a3eec40524e895f8b78261453bcee19510396a54ac3",
     "logo-app-192.png": "eb7427037c0c590113286b488db69318b8ff196b599d64c0a3fdc7922a26a11f",
     "logo-app.png": "3071f5b0b8ce0022b88f383efa6fc5df62e746fca3d084d218cf86a3b4ac8b57",
@@ -31,7 +31,7 @@ MANIFESTO = {  # sha256 dos arquivos testados nesta versão
     "robo-splash.svg": "f603b47aad36561005541ecbe128f5380e287a4f7328f852206b8c223938de21",
     "saida.js": "7e3776af062204407608e6f251a5d87ab2f197c323aec0fb63c25fc0402270f0",
     "shim.js": "b6109f01facd60f97627b04b930d87caaa0af4472fc8563d7da56f9eb283f86b",
-    "sw.js": "a8bf21d7fe8bc832e4cf37801ffc4b0fdb7e07309ffa65bfc16b56fa7baa2c49",
+    "sw.js": "0ef624cfb6d82247acef66cb96d5db207d901868c13214892f93bc8125b2fd30",
     "uso.js": "0692397457fcc8c7cb9969278906122baf73fb582fc14f261ce590a0ab822447",
 }
 # Contas FICTÍCIAS de teste (domínio example.com, reservado: nenhum e-mail real). Só estas são marcadas como verificadas.
