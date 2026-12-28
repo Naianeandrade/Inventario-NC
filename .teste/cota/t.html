@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script>
+<script>
+// Item 12: página de teste. Firestore com cópia no aparelho, como o app (shim.js).
+firebase.initializeApp({projectId:"demo-cota",apiKey:"x"});const fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+window.PRONTO=fs.enablePersistence({synchronizeTabs:true}).then(()=>"ligado",e=>"erro:"+e.code);
+const B="projects/p1/";
+window.MARCA=(f,n,st)=>{fs.doc(B+"ranges/"+f).update({["ov."+n]:st}).catch(()=>{});return true};
+window.DESC=(f,t)=>{fs.doc(B+"ranges/"+f).update({desc:t}).catch(()=>{});return true};
+window.MSG=t=>{const r=fs.collection(B+"posts").doc();r.set({kind:"msg",txt:t}).catch(()=>{});return r.id};
+window.PAG=(k,v)=>{fs.doc(B+"meta/pagamento").set({[k]:v},{merge:true}).catch(()=>{});return true};
+window.LOC=p=>fs.doc(B+p).get({source:"cache"}).then(d=>d.exists?d.data():null,()=>null);
+window.LOCQ=c=>fs.collection(B+c).get({source:"cache"}).then(q=>q.docs.map(d=>d.data()),()=>[]);
+window.ENVIADO=()=>fs.waitForPendingWrites().then(()=>true);
+</script>

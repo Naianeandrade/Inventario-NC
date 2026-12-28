@@ -1,0 +1,24 @@
+// P9: o aviso do aparelho (endereço de notificação) de uma pessoa não pode ser trocado por outra.
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {readFileSync} from 'fs';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc} from 'firebase/firestore';
+const env=await initializeTestEnvironment({projectId:'demo-nc',firestore:{rules:readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"),host:'127.0.0.1',port:8089}});
+const seed=async()=>{await env.clearFirestore();await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();const S=(p,o)=>setDoc(doc(d,p),o);
+ await S('acesso/inv@x.com',{nivel:1});await S('acesso/inv2@x.com',{nivel:1});await S('acesso/coo@x.com',{nivel:3});
+ await S('avisos/tkA',{uid:'uInv',email:'inv@x.com',em:'x'})})};
+const U=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
+const inv=U('uInv','inv@x.com'),inv2=U('uInv2','inv2@x.com'),coo=U('uCoo','coo@x.com');
+let ok=0,ruim=0;const t=async(n,esp,f)=>{await seed();let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}const c=r==esp;c?ok++:ruim++;console.log((c?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+n)};
+console.log('--- deve ser BLOQUEADO');
+await t('Outra pessoa troca o aviso do aparelho (passa a receber os avisos)','NEGADO',()=>setDoc(doc(inv2,'avisos/tkA'),{uid:'uInv2',email:'inv2@x.com',em:'y'}));
+await t('Outra pessoa muda só o horário do aviso alheio','NEGADO',()=>updateDoc(doc(inv2,'avisos/tkA'),{em:'z'}));
+await t('Coordenação troca o aviso de outra pessoa','NEGADO',()=>setDoc(doc(coo,'avisos/tkA'),{uid:'uCoo',email:'coo@x.com',em:'y'}));
+await t('Dono passa o próprio aviso para outra conta','NEGADO',()=>setDoc(doc(inv,'avisos/tkA'),{uid:'uInv2',email:'inv2@x.com',em:'y'}));
+await t('Outra pessoa lê o aviso alheio','NEGADO',()=>getDoc(doc(inv2,'avisos/tkA')));
+await t('Outra pessoa apaga o aviso alheio','NEGADO',()=>deleteDoc(doc(inv2,'avisos/tkA')));
+console.log('--- deve continuar FUNCIONANDO');
+await t('Dono atualiza o próprio aviso','PERMITIDO',()=>setDoc(doc(inv,'avisos/tkA'),{uid:'uInv',email:'inv@x.com',em:'novo'}));
+await t('Pessoa registra aviso de um aparelho novo','PERMITIDO',()=>setDoc(doc(inv2,'avisos/tkB'),{uid:'uInv2',email:'inv2@x.com',em:'x'}));
+await t('Dono apaga o próprio aviso ao sair','PERMITIDO',()=>deleteDoc(doc(inv,'avisos/tkA')));
+await t('Depois de o dono sair, outra pessoa registra o aparelho','PERMITIDO',async()=>{await deleteDoc(doc(inv,'avisos/tkA'));await setDoc(doc(inv2,'avisos/tkA'),{uid:'uInv2',email:'inv2@x.com',em:'x'})});
+console.log('Resultado: '+ok+' de '+(ok+ruim)+' certos');await env.cleanup();process.exit(ruim?1:0);
