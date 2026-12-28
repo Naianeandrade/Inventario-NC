@@ -95,7 +95,11 @@ service cloud.firestore {
       }
       match /ranges/{r} {
         allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 2;
+        // Correção F1: faixa nova não nasce arquivada, a não ser por Coordenação/Administração, em nome próprio e com motivo
+        // (caso de quem cria e arquiva sem internet, antes de a faixa chegar ao servidor).
+        allow create: if aberto(p) && nv() >= 2 && (request.resource.data.get('arq', false) != true
+          || (nv() >= 3 && request.resource.data.get('arqPor', '') == eu() && request.resource.data.get('arqMot', '') is string
+              && request.resource.data.get('arqMot', '').size() > 0 && request.resource.data.get('arqMot', '').size() <= 200));
         // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
         allow update: if aberto(p) && (

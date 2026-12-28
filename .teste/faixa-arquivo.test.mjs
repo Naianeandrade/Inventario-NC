@@ -64,4 +64,14 @@ await t('Coordenação edita faixa ativa','PERMITIDO',()=>updateDoc(doc(coo,'pro
 await t('Gravação do endereço inteiro (como o app faz) arquivando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r1'),Object.assign({},R,arq('uCoo'))));
 await t('Gravação do endereço inteiro restaurando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r2'),Object.assign({},R,{a:11,b:20,arqEm:'x',arqPor:'uCoo',arqNm:'Coo',arqMot:'teste'},vol('uCoo'))));
 await t('Inventário inteiro excluído pelo Administrador (como hoje)','PERMITIDO',()=>deleteDoc(doc(adm,'projects/p1/ranges/r1')));
+console.log('--- correção F1: faixa nova já arquivada');
+const nova=(ex={})=>Object.assign({a:900,b:905,area:'Loja',desc:'nova',ov:{},cont:'pendente',sit:'ativo',resp:''},ex);
+await t('Líder cria faixa nova normal','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/ranges/n1'),nova()));
+await t('Líder cria faixa nova já arquivada (em nome próprio)','NEGADO',()=>setDoc(doc(lid,'projects/p1/ranges/n1'),nova(arq('uLid'))));
+await t('Líder cria faixa já arquivada em nome da Coordenação','NEGADO',()=>setDoc(doc(lid,'projects/p1/ranges/n1'),nova(arq('uCoo'))));
+await t('Inventariante cria faixa já arquivada','NEGADO',()=>setDoc(doc(inv,'projects/p1/ranges/n1'),nova(arq('uInv'))));
+await t('Coordenação cria e arquiva sem internet (em nome próprio, com motivo)','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/n1'),nova(arq('uCoo'))));
+await t('Coordenação cria já arquivada sem motivo','NEGADO',()=>setDoc(doc(coo,'projects/p1/ranges/n1'),nova(arq('uCoo',''))));
+await t('Coordenação cria já arquivada em nome de outra pessoa','NEGADO',()=>setDoc(doc(coo,'projects/p1/ranges/n1'),nova(arq('uAdm'))));
+await t('Administrador cria e arquiva em nome próprio','PERMITIDO',()=>setDoc(doc(adm,'projects/p1/ranges/n1'),nova(arq('uAdm'))));
 console.log(n+' testes, '+falhou+' falharam');await env.cleanup();process.exit(falhou?1:0);
