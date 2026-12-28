@@ -1054,7 +1054,7 @@ m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div cl
 m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter"&&!o.seguro)fim(true)};const fim=v=>{if(v&&o.motivo){const t=(m.querySelector("#q-mot").value||"").trim().slice(0,200);if(!t){m.querySelector("#q-mot").style.borderColor="#ef4444";m.querySelector("#q-mot").focus();return}v=t}m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
 m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector(o.seguro?'[data-q="0"]':'[data-q="1"]');if(b)b.focus()},30)})}
 try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
-let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER()&&!ARQD();const ARQD=()=>!!(D&&D.arq===true);/* item 10: inventário arquivado = só leitura */
+let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER()&&!ARQD();const ARQD=()=>!!(D&&D.arqInv===true);/* item 10: inventário arquivado = só leitura */
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
 const REM=new Map(),BASE=new Map(),DEL=[];
 let ROOT={p:[],cur:null},D=null,unsubs=[],subId=null,tm=null,busy=false,again=false;
@@ -1064,7 +1064,7 @@ function ERR(m){const e=document.getElementById("er");if(!e)return;e.textContent
 function saveCur(){try{if(D)localStorage.setItem("nc-cur",D.id)}catch(e){}}
 function build(){
 const ps=[],by={},as=[];
-REM.forEach((v,k)=>{const m=k.match(/^projects\/([^\/]+)$/);if(m){const p={id:m[1],nome:v.nome||"",data:v.data||"",ts:v.ts||0,r:[],o:[]};if(v.arq===true){/* item 10: arquivado fica à parte */["arq","arqEm","arqPor","arqNm","arqMot","volEm","volNm","revEm","revNm"].forEach(k=>{if(v[k]!==undefined)p[k]=v[k]});as.push(p)}else ps.push(p);by[p.id]=p}});
+REM.forEach((v,k)=>{const m=k.match(/^projects\/([^\/]+)$/);if(m){const p={id:m[1],nome:v.nome||"",data:v.data||"",ts:v.ts||0,r:[],o:[]};if(v.arq===true){/* item 10: arquivado fica à parte. A marca do inventário arquivado fica em arqInv (na memória), separada da lista de faixas arquivadas (arq, item 9) */p.arqInv=true;["arqEm","arqPor","arqNm","arqMot","volEm","volNm","revEm","revNm"].forEach(k=>{if(v[k]!==undefined)p[k]=v[k]});as.push(p)}else ps.push(p);by[p.id]=p}});
 ps.sort((a,b)=>a.ts-b.ts);
 REM.forEach((v,k)=>{let m=k.match(/^projects\/([^\/]+)\/ranges\/([^\/]+)$/);
 if(m&&by[m[1]]){const x=JSON.parse(jc(v));x.id=m[2];by[m[1]].r.push(x);return}
@@ -1231,7 +1231,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>$("obs").querySelectorAll("texta
 function oaj(t){t.style.height="auto";if(t.scrollHeight)t.style.height=t.scrollHeight+"px"}
 const FE={},FES={};
 function subFE(){if(!db)return;ROOT.p.forEach(p=>{if(FES[p.id])return;FES[p.id]=db.doc("projects/"+p.id+"/meta/estado").onSnapshot(sn=>{const d=sn&&sn.exists!==false&&sn.data?(sn.data()||{}):{};const v=!!d.fechado;if(FE[p.id]!==v){FE[p.id]=v;if(ready&&D)RP()}},()=>{})})}
-function RP(){subFE();const AQ=ARQD();$("pjst").innerHTML=AQ?ICARQ+"Arquivado":FECH?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechado':"";$("pjst").hidden=!FECH&&!AQ;$("pj").innerHTML=(AQ?[D]:[]).concat(ROOT.p).map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${p.id!=D.id&&FE[p.id]?" · fechado":""}${p.arq===true?" · arquivado":""}</option>`).join("")}
+function RP(){subFE();const AQ=ARQD();$("pjst").innerHTML=AQ?ICARQ+"Arquivado":FECH?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Fechado':"";$("pjst").hidden=!FECH&&!AQ;$("pj").innerHTML=(AQ?[D]:[]).concat(ROOT.p).map(p=>`<option value="${p.id}"${p.id==D.id?" selected":""}>${esc(p.nome)} · ${fd(p.data)}${p.id!=D.id&&FE[p.id]?" · fechado":""}${p.arqInv===true?" · arquivado":""}</option>`).join("")}
 function perm(){const sh=(i,v)=>{const e=$(i);if(e)e.style.display=v?"":"none"};sh("pn",NVL()>=3);sh("pe",NVL()>=3&&D);sh("pd",NVL()>=4&&D&&!ARQD());sh("pav",NVL()>=4&&(ROOT.arq||[]).length>0);invInit();invBtn();sh("pe",NVL()>=3&&D&&!ARQD());sh("nw",PODE(2));sh("im",PODE(2));sh("fch",false);sh("verb",VER());["lb","ex","pr","co"].forEach(i=>sh(i,!VER()));sh("mais",!VER()||PODE(2))}
 function limTw(){const tw=document.querySelector(".tw"),as=document.querySelector(".mn>aside");if(!tw||!as)return;const h=as.offsetHeight;tw.style.setProperty("--twh",(innerWidth>900&&h>0?Math.max(h,420)+"px":"none"))}
 if(window.ResizeObserver){new ResizeObserver(limTw).observe(document.querySelector(".mn>aside"))}addEventListener("resize",limTw);
@@ -1619,7 +1619,7 @@ function cpfOk(s){const d=cpfD(s);if(d.length!=11||/^(\d)\1+$/.test(d))return fa
 const norm=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 const nasT=s=>s?s.split("-").reverse().join("/"):"—";
 const lojaNome=()=>D?D.nome:"";
-const fechado=()=>!!(P.meta&&P.meta.fechado)||!!(typeof D!="undefined"&&D&&D.arq===true);
+const fechado=()=>!!(P.meta&&P.meta.fechado)||!!(typeof D!="undefined"&&D&&D.arqInv===true);
 const podeEd=()=>canW&&!fechado();
 const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
@@ -1666,7 +1666,7 @@ if(fechar)await aviso("fechado");
 await setDoc(base()+"meta/estado",{fechado:fechar,em:now(),por:me.id||""});
 if(!fechar)await aviso("reaberto")}
 function contados(){let at=0,ok=0;if(typeof D!=="undefined"&&D)D.r.forEach(x=>expand([x]).forEach(e=>{at++;if(eff(x,e.n)=="contado")ok++}));return{at,ok,pc:at?Math.floor(ok/at*100):0}}
-function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}if(typeof D!="undefined"&&D&&D.arq===true){/* item 10 */const fe=!!(P.meta&&P.meta.fechado);b.innerHTML=`<div class="fbar"><span class="fbi">${ICARQ}</span><div style="flex:1;min-width:180px"><b>Inventário arquivado</b> por ${esc(D.arqNm||"—")}${D.arqEm?" em "+dhm(D.arqEm):""}<div class="fbs2">Motivo: ${esc(D.arqMot||"—")}. ${fe?"Estava fechado. ":""}Só leitura: nada pode ser alterado até restaurar.</div></div>${isAdm?`<button class="fbr" data-act="invr">Restaurar</button>`:""}</div>`;return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
+function drawFbar(){const b=Q("#fbar");if(!b)return;if(!fechado()){b.innerHTML="";return}if(typeof D!="undefined"&&D&&D.arqInv===true){/* item 10 */const fe=!!(P.meta&&P.meta.fechado);b.innerHTML=`<div class="fbar"><span class="fbi">${ICARQ}</span><div style="flex:1;min-width:180px"><b>Inventário arquivado</b> por ${esc(D.arqNm||"—")}${D.arqEm?" em "+dhm(D.arqEm):""}<div class="fbs2">Motivo: ${esc(D.arqMot||"—")}. ${fe?"Estava fechado. ":""}Só leitura: nada pode ser alterado até restaurar.</div></div>${isAdm?`<button class="fbr" data-act="invr">Restaurar</button>`:""}</div>`;return}const m=P.meta||{},c=contados(),quem=nameOf(m.por)||"a coordenação";
 b.innerHTML=`<div class="fbar"><span class="fbi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div style="flex:1;min-width:180px"><b>Inventário fechado</b> por ${esc(quem)}${m.em?" em "+dhm(m.em):""}<div class="fbs2">Resultado: ${c.ok} de ${c.at} endereços contados (${c.pc}%). Só consulta.</div></div>${canEd&&dbm&&pid?`<button class="fbr" data-act="fechar">Reabrir</button>`:""}</div>`}
 Q("#fbar").addEventListener("click",e=>{if(e.target.closest("[data-act=fechar]"))toggleFechar();if(e.target.closest("[data-act=invr]")&&typeof D!="undefined"&&D)invRestaura(D.id)});
 let rq=0;function draw(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;drawFbar();if(tab=="pn")drawPn();else if(tab=="tar")drawTar();else if(tab=="esc")drawEsc();else if(tab=="com")drawCom();else if(tab=="rec")drawRec();else if(tab=="conv")drawConv();else if(tab=="inv")drawInv();else if(tab=="pag")drawPag();else if(tab=="eq")drawEq();else if(tab=="rel")drawRel();drawTabs();spkR()})}
