@@ -20,6 +20,12 @@ service cloud.firestore {
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
+    // Item 10: inventário arquivado. Conteúdo só o Administrador lê; ninguém altera (nem o Administrador) até restaurar.
+    function arquivado(p) { return get(/databases/$(database)/documents/projects/$(p)).data.get('arq', false) == true; }
+    function vivo(p) { return !arquivado(p); }
+    function veArq(p) { return adm() || vivo(p); }
+    function CAMPOS_INV() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot', 'revEm', 'revPor', 'revNm', 'revMot']; }
+    function motOk(m) { return m is string && m.size() > 0 && m.size() <= 200; }
 
     match /pedidos/{uid} {
       allow create, update: if verificado() && eu() == uid;
@@ -74,44 +80,69 @@ service cloud.firestore {
     }
     match /projects/{p} {
       allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));
-      allow create, update: if nv() >= 3;
-      allow delete: if adm();
+      allow create: if nv() >= 3 && request.resource.data.get('arq', false) != true;
+      // Nome/data: Coordenação e Administrador, só com o inventário ativo. Arquivar, restaurar e revisar: só o Administrador,
+      // em nome próprio, com motivo e sem mexer em mais nada junto.
+      allow update: if (nv() >= 3 && !mexe(CAMPOS_INV()) && resource.data.get('arq', false) != true)
+        || (adm() && so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot']) && resource.data.get('arq', false) != true
+            && request.resource.data.arq == true && request.resource.data.arqPor == eu() && motOk(request.resource.data.arqMot))
+        || (adm() && so(['arq', 'volEm', 'volPor', 'volNm', 'volMot']) && resource.data.get('arq', false) == true
+            && request.resource.data.arq == false && request.resource.data.volPor == eu() && motOk(request.resource.data.volMot))
+        || (adm() && so(['revEm', 'revPor', 'revNm', 'revMot']) && resource.data.get('arq', false) == true
+            && request.resource.data.revPor == eu() && motOk(request.resource.data.revMot));
+      // Item 10: inventário não é mais excluído (é arquivado).
+      allow delete: if false;
       match /meta/{d} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow write: if nv() >= 3;
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow write: if nv() >= 3 && vivo(p);
       }
       match /ranges/{r} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
-        allow delete: if (aberto(p) && nv() >= 3) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 2;
+        allow update: if aberto(p) && vivo(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 3) || adm());
       }
       match /obs/{o} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 2;
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 2;
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || adm());
       }
       match /people/{c} {
-        allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow read: if nv() >= 2 && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
+        allow update: if aberto(p) && vivo(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || adm());
       }
       match /issues/{i} {
-        allow read, write: if adm();
+        allow read: if adm();
+        allow write: if adm() && vivo(p);
       }
       // Foto de onde fica cada endereço (botão "Tirar foto" no quadro do endereço).
       match /fotos/{f} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
-        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
       }
       match /posts/{id} {
-        allow read: if nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
-        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
-        allow update: if aberto(p) && (nv() >= 3 || (nv() >= 1 && so(['rx'])));
-        allow delete: if nv() >= 3 || (verificado() && resource.data.by == eu());
+        allow read: if veArq(p) && (nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu())));
+        allow create: if aberto(p) && vivo(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
+        allow update: if aberto(p) && vivo(p) && (nv() >= 3 || (nv() >= 1 && so(['rx'])));
+        allow delete: if vivo(p) && (nv() >= 3 || (verificado() && resource.data.by == eu()));
       }
+    }
+    // Item 10: registro de cada arquivamento, restauração e revisão de inventário (quem, hora do servidor, motivo).
+    match /arquivo_inv/{a} {
+      allow read: if adm();
+      allow create: if adm() && request.resource.data.uid == eu() && request.resource.data.em == request.time
+        && request.resource.data.acao in ['arquivar', 'restaurar', 'revisar'] && motOk(request.resource.data.mot)
+        && request.resource.data.keys().hasOnly(['acao', 'pid', 'inv', 'data', 'mot', 'uid', 'nome', 'em']);
+      allow update, delete: if false;
+    }
+    // Item 10: prazo de revisão dos inventários arquivados (em meses). Nada é apagado sozinho.
+    match /config/retencao {
+      allow read: if adm();
+      allow write: if adm() && request.resource.data.meses is int && request.resource.data.meses >= 1 && request.resource.data.meses <= 120
+        && request.resource.data.por == eu() && request.resource.data.em == request.time;
     }
   }
 }
