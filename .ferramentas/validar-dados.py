@@ -6,8 +6,8 @@
 # Uso: python3 validar-dados.py ~/backup-nc/backup-<projeto>-<data>.json.enc
 import getpass, hashlib, json, os, re, subprocess, sys, urllib.request
 
-REGRAS_SHA = "a4c6097eab5fe1d38e6182b43ac55f999f39dc29"   # ramo de testes, nc-v120
-REGRAS_H = "c7a5dea6b1263c27227802d0a6d952530ca2663bb281264da3e76d4e94e6e1f1"
+REGRAS_SHA = "f90f599aff3893dc7cc6d58413ff3868a050e05d"   # versão final, nc-v121 (PR 48)
+REGRAS_H = "fa1a760f77442ed4c76e062c40c816ba2b1a117d1ce316fb72c38d9ef99623c1"
 CONFIG_SHA = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"                                     # main de hoje (nc-v80), app em produção
 CONFIG_H = "0c5ff2dcdaa7c46860fe58052cf299d1f2e8c6b110ff11332218019ec876dd26"
 ADMIN_TESTE = ["nc.teste.admin@example.com"]
