@@ -42,20 +42,43 @@ service cloud.firestore {
     function arquivado(p) { return get(/databases/$(database)/documents/projects/$(p)).data.get('arq', false) == true; }
     function vivo(p) { return !arquivado(p); }
     function veArq(p) { return adm() || vivo(p); }
-    function CAMPOS_INV() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot', 'revEm', 'revPor', 'revNm', 'revMot']; }
+    function CAMPOS_INV() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg', 'revEm', 'revPor', 'revNm', 'revMot', 'revReg']; }
     function motOk(m) { return m is string && m.size() > 0 && m.size() <= 200; }
-    function CAMPOS_ARQ() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'volEm', 'volPor', 'volNm', 'volMot']; }
+    function CAMPOS_ARQ() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg']; }
+    // A8: cada arquivar/restaurar/revisar aponta (campo ...Reg) para um registro NOVO do arquivo, feito por quem grava nos últimos 30 minutos,
+    // com a mesma ação e o mesmo motivo; e a data (...Em) é a hora do servidor. Não dá para reaproveitar motivo nem registro antigo.
+    function novoReg(campo) { return request.resource.data[campo] is string && request.resource.data[campo].size() > 0 && request.resource.data[campo].size() <= 80 && request.resource.data[campo] != resource.data.get(campo, ''); }
+    function regFaixa(p, r, id, acao, mot) {
+      return exists(/databases/$(database)/documents/projects/$(p)/arquivo/$(id))
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.acao == acao
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.rid == r
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.uid == eu()
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.mot == mot
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.em > request.time - duration.value(30, 'm');
+    }
+    function regInv(p, id, acao, mot) {
+      return exists(/databases/$(database)/documents/arquivo_inv/$(id))
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.acao == acao
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.pid == p
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.uid == eu()
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.mot == mot
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.em > request.time - duration.value(30, 'm');
+    }
     // Arquivar: arq vira true com arqPor = quem fez e motivo; restaurar: arq vira false com volPor = quem fez e motivo.
-    function arqOk() {
+    function arqOk(p, r) {
       return (!mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
-        || (so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot'])
+        || (so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg'])
             && request.resource.data.get('arq', false) == true && resource.data.get('arq', false) != true
             && request.resource.data.arqPor == eu() && request.resource.data.arqMot is string
-            && request.resource.data.arqMot.size() > 0 && request.resource.data.arqMot.size() <= 200)
-        || (so(['arq', 'volEm', 'volPor', 'volNm', 'volMot'])
+            && request.resource.data.arqMot.size() > 0 && request.resource.data.arqMot.size() <= 200
+            && request.resource.data.arqEm == request.time && novoReg('arqReg')
+            && regFaixa(p, r, request.resource.data.arqReg, 'arquivar', request.resource.data.arqMot))
+        || (so(['arq', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg'])
             && request.resource.data.get('arq', false) == false && resource.data.get('arq', false) == true
             && request.resource.data.volPor == eu() && request.resource.data.volMot is string
-            && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200);
+            && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200
+            && request.resource.data.volEm == request.time && novoReg('volReg')
+            && regFaixa(p, r, request.resource.data.volReg, 'restaurar', request.resource.data.volMot));
     }
     // Item 5: na parte "quem marcou" (qmu) de um endereço, cada conta só mexe na própria.
     function qmuOk() { return request.resource.data.get('qmu', {}).diff(resource.data.get('qmu', {})).affectedKeys().hasOnly([request.auth.uid]); }
@@ -221,12 +244,15 @@ service cloud.firestore {
       // Nome/data: Coordenação e Administrador, só com o inventário ativo. Arquivar, restaurar e revisar: só o Administrador,
       // em nome próprio, com motivo e sem mexer em mais nada junto.
       allow update: if (nv() >= 3 && !mexe(CAMPOS_INV()) && resource.data.get('arq', false) != true)
-        || (adm() && so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot']) && resource.data.get('arq', false) != true
-            && request.resource.data.arq == true && request.resource.data.arqPor == eu() && motOk(request.resource.data.arqMot))
-        || (adm() && so(['arq', 'volEm', 'volPor', 'volNm', 'volMot']) && resource.data.get('arq', false) == true
-            && request.resource.data.arq == false && request.resource.data.volPor == eu() && motOk(request.resource.data.volMot))
-        || (adm() && so(['revEm', 'revPor', 'revNm', 'revMot']) && resource.data.get('arq', false) == true
-            && request.resource.data.revPor == eu() && motOk(request.resource.data.revMot));
+        || (adm() && so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg']) && resource.data.get('arq', false) != true
+            && request.resource.data.arq == true && request.resource.data.arqPor == eu() && motOk(request.resource.data.arqMot)
+            && request.resource.data.arqEm == request.time && novoReg('arqReg') && regInv(p, request.resource.data.arqReg, 'arquivar', request.resource.data.arqMot))
+        || (adm() && so(['arq', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg']) && resource.data.get('arq', false) == true
+            && request.resource.data.arq == false && request.resource.data.volPor == eu() && motOk(request.resource.data.volMot)
+            && request.resource.data.volEm == request.time && novoReg('volReg') && regInv(p, request.resource.data.volReg, 'restaurar', request.resource.data.volMot))
+        || (adm() && so(['revEm', 'revPor', 'revNm', 'revMot', 'revReg']) && resource.data.get('arq', false) == true
+            && request.resource.data.revPor == eu() && motOk(request.resource.data.revMot)
+            && request.resource.data.revEm == request.time && novoReg('revReg') && regInv(p, request.resource.data.revReg, 'revisar', request.resource.data.revMot));
       // Item 10: inventário não é mais excluído (é arquivado).
       allow delete: if false;
       match /meta/{d} {
@@ -246,7 +272,7 @@ service cloud.firestore {
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
         // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).
         allow update: if aberto(p) && vivo(p) && faixaOk() && (adm() || qmuOk()) && (
-          (nv() >= 3 && arqOk())
+          (nv() >= 3 && arqOk(p, r))
           || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
           || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
         // Item 23: faixa só é arquivada; ninguém exclui (nem o Administrador do app).

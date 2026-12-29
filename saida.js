@@ -23,6 +23,10 @@
     var conf = [];
     var APAGA = { __ncApaga: 1 };
     function ehApaga(v) { return v && v.__ncApaga === 1; }
+    // A8: { __ncHora: 1 } = "hora do servidor" (guardado assim na fila do aparelho; vira serverTimestamp só na gravação).
+    function ehHora(v) { return v && v.__ncHora === 1; }
+    function val(v) { return ehApaga(v) ? FV.delete() : ehHora(v) ? FV.serverTimestamp() : v; }
+    function valFundo(v) { if (ehHora(v)) return FV.serverTimestamp(); if (v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype) { var r = {}; Object.keys(v).forEach(function (k) { r[k] = valFundo(v[k]); }); return r; } return v; }
     function jc(v) { return JSON.stringify(v === undefined ? null : v, function (k, x) { return x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce(function (a, q) { a[q] = x[q]; return a; }, {}) : x; }); }
     function igual(a, b) { return jc(ehApaga(a) ? undefined : a) === jc(ehApaga(b) ? undefined : b); }
     function pega(obj, seg) { var v = obj; for (var i = 0; i < seg.length; i++) { if (!v || typeof v !== "object") return undefined; v = v[seg[i]]; } return v; }
@@ -65,7 +69,7 @@
           Object.keys(it.c).forEach(function (k) { poe(novo, JSON.parse(k), it.c[k]); });
           var lg0 = anotar(it.p, null, novo, "set");
           if (lg0) { var h0 = nid(); novo.hist = h0; t.set(fs.doc("historico/" + h0), lg0); }
-          t.set(ref, novo); it.feito = { cria: novo }; return;
+          t.set(ref, valFundo(novo)); it.feito = { cria: novo }; return;
         }
         if (!s.exists) { var e = new Error("registro ainda não existe no servidor"); e.code = "nc-sem-doc"; throw e; }
         var d = s.data() || {}, args = [], pulaQm = {}, mods = [];
@@ -74,7 +78,7 @@
           var seg = JSON.parse(k), srv = pega(d, seg), novo = it.c[k];
           if (seg[0] === "qm" || seg[0] === "qmu") return;
           if (igual(srv, novo)) return;
-          if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), ehApaga(novo) ? FV.delete() : novo); mods.push([seg, novo]); return; }
+          if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), val(novo)); mods.push([seg, novo]); return; }
           conflitos.push({ k: k, seg: seg, servidor: srv, meu: ehApaga(novo) ? undefined : novo, base: it.b[k] });
           if (seg[0] === "ov") pulaQm[seg[1]] = 1;
         });
@@ -84,7 +88,7 @@
           var srv = pega(d, seg), novo = it.c[k];
           // item 5: qmu[conta][número] também segue o número
           if (pulaQm[seg[0] === "qm" ? seg[1] : seg[2]] || igual(srv, novo)) return;
-          if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), ehApaga(novo) ? FV.delete() : novo); mods.push([seg, novo]); }
+          if (!(k in it.b) || igual(srv, it.b[k])) { args.push(new FP(...seg), val(novo)); mods.push([seg, novo]); }
         });
         if (args.length) {
           // item 20: registro do histórico na mesma transação (só nos caminhos que pedem histórico).
@@ -178,7 +182,7 @@
     // tarefas: concluir uma tarefa também vai pela fila guardada no aparelho (não se perde se o app fechar logo depois).
     var PROT = /^tarefas\/[^\/]+$|^projects\/[^\/]+$|^projects\/[^\/]+\/(ranges|obs|people)\/[^\/]+$|^projects\/[^\/]+\/meta\/pagamento$|^pessoas\/[^\/]+$/;
     function pai(p) { return p.slice(0, p.lastIndexOf("/")); }
-    function simples(v) { return v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype && !v.__ncApaga; }
+    function simples(v) { return v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype && !v.__ncApaga && !v.__ncHora; }
     function folhas(o, pre, out) { Object.keys(o).forEach(function (k) { var v = o[k], q = pre.concat([String(k)]); if (simples(v) && Object.keys(v).length) folhas(v, q, out); else out.push([q, v]); }); return out; }
     function pega(obj, seg) { var v = obj; for (var i = 0; i < seg.length; i++) { if (!v || typeof v !== "object") return undefined; v = v[seg[i]]; } return v; }
     function fdoc(id, p, data, meta) { return { id: id, exists: data !== undefined && data !== null, metadata: meta, ref: { path: p }, data: function () { return data; } }; }
@@ -211,7 +215,7 @@
           var r = fs.doc(x.p);
           if (x.t === "del") b.delete(r);
           else if (x.t === "set") b.set(r, x.o);
-          else { var a = []; folhas(x.o, [], []).forEach(function (f) { a.push(new firebase.firestore.FieldPath(...f[0])); a.push(f[1] && f[1].__ncApaga ? firebase.firestore.FieldValue.delete() : f[1]); }); if (a.length) b.update.apply(b, [r].concat(a)); }
+          else { var a = []; folhas(x.o, [], []).forEach(function (f) { a.push(new firebase.firestore.FieldPath(...f[0])); a.push(f[1] && f[1].__ncApaga ? firebase.firestore.FieldValue.delete() : f[1] && f[1].__ncHora === 1 ? firebase.firestore.FieldValue.serverTimestamp() : f[1]); }); if (a.length) b.update.apply(b, [r].concat(a)); }
         });
         var pr = b.commit(); if (op.falha) pr.catch(op.falha);
         ops.forEach(function (x) { if (!/^historico\//.test(x.p)) acompanha(x.p, pr); });
@@ -234,7 +238,7 @@
               F.forEach(function (f) { var k = JSON.stringify(f[0]); campos[k] = f[1]; if (temBase) base[k] = pega(opt.base, f[0]); else if (p in CACHE) base[k] = pega(vis, f[0]); });
               return acompanha(p, S.enfileira(p, campos, base));
             }
-            var a = []; F.forEach(function (f) { a.push(new firebase.firestore.FieldPath(...f[0])); a.push(f[1] && f[1].__ncApaga ? firebase.firestore.FieldValue.delete() : f[1]); });
+            var a = []; F.forEach(function (f) { a.push(new firebase.firestore.FieldPath(...f[0])); a.push(f[1] && f[1].__ncApaga ? firebase.firestore.FieldValue.delete() : f[1] && f[1].__ncHora === 1 ? firebase.firestore.FieldValue.serverTimestamp() : f[1]); });
             var pr = r.update.apply(r, a); if (op.falha) pr.catch(op.falha); return acompanha(p, pr);
           },
           delete: function () { var pr = r.delete(); if (op.falha) pr.catch(op.falha); return acompanha(p, pr); },

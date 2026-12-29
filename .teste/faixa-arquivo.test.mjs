@@ -9,12 +9,19 @@ const seed=async(fechado=false)=>{await env.clearFirestore();await env.withSecur
  await S('projects/p1/ranges/r1',R);
  await S('projects/p1/ranges/r2',Object.assign({},R,{a:11,b:20,arq:true,arqEm:'x',arqPor:'uCoo',arqNm:'Coo',arqMot:'teste'}));
  await S('projects/p1/arquivo/l1',{acao:'arquivar',tipo:'faixa',rid:'r2',faixa:'11-20',area:'Loja',desc:'',mot:'teste',uid:'uCoo',nome:'Coo',em:new Date()});
+ // A8: registros recentes do arquivo, um por pessoa, que o arquivar/restaurar aponta (arqReg/volReg)
+ const L=(id,acao,rid,mot,uid,em=new Date())=>S('projects/p1/arquivo/'+id,{acao,tipo:'faixa',rid,faixa:'x',area:'Loja',desc:'',mot,uid,nome:'x',em});
+ for(const u of ['uCoo','uAdm','uLid','uInv','uVis']){await L('a-'+u,'arquivar','r1','faixa errada',u);await L('v-'+u,'restaurar','r2','voltou',u)}
+ await L('velho','arquivar','r1','faixa errada','uCoo',new Date(Date.now()-2*3600e3));
+ await L('outra','arquivar','r2','faixa errada','uCoo');
+ await S('projects/p1/ranges/r3',Object.assign({},R,{a:21,b:30,arq:false,arqReg:'a-r3',arqEm:'x',arqPor:'uCoo',arqNm:'Coo',arqMot:'faixa errada',volReg:'v-r3'}));
+ await L('a-r3','arquivar','r3','faixa errada','uCoo');
 })};
 const U=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
 const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','adm2@x.com'),vis=U('uVis','vis@x.com');
 let falhou=0,n=0;const t=async(nome,esp,f,fech)=>{await seed(fech);let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}n++;const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+nome)};
-const arq=(uid,mot='faixa errada')=>({arq:true,arqEm:'2026-12-16T12:00:00Z',arqPor:uid,arqNm:'x',arqMot:mot});
-const vol=(uid,mot='voltou')=>({arq:false,volEm:'2026-12-16T12:00:00Z',volPor:uid,volNm:'x',volMot:mot});
+const arq=(uid,mot='faixa errada',ex={})=>Object.assign({arq:true,arqEm:serverTimestamp(),arqPor:uid,arqNm:'x',arqMot:mot,arqReg:'a-'+uid},ex);
+const vol=(uid,mot='voltou',ex={})=>Object.assign({arq:false,volEm:serverTimestamp(),volPor:uid,volNm:'x',volMot:mot,volReg:'v-'+uid},ex);
 const log=(uid,acao='arquivar',ex={})=>Object.assign({acao,tipo:'faixa',rid:'r1',faixa:'01-10',area:'Loja',desc:'Corredor 1',mot:'faixa errada',uid,nome:'x',em:serverTimestamp()},ex);
 console.log('--- excluir faixa: ninguém além do Administrador (o app não exclui mais)');
 await t('Coordenação exclui faixa','NEGADO',()=>deleteDoc(doc(coo,'projects/p1/ranges/r1')));
@@ -64,6 +71,18 @@ await t('Coordenação edita faixa ativa','PERMITIDO',()=>updateDoc(doc(coo,'pro
 await t('Gravação do endereço inteiro (como o app faz) arquivando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r1'),Object.assign({},R,arq('uCoo'))));
 await t('Gravação do endereço inteiro restaurando','PERMITIDO',()=>setDoc(doc(coo,'projects/p1/ranges/r2'),Object.assign({},R,{a:11,b:20,arqEm:'x',arqPor:'uCoo',arqNm:'Coo',arqMot:'teste'},vol('uCoo'))));
 await t('Inventário inteiro excluído pelo Administrador (item 23: agora bloqueado)','NEGADO',()=>deleteDoc(doc(adm,'projects/p1/ranges/r1')));
+console.log('--- A8: motivo novo a cada arquivamento e hora do servidor');
+await t('Arquivar com a data do aparelho (não do servidor)','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),arq('uCoo','faixa errada',{arqEm:'2026-12-16T12:00:00Z'})));
+await t('Arquivar sem apontar um registro novo do arquivo','NEGADO',()=>{const o=arq('uCoo');delete o.arqReg;return updateDoc(doc(coo,'projects/p1/ranges/r1'),o)});
+await t('Arquivar apontando registro antigo (de 2 horas atrás)','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),arq('uCoo','faixa errada',{arqReg:'velho'})));
+await t('Arquivar com motivo diferente do registrado','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),arq('uCoo','outro motivo')));
+await t('Arquivar apontando registro de outra pessoa','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),arq('uCoo','faixa errada',{arqReg:'a-uAdm'})));
+await t('Arquivar apontando registro de outra faixa','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),arq('uCoo','faixa errada',{arqReg:'outra'})));
+await t('Arquivar de novo reaproveitando o registro e o motivo da vez anterior','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r3'),{arq:true,arqEm:serverTimestamp(),arqPor:'uCoo',arqNm:'x',arqMot:'faixa errada'}));
+await t('Arquivar de novo com o mesmo código de registro da vez anterior','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r3'),{arq:true,arqEm:serverTimestamp(),arqPor:'uCoo',arqNm:'x',arqMot:'faixa errada',arqReg:'a-r3'}));
+await t('Restaurar com a data do aparelho','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r2'),vol('uCoo','voltou',{volEm:'2026-12-16T12:00:00Z'})));
+await t('Restaurar sem registro novo','NEGADO',()=>{const o=vol('uCoo');delete o.volReg;return updateDoc(doc(coo,'projects/p1/ranges/r2'),o)});
+await t('Trocar só o código do registro de uma faixa ativa','NEGADO',()=>updateDoc(doc(coo,'projects/p1/ranges/r1'),{arqReg:'a-uCoo'}));
 console.log('--- correção F1: faixa nova já arquivada');
 const nova=(ex={})=>Object.assign({a:900,b:905,area:'Loja',desc:'nova',ov:{},cont:'pendente',sit:'ativo',resp:''},ex);
 await t('Líder cria faixa nova normal','PERMITIDO',()=>setDoc(doc(lid,'projects/p1/ranges/n1'),nova()));

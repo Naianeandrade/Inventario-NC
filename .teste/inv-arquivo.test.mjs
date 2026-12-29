@@ -13,15 +13,19 @@ const seed=async(o={})=>{await env.clearFirestore();await env.withSecurityRulesD
   await S(`projects/${p}/posts/m1`,{kind:'msg',by:'uInv',text:'oi'});await S(`projects/${p}/fotos/f1`,{rid:'r1',n:1,by:'uInv',img:'data:'});}
  await S('pessoas/11122233344',{nome:'Ana',pix:'ana@pix',cpf:'11122233344'});
  await S('arquivo_inv/l1',{acao:'arquivar',pid:'p1',inv:'Loja A',data:'2026-12-10',mot:'fim',uid:'uAdm',nome:'Adm',em:new Date()});
+ // A8: registros recentes que o arquivar/restaurar/revisar apontam (arqReg/volReg/revReg)
+ const L=(id,acao,mot,uid,pid='p1',em=new Date())=>S('arquivo_inv/'+id,{acao,pid,inv:'Loja A',data:'2026-12-10',mot,uid,nome:'x',em});
+ for(const u of ['uAdm','uCoo','uLid']){await L('a-'+u,'arquivar','inventário encerrado',u);await L('v-'+u,'restaurar','voltou',u);await L('r-'+u,'revisar','revisado, manter',u)}
+ await L('velho','arquivar','inventário encerrado','uAdm','p1',new Date(Date.now()-2*3600e3));await L('outro-inv','arquivar','inventário encerrado','uAdm','p2');
  await S('config/retencao',{meses:12,por:'uAdm',em:new Date()});
 })};
 const U=(uid,email)=>env.authenticatedContext(uid,{email,email_verified:true}).firestore();
 const inv=U('uInv','inv@x.com'),lid=U('uLid','lid@x.com'),coo=U('uCoo','coo@x.com'),adm=U('uAdm','adm2@x.com'),vis=U('uVis','vis@x.com');
 let falhou=0,n=0;const t=async(nome,esp,f,o)=>{await seed(o);let r;try{await f();r='PERMITIDO'}catch(e){r='NEGADO'}n++;const ok=r==esp;if(!ok)falhou++;console.log((ok?'ok   ':'FALHA')+' | '+r.padEnd(9)+'| '+nome)};
 const A={arq:true};
-const arq=(uid,mot='inventário encerrado')=>({arq:true,arqEm:'2026-12-16T12:00:00Z',arqPor:uid,arqNm:'x',arqMot:mot});
-const vol=(uid,mot='voltou')=>({arq:false,volEm:'2026-12-16T12:00:00Z',volPor:uid,volNm:'x',volMot:mot});
-const rev=(uid,mot='revisado, manter')=>({revEm:'2026-12-16T12:00:00Z',revPor:uid,revNm:'x',revMot:mot});
+const arq=(uid,mot='inventário encerrado',ex={})=>Object.assign({arq:true,arqEm:serverTimestamp(),arqPor:uid,arqNm:'x',arqMot:mot,arqReg:'a-'+uid},ex);
+const vol=(uid,mot='voltou',ex={})=>Object.assign({arq:false,volEm:serverTimestamp(),volPor:uid,volNm:'x',volMot:mot,volReg:'v-'+uid},ex);
+const rev=(uid,mot='revisado, manter',ex={})=>Object.assign({revEm:serverTimestamp(),revPor:uid,revNm:'x',revMot:mot,revReg:'r-'+uid},ex);
 const log=(uid,acao='arquivar',ex={})=>Object.assign({acao,pid:'p1',inv:'Loja A',data:'2026-12-10',mot:'inventário encerrado',uid,nome:'x',em:serverTimestamp()},ex);
 console.log('--- excluir inventário: ninguém');
 await t('Administrador exclui inventário','NEGADO',()=>deleteDoc(doc(adm,'projects/p1')));
@@ -70,6 +74,17 @@ await t('Restaurar inventário que já está ativo','NEGADO',()=>updateDoc(doc(a
 await t('Administrador marca revisado','PERMITIDO',()=>updateDoc(doc(adm,'projects/p1'),rev('uAdm')),A);
 await t('Coordenação marca revisado','NEGADO',()=>updateDoc(doc(coo,'projects/p1'),rev('uCoo')),A);
 await t('Revisar inventário ativo','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),rev('uAdm')));
+console.log('--- A8: motivo novo a cada arquivamento e hora do servidor');
+await t('Administrador arquiva com a data do aparelho','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),arq('uAdm','inventário encerrado',{arqEm:'2026-12-16T12:00:00Z'})));
+await t('Administrador arquiva sem registro novo (reaproveitando motivo antigo)','NEGADO',()=>{const o=arq('uAdm');delete o.arqReg;delete o.arqMot;return updateDoc(doc(adm,'projects/p1'),o)});
+await t('Administrador arquiva apontando registro antigo (2 horas atrás)','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),arq('uAdm','inventário encerrado',{arqReg:'velho'})));
+await t('Administrador arquiva com motivo diferente do registrado','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),arq('uAdm','outro')));
+await t('Administrador arquiva apontando registro de outro inventário','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),arq('uAdm','inventário encerrado',{arqReg:'outro-inv'})));
+await t('Administrador restaura com a data do aparelho','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),vol('uAdm','voltou',{volEm:'2026-12-16T12:00:00Z'})),{arq:true});
+await t('Administrador restaura sem registro novo','NEGADO',()=>{const o=vol('uAdm');delete o.volReg;return updateDoc(doc(adm,'projects/p1'),o)},{arq:true});
+await t('Administrador revisa com a data do aparelho','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),rev('uAdm','revisado, manter',{revEm:'2026-12-16T12:00:00Z'})),{arq:true});
+await t('Administrador revisa sem registro novo','NEGADO',()=>{const o=rev('uAdm');delete o.revReg;return updateDoc(doc(adm,'projects/p1'),o)},{arq:true});
+await t('Administrador troca só o código do registro','NEGADO',()=>updateDoc(doc(adm,'projects/p1'),{arqReg:'a-uAdm'}));
 console.log('--- registro (arquivo_inv) e prazo (config/retencao)');
 await t('Administrador registra arquivamento','PERMITIDO',()=>setDoc(doc(adm,'arquivo_inv/n1'),log('uAdm')));
 await t('Administrador registra restauração e revisão','PERMITIDO',async()=>{await setDoc(doc(adm,'arquivo_inv/n2'),log('uAdm','restaurar'));await setDoc(doc(adm,'arquivo_inv/n3'),log('uAdm','revisar'))});
