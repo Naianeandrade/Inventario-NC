@@ -41,13 +41,28 @@ COMO MONTAR EM OUTRO LUGAR (projeto novo)
 -----------------------------------------
 1. Crie um projeto no Firebase, ative Firestore e Authentication
    (E-mail/senha e Google).
-2. Troque as chaves em config.js pelas do projeto novo e ajuste os e-mails
-   dos administradores (também em firestore.rules, função admin()).
+2. Troque as chaves em config.js pelas do projeto novo e crie os
+   administradores fixos no console (ver "ADMINISTRADORES FIXOS" abaixo).
 3. Publique a pasta "site" em qualquer hospedagem de site (GitHub Pages,
    Firebase Hosting etc.) e cole as regras no Firestore.
 
 NÍVEIS DE ACESSO
 ----------------
 1 Inventariante · 2 Líder · 3 Coordenação · 4 Administrador
-Administradores fixos: os e-mails de config.js. Só administrador aprova
-pedidos de acesso e torna outra pessoa Administrador.
+Administradores fixos: quem tem documento em admins (ver abaixo). Só
+administrador aprova pedidos de acesso e torna outra pessoa Administrador.
+
+ADMINISTRADORES FIXOS (item 21, dez/2026)
+-----------------------------------------
+Os e-mails não ficam mais escritos no app nem nas regras (o código é público).
+Cada administrador fixo é um documento no Firestore, criado só pelo console:
+1. Console do Firebase > Firestore Database > Dados > Iniciar coleção.
+2. ID da coleção: admins
+3. ID do documento: o e-mail da pessoa, em letras minúsculas
+   (ex.: nome@gmail.com). Campo: desde (texto) = data de hoje.
+4. Repita para cada administrador fixo.
+Ninguém lista, cria, muda ou apaga esses documentos pelo app; cada pessoa só
+consegue conferir o próprio. Para tirar alguém, apague o documento no console.
+ORDEM AO PUBLICAR: 1) criar os documentos admins; 2) publicar as regras;
+3) publicar o app. (O app novo procura o documento; sem ele, o administrador
+fixo abriria como pessoa sem acesso.)
