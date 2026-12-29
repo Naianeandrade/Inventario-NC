@@ -5,7 +5,8 @@
    2. "Tirar" pessoa vira "retirar" (com motivo); excluir faixa vira "arquivar" (com registro); nada é apagado.
    3. Gravar o registro inteiro de uma faixa vira gravar só os campos que mudaram (não cobre o trabalho de outro aparelho).
    4. O perfil da equipe não grava mais o e-mail (ele fica no lugar só da administração).
-   5. Inventário arquivado não aparece; pessoa retirada sem registros some e com registros aparece como "(retirado)"; foto nova inteira;
+   5. Inventário arquivado não aparece; pessoa retirada não conta entre os escalados e só aparece, como "(retirado)",
+      em Pagamentos e Relatórios quando tem ponto ou pagamento; foto nova inteira;
       para o Administrador, o e-mail da equipe aparece na aba Equipe. */
 (function () {
   "use strict";
@@ -71,6 +72,7 @@
       var hx = "exc-" + p.split("/").join("-") + "-" + String((a || {}).hist || "0");
       b.set(fs().doc("historico/" + hx), audLog(p, {}, "del", a)); b.delete(ref); return b.commit();
     }
+    if (a && a.ret === true && /\/people\//.test(p) && (t === "set" || nivel() < 4)) { aviso("Esta pessoa foi retirada deste inventário. Para trazê-la de volta, use a versão nova do app."); return; }
     var h = nid(), lg = audLog(p, o, a ? (t === "set" ? "set" : "upd") : "set", a);
     b.set(fs().doc("historico/" + h), lg);
     if (t === "upd" || (a && t === "set")) {
@@ -105,12 +107,19 @@
     if (col === "team" && CONTAS && CONTAS[id] && !d.email) return Object.assign({}, d, { email: CONTAS[id] });
     return d;
   }
+  function vistaFin() { var v = function (id) { var e = document.getElementById(id); return !!e && e.style.display !== "none"; }; return v("v-pag") || v("v-rel"); }
+  var REEMITE = [], ULT_FIN = null;
+  document.addEventListener("click", function (e) { // troca de aba: as pessoas retiradas entram ou saem conforme a aba
+    if (!e.target || !e.target.closest || !e.target.closest("#tabs")) return;
+    setTimeout(function () { var f = vistaFin(); if (f === ULT_FIN) return; ULT_FIN = f; REEMITE.forEach(function (r) { r(); }); }, 0);
+  }, true); // antes do app: ele redesenha as abas e o clique perde a referência
   function doc1(col, d) { var x = ajusta(col, d.id, d.data()); return { id: d.id, exists: true, ref: d.ref, metadata: d.metadata, data: function () { return x; } }; }
   function embrulha(col, sn) {
     var docs = sn.docs.filter(function (d) { var o = d.data() || {};
       if (col === "projects" && o.arq === true) return false;
-      // como no app novo: retirado sem ponto, hora extra nem pagamento sai da lista; com registros fica, marcado "(retirado)"
-      if (/^projects\/[^/]+\/people$/.test(col) && o.ret === true && !o.ent && !o.sai && !o.pago && !(+o.extra)) return false;
+      // como no app novo: retirado não conta entre os escalados (contagens, ponto, painel). Só aparece, marcado "(retirado)",
+      // em Pagamentos e Relatórios, e só se tem ponto, hora extra ou pagamento (os registros continuam guardados como estão)
+      if (/^projects\/[^/]+\/people$/.test(col) && o.ret === true && (!vistaFin() || (!o.ent && !o.sai && !o.pago && !(+o.extra)))) return false;
       return true; }).map(function (d) { return doc1(col, d); });
     return { docs: docs, empty: !docs.length, size: docs.length, metadata: sn.metadata, forEach: function (f) { docs.forEach(f); }, docChanges: function () { return []; } };
   }
@@ -128,7 +137,9 @@
         var a = Array.prototype.slice.call(arguments), i = a.findIndex(function (x) { return typeof x === "function"; }); if (i < 0) return q.onSnapshot.apply(q, a);
         var cb = a[i], ult = null; var re = function () { if (ult) cb(embrulha(col, ult)); };
         a[i] = function (sn) { ult = sn; extras(col, sn, re); cb(embrulha(col, sn)); };
-        return q.onSnapshot.apply(q, a);
+        var pess = /^projects\/[^/]+\/people$/.test(col); if (pess) { ULT_FIN = vistaFin(); REEMITE.push(re); }
+        var un = q.onSnapshot.apply(q, a);
+        return function () { if (pess) REEMITE = REEMITE.filter(function (r) { return r !== re; }); return un(); };
       }
     };
   }
