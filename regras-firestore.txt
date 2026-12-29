@@ -7,7 +7,8 @@ service cloud.firestore {
     function eu() { return request.auth.uid; }
     function email() { return request.auth.token.email.lower(); }
     // Administradores fixos (os mesmos do config.js).
-    function admin() { return verificado() && email() in ['naianeandrade1720@gmail.com', 'carlacastro_empresa@hotmail.com']; }
+    // Item 21: administrador fixo = tem documento admins/{e-mail}, criado só pelo console do Firebase (nenhum e-mail escrito aqui).
+    function admin() { return verificado() && exists(/databases/$(database)/documents/admins/$(email())); }
     function acessoDoc() { return /databases/$(database)/documents/acesso/$(email()); }
     function nv() { return !verificado() ? 0 : admin() ? 4 : exists(acessoDoc()) ? get(acessoDoc()).data.get('nivel', 1) : 0; }
     // Administrador = fixo do config.js OU quem outro administrador aprovou com nível 4.
@@ -19,10 +20,81 @@ service cloud.firestore {
     function visitante() { return nv() < 2 && exists(acessoDoc()) && get(acessoDoc()).data.get('ver', false) == true; }
     function lojaOk(nome) { return !visitante() || nome in get(acessoDoc()).data.get('lojas', []); }
     function projOk(p) { return lojaOk(get(/databases/$(database)/documents/projects/$(p)).data.get('nome', '')); }
+    function pessoaDoc(c) { return /databases/$(database)/documents/pessoas/$(c); }
     function aberto(p) { return !exists(estadoDoc(p)) || get(estadoDoc(p)).data.get('fechado', false) != true; }
+    // item 20: toda mudança em pessoas, Cadastro Geral e valores de pagamento precisa vir com o registro
+    // do histórico criado na mesma gravação (campo hist), feito por quem está logado e listando o que mudou.
+    function hDoc(h) { return /databases/$(database)/documents/historico/$(h); }
+    function mudou() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
+    // Item 23: exclusão só passa com o registro dela criado na mesma gravação, por quem exclui.
+    function excAnotada(alvo, h) {
+      return !exists(hDoc(h)) && existsAfter(hDoc(h)) && getAfter(hDoc(h)).data.acao == 'exclusao'
+        && getAfter(hDoc(h)).data.alvo == alvo && getAfter(hDoc(h)).data.uid == eu();
+    }
+    function anotado(alvo) {
+      return request.resource.data.get('hist', '') is string && request.resource.data.get('hist', '') != ''
+        && !exists(hDoc(request.resource.data.hist)) && existsAfter(hDoc(request.resource.data.hist))
+        && getAfter(hDoc(request.resource.data.hist)).data.alvo == alvo
+        && getAfter(hDoc(request.resource.data.hist)).data.uid == eu()
+        && mudou().hasOnly(getAfter(hDoc(request.resource.data.hist)).data.campos.concat(['hist']));
+    }
+    // Item 10: inventário arquivado. Conteúdo só o Administrador lê; ninguém altera (nem o Administrador) até restaurar.
+    function arquivado(p) { return get(/databases/$(database)/documents/projects/$(p)).data.get('arq', false) == true; }
+    function vivo(p) { return !arquivado(p); }
+    function veArq(p) { return adm() || vivo(p); }
+    function CAMPOS_INV() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg', 'revEm', 'revPor', 'revNm', 'revMot', 'revReg']; }
+    function motOk(m) { return m is string && m.size() > 0 && m.size() <= 200; }
+    function CAMPOS_ARQ() { return ['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg']; }
+    // A8: cada arquivar/restaurar/revisar aponta (campo ...Reg) para um registro NOVO do arquivo, feito por quem grava nos últimos 30 minutos,
+    // com a mesma ação e o mesmo motivo; e a data (...Em) é a hora do servidor. Não dá para reaproveitar motivo nem registro antigo.
+    function novoReg(campo) { return request.resource.data[campo] is string && request.resource.data[campo].size() > 0 && request.resource.data[campo].size() <= 80 && request.resource.data[campo] != resource.data.get(campo, ''); }
+    function regFaixa(p, r, id, acao, mot) {
+      return exists(/databases/$(database)/documents/projects/$(p)/arquivo/$(id))
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.acao == acao
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.rid == r
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.uid == eu()
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.mot == mot
+        && get(/databases/$(database)/documents/projects/$(p)/arquivo/$(id)).data.em > request.time - duration.value(30, 'm');
+    }
+    function regInv(p, id, acao, mot) {
+      return exists(/databases/$(database)/documents/arquivo_inv/$(id))
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.acao == acao
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.pid == p
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.uid == eu()
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.mot == mot
+        && get(/databases/$(database)/documents/arquivo_inv/$(id)).data.em > request.time - duration.value(30, 'm');
+    }
+    // Arquivar: arq vira true com arqPor = quem fez e motivo; restaurar: arq vira false com volPor = quem fez e motivo.
+    function arqOk(p, r) {
+      return (!mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+        || (so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg'])
+            && request.resource.data.get('arq', false) == true && resource.data.get('arq', false) != true
+            && request.resource.data.arqPor == eu() && request.resource.data.arqMot is string
+            && request.resource.data.arqMot.size() > 0 && request.resource.data.arqMot.size() <= 200
+            && request.resource.data.arqEm == request.time && novoReg('arqReg')
+            && regFaixa(p, r, request.resource.data.arqReg, 'arquivar', request.resource.data.arqMot))
+        || (so(['arq', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg'])
+            && request.resource.data.get('arq', false) == false && resource.data.get('arq', false) == true
+            && request.resource.data.volPor == eu() && request.resource.data.volMot is string
+            && request.resource.data.volMot.size() > 0 && request.resource.data.volMot.size() <= 200
+            && request.resource.data.volEm == request.time && novoReg('volReg')
+            && regFaixa(p, r, request.resource.data.volReg, 'restaurar', request.resource.data.volMot));
+    }
+    // Item 5: na parte "quem marcou" (qmu) de um endereço, cada conta só mexe na própria.
+    function qmuOk() { return request.resource.data.get('qmu', {}).diff(resource.data.get('qmu', {})).affectedKeys().hasOnly([request.auth.uid]); }
+    // Item 6: tamanho máximo dos textos, fotos e áudios (folga sobre o que o app já limita). Evita documentos gigantes.
+    function ate(c, max) { return !(c in request.resource.data) || (request.resource.data[c] is string && request.resource.data[c].size() <= max); }
+    function lista(c, n, max) { return !(c in request.resource.data) || (request.resource.data[c] is list && request.resource.data[c].size() <= n
+      && (request.resource.data[c].size() < 1 || (request.resource.data[c][0] is string && request.resource.data[c][0].size() <= max))
+      && (request.resource.data[c].size() < 2 || (request.resource.data[c][1] is string && request.resource.data[c][1].size() <= max))
+      && (request.resource.data[c].size() < 3 || (request.resource.data[c][2] is string && request.resource.data[c][2].size() <= max))
+      && (request.resource.data[c].size() < 4 || (request.resource.data[c][3] is string && request.resource.data[c][3].size() <= max))
+      && (request.resource.data[c].size() < 5 || (request.resource.data[c][4] is string && request.resource.data[c][4].size() <= max))); }
+    function faixaOk() { return ate('desc', 400) && ate('resp', 200) && ate('canc', 2000) && ate('tipo', 60); }
+    function pessoaOk() { return ate('nome', 120) && ate('cpf', 20) && ate('pix', 200) && ate('nasc', 20); }
 
     match /pedidos/{uid} {
-      allow create, update: if verificado() && eu() == uid;
+      allow create, update: if verificado() && eu() == uid && ate('nome', 120) && ate('foto', 130000) && ate('email', 200);
       allow read: if logado() && (eu() == uid || adm());
       allow delete: if adm();
     }
@@ -37,81 +109,261 @@ service cloud.firestore {
       // Ninguém se cadastra como "fixo" nem com função de Administrador por conta própria.
       allow create: if nv() >= 1 && uid == eu()
         && request.resource.data.get('fixo', false) == admin()
-        && (request.resource.data.get('funcao', '') != 'Administrador' || adm());
-      allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])) || adm();
+        && (request.resource.data.get('funcao', '') != 'Administrador' || adm())
+        && request.resource.data.get('email', '') == ''
+        && ate('nome', 120) && ate('foto', 130000) && ate('av', 40);
+      // O e-mail não fica mais no perfil (que a equipe toda lê): só pode ser apagado dali.
+      allow update: if (nv() >= 1 && uid == eu() && !mexe(['funcao', 'fixo'])
+          && (!mexe(['email']) || request.resource.data.get('email', '') == '')
+          && ate('nome', 120) && ate('foto', 130000) && ate('av', 40)) || adm();
       allow delete: if adm();
     }
+    // E-mail de cada conta: só a própria pessoa e a administração leem.
+    match /contas/{uid} {
+      allow read: if logado() && (eu() == uid || adm());
+      allow create, update: if request.resource.data.keys().hasOnly(['email'])
+        && ((verificado() && uid == eu() && request.resource.data.email == email())
+          || (adm() && request.resource.data.email is string && request.resource.data.email.size() <= 200));
+      allow delete: if adm();
+    }
+    // Item 12: sinal de "online" (só o horário). Cada pessoa grava só o próprio; a equipe lê. Ninguém apaga.
+    match /presenca/{uid} {
+      allow read: if nv() >= 1;
+      allow create, update: if nv() >= 1 && uid == eu()
+        && request.resource.data.keys().hasOnly(['seen']) && request.resource.data.seen is int;
+      allow delete: if false;
+    }
+    // Item 12: total estimado do consumo do dia (painel do Administrador). Cada aparelho só SOMA números
+    // (nunca diminui, no máximo 500 mil por envio); só o Administrador lê; ninguém apaga.
+    match /uso/{dia} {
+      function soma(k) { return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) >= (resource == null ? 0 : resource.data.get(k, 0))
+        && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) <= 500000; }
+      allow read: if adm();
+      allow create, update: if nv() >= 1 && dia.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && request.resource.data.keys().hasOnly(['m', 'l', 'g', 'e', 'b'])
+        && request.resource.data.m == dia[0:7]
+        && soma('l') && soma('g') && soma('e') && request.resource.data.get('b', 0) is int
+        && request.resource.data.get('b', 0) >= (resource == null ? 0 : resource.data.get('b', 0));
+      allow delete: if false;
+    }
+    // Cadastro Geral - Equipe: fonte oficial dos dados de cada pessoa.
     match /pessoas/{cpf} {
       allow read: if nv() >= 2;
-      allow create, update: if nv() >= 3;
-      allow delete: if adm();
+      allow create: if nv() >= 2 && request.resource.data.get('cpf', '') == cpf && pessoaOk() && anotado('pessoas/' + cpf);
+      allow update: if (adm() || (nv() >= 3 && !mexe(['pix', 'cpf']))) && pessoaOk() && anotado('pessoas/' + cpf);
+      // Item 23: excluir do Cadastro Geral só o Administrador, e só junto com o registro da exclusão no histórico
+      // (id fixo: exc-pessoas-{cpf}-{hist}). Sem o registro, a exclusão é recusada.
+      allow delete: if adm() && excAnotada('pessoas/' + cpf, 'exc-pessoas-' + cpf + '-' + string(resource.data.get('hist', '0')));
     }
+    // item 20: histórico de alterações. Só o administrador lê; ninguém altera nem apaga.
+    // Cada registro só entra junto com a mudança que ele descreve (o documento alterado aponta para ele em "hist").
+    match /historico/{h} {
+      allow read: if adm();
+      allow create: if verificado() && nv() >= 1
+        && request.resource.data.keys().hasOnly(['uid', 'nome', 'nivel', 'em', 'acao', 'alvo', 'inv', 'ref', 'campos', 'antes', 'depois'])
+        && request.resource.data.uid == eu() && request.resource.data.nivel == nv() && request.resource.data.em == request.time
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 120
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 120
+        && request.resource.data.inv is string && request.resource.data.alvo is string && request.resource.data.alvo.size() <= 200
+        && request.resource.data.campos is list && request.resource.data.campos.size() <= 40
+        && request.resource.data.antes is map && request.resource.data.antes.size() <= 40
+        && request.resource.data.depois is map && request.resource.data.depois.size() <= 40
+        && ((request.resource.data.acao in ['criacao', 'alteracao']
+              && getAfter(path('/databases/' + database + '/documents/' + request.resource.data.alvo)).data.get('hist', '') == h)
+          || (request.resource.data.acao == 'exclusao' && adm()
+              && !existsAfter(path('/databases/' + database + '/documents/' + request.resource.data.alvo))));
+      allow update, delete: if false;
+    }
+    // correção 3: quem só visualiza (visitante) não lê Tarefas, Escala nem Comunicados internos.
     match /tarefas/{id} {
-      allow read: if nv() >= 1;
-      allow create: if nv() >= 2;
-      allow update: if nv() >= 2 || (nv() >= 1 && resource.data.resp == eu() && so(['st', 'feitoEm']));
+      allow read: if nv() >= 1 && !visitante();
+      allow create: if nv() >= 2 && ate('titulo', 240) && ate('desc', 1000) && ate('respNm', 120);
+      allow update: if (nv() >= 2 && ate('titulo', 240) && ate('desc', 1000) && ate('respNm', 120)) || (nv() >= 1 && !visitante() && resource.data.resp == eu() && so(['st', 'feitoEm']));
       allow delete: if nv() >= 3 || (nv() >= 2 && resource.data.by == eu());
     }
     match /escala/{id} {
-      allow read: if nv() >= 1;
-      allow write: if nv() >= 3;
+      allow read: if nv() >= 1 && !visitante();
+      allow create, update: if nv() >= 3 && ate('nome', 120) && ate('obs', 240);
+      allow delete: if nv() >= 3;
     }
     match /comunicados/{id} {
-      allow read: if nv() >= 1;
-      allow create, delete: if nv() >= 3;
-      allow update: if nv() >= 3 || (nv() >= 1 && so(['lidos']));
+      allow read: if nv() >= 1 && !visitante();
+      allow create: if nv() >= 3 && ate('titulo', 240) && ate('texto', 3000) && ate('byNm', 120);
+      allow delete: if nv() >= 3;
+      allow update: if (nv() >= 3 && ate('titulo', 240) && ate('texto', 3000) && ate('byNm', 120)) || (nv() >= 1 && !visitante() && so(['lidos']));
     }
+    // correção 3: quem só visualiza (visitante) não vê nem escreve no Reconhecimento.
     match /reconhecimentos/{id} {
-      allow read: if nv() >= 1;
-      allow create: if nv() >= 1 && request.resource.data.de == eu();
-      allow update: if nv() >= 3 || (nv() >= 1 && so(['likes']));
+      allow read: if nv() >= 1 && !visitante();
+      allow create: if nv() >= 1 && !visitante() && request.resource.data.de == eu() && ate('msg', 600) && ate('deNm', 120) && ate('paraNm', 120);
+      allow update: if nv() >= 3 || (nv() >= 1 && !visitante() && so(['likes']));
       allow delete: if nv() >= 3 || (verificado() && resource.data.de == eu());
     }
     // Avisos com o app fechado: cada aparelho guarda aqui o seu endereço de aviso.
+    // Item 21: lista dos administradores fixos. Cada pessoa só consegue ver o próprio documento; ninguém lista,
+    // cria, muda ou apaga pelo app (só pelo console do Firebase).
+    match /admins/{e} {
+      allow get: if verificado() && email() == e;
+      allow list, write: if false;
+    }
     match /avisos/{t} {
-      allow create, update: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
+      // P9: cada aparelho só cria o próprio aviso; o aviso de outra pessoa não pode ser trocado (ela apaga o dela ao sair).
+      allow create: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
+      allow update: if nv() >= 1 && resource.data.uid == eu() && request.resource.data.uid == eu() && request.resource.data.email == email();
       allow read, delete: if logado() && (resource.data.uid == eu() || adm());
+    }
+    // Histórico de auditoria: cada um grava só o próprio registro, com o próprio nível e a hora do servidor.
+    // Só o administrador lê. Ninguém altera nem apaga.
+    match /historico/{h} {
+      allow read: if adm();
+      allow create: if nv() >= 1
+        && request.resource.data.keys().hasOnly(['uid', 'nome', 'nivel', 'em', 'acao', 'inv', 'itens'])
+        && request.resource.data.uid == eu() && request.resource.data.nivel == nv()
+        && request.resource.data.em == request.time
+        && request.resource.data.acao in ['acesso_feedback_privado']
+        && request.resource.data.inv is string && request.resource.data.itens is list && request.resource.data.itens.size() <= 50
+        && ate('nome', 120);
+      allow update, delete: if false;
+    }
+    // Registro de quem baixou a "cópia de tudo": só Administrador cria, com o próprio nome e a hora do servidor.
+    // Ninguém altera nem apaga (nem o Administrador).
+    match /copias/{id} {
+      allow create: if adm() && request.resource.data.keys().hasOnly(['uid', 'email', 'nome', 'em', 'docs', 'bytes', 'app', 'sha'])
+        && request.resource.data.uid == eu() && request.resource.data.email == email() && request.resource.data.em == request.time
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.docs is int && request.resource.data.bytes is int
+        && request.resource.data.app is string && request.resource.data.app.size() <= 20
+        && request.resource.data.sha is string && request.resource.data.sha.matches('^[0-9a-f]{64}$');
+      allow read: if adm();
+      allow update, delete: if false;
     }
     match /projects/{p} {
       allow read: if nv() >= 1 && lojaOk(resource.data.get('nome', ''));
-      allow create, update: if nv() >= 3;
-      allow delete: if adm();
+      allow create: if nv() >= 3 && request.resource.data.get('arq', false) != true;
+      // Nome/data: Coordenação e Administrador, só com o inventário ativo. Arquivar, restaurar e revisar: só o Administrador,
+      // em nome próprio, com motivo e sem mexer em mais nada junto.
+      allow update: if (nv() >= 3 && !mexe(CAMPOS_INV()) && resource.data.get('arq', false) != true)
+        || (adm() && so(['arq', 'arqEm', 'arqPor', 'arqNm', 'arqMot', 'arqReg']) && resource.data.get('arq', false) != true
+            && request.resource.data.arq == true && request.resource.data.arqPor == eu() && motOk(request.resource.data.arqMot)
+            && request.resource.data.arqEm == request.time && novoReg('arqReg') && regInv(p, request.resource.data.arqReg, 'arquivar', request.resource.data.arqMot))
+        || (adm() && so(['arq', 'volEm', 'volPor', 'volNm', 'volMot', 'volReg']) && resource.data.get('arq', false) == true
+            && request.resource.data.arq == false && request.resource.data.volPor == eu() && motOk(request.resource.data.volMot)
+            && request.resource.data.volEm == request.time && novoReg('volReg') && regInv(p, request.resource.data.volReg, 'restaurar', request.resource.data.volMot))
+        || (adm() && so(['revEm', 'revPor', 'revNm', 'revMot', 'revReg']) && resource.data.get('arq', false) == true
+            && request.resource.data.revPor == eu() && motOk(request.resource.data.revMot)
+            && request.resource.data.revEm == request.time && novoReg('revReg') && regInv(p, request.resource.data.revReg, 'revisar', request.resource.data.revMot));
+      // Item 10: inventário não é mais excluído (é arquivado).
+      allow delete: if false;
       match /meta/{d} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow write: if nv() >= 3;
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if nv() >= 3 && vivo(p) && (d != 'pagamento' || anotado('projects/' + p + '/meta/pagamento'))
+          && (!('p' in request.resource.data) || (request.resource.data.p is list && request.resource.data.p.size() <= 1000));
+        // Item 23: pagamento, estado e andamento não são excluídos por ninguém pelo app.
+        allow delete: if false;
       }
       match /ranges/{r} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
-        allow delete: if (aberto(p) && nv() >= 3) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        // Correção F1: faixa nova não nasce arquivada, a não ser por Coordenação/Administração, em nome próprio e com motivo.
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]))
+          && (request.resource.data.get('arq', false) != true
+            || (nv() >= 3 && request.resource.data.get('arqPor', '') == eu() && motOk(request.resource.data.get('arqMot', ''))));
+        // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
+        // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
+        // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).
+        allow update: if aberto(p) && vivo(p) && faixaOk() && (adm() || qmuOk()) && (
+          (nv() >= 3 && arqOk(p, r))
+          || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
+          || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
+        // Item 23: faixa só é arquivada; ninguém exclui (nem o Administrador do app).
+        allow delete: if false;
+      }
+      // Registro de cada arquivamento/restauração de faixa: quem, hora do servidor e motivo. Ninguém altera nem apaga.
+      match /arquivo/{a} {
+        allow read: if nv() >= 3 && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 3
+          && request.resource.data.uid == eu()
+          && request.resource.data.em == request.time
+          && request.resource.data.acao in ['arquivar', 'restaurar']
+          && request.resource.data.tipo == 'faixa'
+          && request.resource.data.mot is string && request.resource.data.mot.size() > 0 && request.resource.data.mot.size() <= 200
+          && request.resource.data.keys().hasOnly(['acao', 'tipo', 'rid', 'faixa', 'area', 'desc', 'mot', 'uid', 'nome', 'em']);
+        allow update, delete: if false;
       }
       match /obs/{o} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 2;
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 2 && ate('t', 1000);
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || adm());
       }
       match /people/{c} {
-        allow read: if nv() >= 2;
-        allow create: if aberto(p) && nv() >= 2 && request.resource.data.get('pago', '') == '';
-        allow update: if aberto(p) && (adm() || (nv() >= 3 && !mexe(['pago'])) || (nv() >= 2 && !mexe(['pago', 'diaria'])));
-        allow delete: if (aberto(p) && nv() >= 2) || adm();
+        allow read: if nv() >= 2 && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 2 && request.resource.data.get('pago', '') == '' && request.resource.data.get('ret', false) == false && pessoaOk()
+          && (adm() || (exists(pessoaDoc(c))
+            && request.resource.data.get('pix', '') == get(pessoaDoc(c)).data.get('pix', '')
+            && request.resource.data.get('cpf', '') == get(pessoaDoc(c)).data.get('cpf', '')))
+          && anotado('projects/' + p + '/people/' + c);
+        allow update: if aberto(p) && vivo(p) && pessoaOk() && (adm() || retira() || reativa() || (ativo() && !mexe(['ret', 'retEm', 'retPor', 'retMot', 'volEm', 'volPor']) && ((nv() >= 3 && !mexe(['pago', 'pix', 'cpf'])) || (nv() >= 2 && !mexe(['pago', 'diaria', 'extra', 'pix', 'cpf']))))) && anotado('projects/' + p + '/people/' + c);
+        // Item 23: pessoa do inventário só é retirada (ret); ninguém exclui (nem o Administrador do app).
+        allow delete: if false;
+        function ativo() { return resource.data.get('ret', false) != true; }
+        function retira() { return nv() >= 2 && ativo() && so(['ret', 'retEm', 'retPor', 'retMot', 'hist']) && request.resource.data.ret == true && request.resource.data.retPor == eu() && request.resource.data.retEm == request.time && request.resource.data.retMot is string && request.resource.data.retMot.size() > 0 && request.resource.data.retMot.size() <= 200; }
+        function reativa() { return nv() >= 3 && !ativo() && so(['ret', 'volEm', 'volPor', 'hist']) && request.resource.data.ret == false && request.resource.data.volPor == eu() && request.resource.data.volEm == request.time; }
       }
       match /issues/{i} {
-        allow read, write: if adm();
+        allow read: if adm();
+        allow write: if adm() && vivo(p);
       }
       // Foto de onde fica cada endereço (botão "Tirar foto" no quadro do endereço).
       match /fotos/{f} {
-        allow read: if nv() >= 1 && projOk(p);
-        allow create, update: if aberto(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu();
-        allow delete: if (aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu());
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create, update: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu() && ate('img', 250000) && ate('nm', 120);
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
+      }
+      // Item 12 (E): imagem inteira das fotos novas, separada do registro da foto (baixada só quando alguém abre a foto).
+      // Mesmas permissões das fotos; só a imagem (img) e quem tirou (by).
+      match /fotos_img/{f} {
+        allow read: if nv() >= 1 && projOk(p) && veArq(p);
+        allow create: if aberto(p) && vivo(p) && nv() >= 1 && !visitante() && request.resource.data.by == eu()
+          && request.resource.data.keys().hasOnly(['img', 'by']) && request.resource.data.img is string && request.resource.data.img.size() <= 250000;
+        allow delete: if vivo(p) && ((aberto(p) && nv() >= 2) || (verificado() && resource.data.by == eu()));
       }
       match /posts/{id} {
-        allow read: if nv() >= 2 || (nv() >= 1 && projOk(p) && (resource.data.kind == 'msg' || resource.data.by == eu() || resource.data.get('para', '') == eu()));
-        allow create: if aberto(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu();
-        allow update: if aberto(p) && (nv() >= 3 || (nv() >= 1 && so(['rx'])));
-        allow delete: if nv() >= 3 || (verificado() && resource.data.by == eu());
+        // Feedback privado (kind 'fb'): só quem mandou, quem recebe e o administrador. Feedback "Para: Coordenação"
+        // (sem destinatário): também a coordenação. As outras conversas continuam como antes.
+        // Na leitura, os campos são lidos direto (sem .get), para o banco recusar listas que poderiam trazer feedback alheio.
+        allow read: if veArq(p) && (adm()
+          || (nv() >= 1 && projOk(p) && (resource.data.by == eu() || resource.data.para == eu()))
+          || (resource.data.kind != 'fb' && (nv() >= 2 || (nv() >= 1 && projOk(p) && resource.data.kind == 'msg' && !visitante())))
+          || (resource.data.kind == 'fb' && resource.data.para == '' && nv() >= 3));
+        allow create: if aberto(p) && vivo(p) && nv() >= 1 && projOk(p) && request.resource.data.by == eu()
+          && (!visitante() || (request.resource.data.get('kind', '') == 'vis' && request.resource.data.get('para', '') == ''))
+          && ate('text', 4000) && ate('img', 250000) && ate('aud', 250000) && ate('nm', 120) && ate('stk', 60) && lista('fts', 5, 250000);
+        allow update: if aberto(p) && vivo(p) && (adm()
+          || (resource.data.get('kind', '') != 'fb' && (nv() >= 3 || (nv() >= 1 && !visitante() && so(['rx']))))
+          || (resource.data.get('kind', '') == 'fb' && request.resource.data.get('kind', '') == 'fb'
+              && (resource.data.by == eu() || resource.data.get('para', '') == eu() || (resource.data.get('para', '') == '' && nv() >= 3))
+              && ((!visitante() && so(['rx'])) || nv() >= 3)));
+        allow delete: if vivo(p) && (adm() || (verificado() && resource.data.by == eu())
+          || (nv() >= 3 && (resource.data.get('kind', '') != 'fb' || resource.data.get('para', '') == '')));
+        // Mensagens muito antigas sem o campo kind: só o Administrador completa o kind, uma vez e sem mexer em mais nada
+        // ("msg", ou "fb" se a mensagem tinha destinatário). Vale também com o inventário fechado (não em inventário arquivado).
+        allow update: if vivo(p) && adm() && !('kind' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kind'])
+          && request.resource.data.kind == (resource.data.get('para', '') != '' ? 'fb' : 'msg');
       }
+    }
+    // Item 10: registro de cada arquivamento, restauração e revisão de inventário (quem, hora do servidor, motivo).
+    match /arquivo_inv/{a} {
+      allow read: if adm();
+      allow create: if adm() && request.resource.data.uid == eu() && request.resource.data.em == request.time
+        && request.resource.data.acao in ['arquivar', 'restaurar', 'revisar'] && motOk(request.resource.data.mot)
+        && request.resource.data.keys().hasOnly(['acao', 'pid', 'inv', 'data', 'mot', 'uid', 'nome', 'em']);
+      allow update, delete: if false;
+    }
+    // Item 10: prazo de revisão dos inventários arquivados (em meses). Nada é apagado sozinho.
+    match /config/retencao {
+      allow read: if adm();
+      allow write: if adm() && request.resource.data.meses is int && request.resource.data.meses >= 1 && request.resource.data.meses <= 120
+        && request.resource.data.por == eu() && request.resource.data.em == request.time;
     }
   }
 }

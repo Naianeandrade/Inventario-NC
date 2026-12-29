@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><script src="firebase-app-compat.js"></script><script src="firebase-firestore-compat.js"></script><script src="saida.js"></script>
+<script>
+firebase.initializeApp({projectId:"demo-saida",apiKey:"x"});const fs=firebase.firestore();fs.useEmulator("127.0.0.1",8089);
+window.CONF=[];window.FALHAS=[];window.NC_AO_CONFLITO=(p,L)=>L.forEach(c=>CONF.push({p,k:c.k,servidor:c.servidor,meu:c.meu}));
+const DEV=new URLSearchParams(location.search).get("d")||"?";
+window.PRONTO=fs.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>{
+ window.DB=NC_SAIDA_BANCO(fs,firebase,{falha:e=>FALHAS.push(e&&e.code)});
+ window.R={};window.PP={};
+ DB.collection("projects/p1/ranges").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());R=o});
+ DB.collection("projects/p1/people").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());PP=o});
+});
+const vis=(o,k1,k2)=>o&&o[k1]?o[k1][k2]:undefined;
+// como o app: grava só o que mudou, com a base que o aparelho via
+window.marca=(rid,n,st)=>{const x=R[rid]||{};const q={st,em:new Date().toISOString(),por:DEV};DB.doc("projects/p1/ranges/"+rid).update({ov:{[n]:st},qm:{[n]:q}},{base:{ov:{[n]:vis(x,"ov",n)},qm:{[n]:vis(x,"qm",n)}}});return true};
+window.campo=(rid,k,v)=>{const x=R[rid]||{};DB.doc("projects/p1/ranges/"+rid).update({[k]:v},{base:{[k]:x[k]}});return true};
+window.pessoa=(cpf,o)=>{DB.doc("projects/p1/people/"+cpf).update(o);return true};
+window.escala=cpf=>{DB.doc("projects/p1/people/"+cpf).set({nome:"P"+cpf,cpf,ent:"",sai:"",extra:0,pago:""},{seNaoExiste:true});return true};
+window.fila=()=>DB.fila.total();
+</script>

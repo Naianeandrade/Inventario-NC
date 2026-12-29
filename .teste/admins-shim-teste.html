@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<!-- Item 21: abre o shim.js de verdade contra o emulador local (Auth + Firestore). Nunca o Firebase de verdade. -->
+<script src="firebase-app-compat.js"></script><script src="firebase-auth-compat.js"></script><script src="firebase-firestore-compat.js"></script>
+<script>
+// liga no emulador antes do shim usar o banco
+(function(){const fs0=firebase.firestore,au0=firebase.auth;let f=null,a=null;
+firebase.firestore=function(){if(!f){f=fs0.apply(this,arguments);f.useEmulator("127.0.0.1",8089);const st=f.settings.bind(f);f.settings=o=>st(Object.assign({},o,{host:"127.0.0.1:8089",ssl:false}))}return f};Object.assign(firebase.firestore,fs0);
+firebase.auth=function(){if(!a){a=au0.apply(this,arguments);a.useEmulator("http://127.0.0.1:9099",{disableWarnings:true})}return a};Object.assign(firebase.auth,au0);})();
+</script>
+<script src="config.js"></script><script>window.NC_CONFIG.firebase.projectId="demo-nc";window.NC_CONFIG.firebase.apiKey="fake-key";</script>
+<script src="shim.js"></script>
+<script>
+window.entra=async(email,senha)=>{await firebase.auth().signInWithEmailAndPassword(email,senha);const us=await window.claude.use("user");return{nivel:window.NC_NIVEL,admin:!!window.NC_EH_ADMIN,dono:await us.isOwner()}};
+</script></body></html>

@@ -20,8 +20,19 @@
   firebase.initializeApp(F);
   var fs = firebase.firestore();
   fs.settings({ ignoreUndefinedProperties: true, cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
-  var persist = fs.enablePersistence({ synchronizeTabs: true }).catch(function () {});
+  // Item 11: se a última saída não conseguiu apagar a cópia do aparelho, apaga agora, antes de carregar qualquer dado.
+  // Também: abrindo sem ninguém conectado, apaga a cópia que sobrou de uma conta anterior antes de a próxima pessoa entrar.
   var auth = firebase.auth();
+  var LIMPA = window.NC_LIMPEZA;
+  var contaNaAbertura = new Promise(function (r) { var des = auth.onAuthStateChanged(function (u) { des(); r(u); }, function () { r(true); }); });
+  var persist = (LIMPA ? LIMPA.naAbertura(fs, { conta: contaNaAbertura, projeto: F.projectId }) : Promise.resolve(true)).then(function (pode) {
+    if (pode) return fs.enablePersistence({ synchronizeTabs: true }).then(function () { return true; }, function () { return false; });
+    return false;
+  }).catch(function () { return false; });
+  // Item 7: acompanha cada gravação até o servidor confirmar (envio.js).
+  var ENV = window.NC_ENVIO || null;
+  // (junção com o item 11) só liga depois de decidir a cópia do aparelho: antes disso o banco não pode ser usado.
+  if (ENV) persist.then(function () { ENV.liga(fs, persist); });
   var admins = (C.admins || []).map(function (s) { return String(s).toLowerCase().trim(); });
 
   /* ---------- aviso de internet ---------- */
@@ -52,7 +63,7 @@
   function erroAuth(e) {
     var c = (e && e.code) || "";
     var M = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "Não existe conta com esse e-mail. Toque em Criar conta.",
-      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+      "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.", "auth/weak-password": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.", "auth/password-does-not-meet-requirements": "Senha fraca. Use pelo menos 8 caracteres, com letras e números.",
       "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos e tente de novo.", "auth/network-request-failed": "Sem internet. Conecte para entrar.",
       "auth/operation-not-allowed": "Entrar com e-mail e senha ainda não foi ativado no Firebase." };
     return M[c] || ("Não foi possível: " + ((e && e.message) || c));
@@ -72,7 +83,7 @@
       tela.style.cssText = "position:fixed;inset:0;z-index:50;background:#09090b;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto";
       document.body.appendChild(tela);
     }
-    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">Controle de Inventário</h1>';
+    var cab = '<img src="logo-app-192.png" alt="NC Inventário" width="96" height="96" style="border-radius:20px;box-shadow:0 0 0 2px #cfae6b"><h1 style="font-size:22px;margin:14px 0 4px">NC Inventário</h1>';
     var h;
     if (modo === "criar") {
       h = cab + '<div style="color:#9ca3af">Criar conta</div>' +
@@ -81,7 +92,7 @@
         '<input id="ncFoto" type="file" accept="image/*" capture="user" style="display:none"></label>' +
         '<input id="ncNome" placeholder="Seu nome completo" autocomplete="name" style="' + CSSI + '">' +
         '<input id="ncEmail" type="email" placeholder="E-mail" autocomplete="email" style="' + CSSI + '">' +
-        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password" style="' + CSSI + '">' +
+        '<input id="ncSenha" type="password" placeholder="Senha (mínimo 8 caracteres, com letra e número)" autocomplete="new-password" style="' + CSSI + '">' +
         '<input id="ncSenha2" type="password" placeholder="Repita a senha" autocomplete="new-password" style="' + CSSI + '">' +
         '<button id="ncCriar" style="' + CSSB + '">Criar conta</button>' +
         '<div style="margin-top:10px"><button id="ncVoltar" style="' + CSSL + '">Já tenho conta · Entrar</button></div>';
@@ -118,7 +129,8 @@
       var nome = el("ncNome").value.trim(), em = el("ncEmail").value.trim(), se = el("ncSenha").value, se2 = el("ncSenha2").value;
       if (!nome) return msgL("Digite seu nome.");
       if (!em) return msgL("Digite seu e-mail.");
-      if (se.length < 6) return msgL("A senha precisa ter pelo menos 6 caracteres.");
+      // Item 15 (dez/2026): conta nova precisa de senha com 8 ou mais caracteres, com letras e números. Quem já tem conta entra como antes.
+      if (se.length < 8 || !/[A-Za-zÀ-ÿ]/.test(se) || !/[0-9]/.test(se)) return msgL("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
       if (se !== se2) return msgL("As duas senhas não são iguais.");
       if (!navigator.onLine) return msgL("Conecte na internet para criar a conta.");
       try { if (fotoNova) localStorage.setItem("nc-foto-pend", fotoNova); } catch (e) {}
@@ -176,26 +188,40 @@
   function checaAcesso(u) {
     var em = String(u.email || "").toLowerCase(), chave = "nc-ok-" + u.uid, liberou = false;
     function libera() { if (espera) espera.style.display = "none"; if (!liberou) { liberou = true; resolveAcc(); } }
-    if (ehAdmin(u)) { window.NC_NIVEL = 4; window.NC_VER = false; window.NC_LOJAS = []; return libera(); }
-    // Quem só visualiza: guarda as lojas liberadas para abrir rápido (e sem internet).
-    var chVL = "nc-vl-" + u.uid, vl = null;
-    function usaVL(x) { vl = x; window.NC_VER = x.charAt(0) === "1"; try { window.NC_LOJAS = JSON.parse(x.slice(1)); } catch (e) { window.NC_LOJAS = []; } }
-    try { var vc = localStorage.getItem(chVL); usaVL(vc || ((localStorage.getItem("nc-ver") === "1" ? "1" : "0") + "[]")); } catch (e) { usaVL("0[]"); }
-    try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
-    var pediu = false;
-    fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
-      if (s.exists) {
-        var dd = s.data() || {}, nv = Math.min(4, Math.max(1, +dd.nivel || 1));
-        var nvl = (dd.ver && nv < 2 ? "1" : "0") + JSON.stringify(Array.isArray(dd.lojas) ? dd.lojas : []);
-        try { localStorage.setItem(chave, String(nv)); localStorage.setItem(chVL, nvl); localStorage.setItem("nc-ver", nvl.charAt(0)); } catch (e) {}
-        if (liberou && (window.NC_NIVEL !== nv || vl !== nvl)) { location.reload(); return; }
-        window.NC_NIVEL = nv; usaVL(nvl); libera(); return;
-      }
-      if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
-      try { localStorage.removeItem(chave); } catch (e) {}
-      mostraEspera(u, false);
-      if (!pediu) { pediu = true; var fp = ""; try { fp = localStorage.getItem("nc-foto-pend") || ""; } catch (e) {} fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, foto: fp, em: new Date().toISOString() }).catch(function () {}); }
-    }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
+    // Item 21: os administradores fixos não ficam mais escritos no app (config.js é público). Cada um tem um
+    // documento admins/{e-mail} criado no console do Firebase; a pessoa só consegue ler o próprio.
+    var chA = "nc-adm-" + u.uid, admCache = false;
+    function viraAdm() { window.NC_EH_ADMIN = true; window.NC_NIVEL = 4; window.NC_VER = false; window.NC_LOJAS = []; libera(); }
+    if (ehAdmin(u)) return viraAdm();
+    try { admCache = localStorage.getItem(chA) === "1"; } catch (e) {}
+    if (admCache) viraAdm();
+    fs.doc("admins/" + em).get().then(function (s) {
+      if (s.exists) { try { localStorage.setItem(chA, "1"); } catch (e) {} if (!admCache) viraAdm(); return; }
+      try { localStorage.removeItem(chA); } catch (e) {}
+      if (admCache) { location.reload(); return; }
+      segue();
+    }, function () { if (!admCache) segue(); });
+    function segue() {
+      // Quem só visualiza: guarda as lojas liberadas para abrir rápido (e sem internet).
+      var chVL = "nc-vl-" + u.uid, vl = null;
+      function usaVL(x) { vl = x; window.NC_VER = x.charAt(0) === "1"; try { window.NC_LOJAS = JSON.parse(x.slice(1)); } catch (e) { window.NC_LOJAS = []; } }
+      try { var vc = localStorage.getItem(chVL); usaVL(vc || ((localStorage.getItem("nc-ver") === "1" ? "1" : "0") + "[]")); } catch (e) { usaVL("0[]"); }
+      try { var nvc = +localStorage.getItem(chave); if (nvc) { window.NC_NIVEL = nvc; libera(); } } catch (e) {}
+      var pediu = false;
+      fs.doc("acesso/" + em).onSnapshot({ includeMetadataChanges: true }, function (s) {
+        if (s.exists) {
+          var dd = s.data() || {}, nv = Math.min(4, Math.max(1, +dd.nivel || 1));
+          var nvl = (dd.ver && nv < 2 ? "1" : "0") + JSON.stringify(Array.isArray(dd.lojas) ? dd.lojas : []);
+          try { localStorage.setItem(chave, String(nv)); localStorage.setItem(chVL, nvl); localStorage.setItem("nc-ver", nvl.charAt(0)); } catch (e) {}
+          if (liberou && (window.NC_NIVEL !== nv || vl !== nvl)) { location.reload(); return; }
+          window.NC_NIVEL = nv; usaVL(nvl); libera(); return;
+        }
+        if (s.metadata.fromCache) { if (!liberou) mostraEspera(u, !navigator.onLine); return; }
+        try { localStorage.removeItem(chave); } catch (e) {}
+        mostraEspera(u, false);
+        if (!pediu) { pediu = true; var fp = ""; try { fp = localStorage.getItem("nc-foto-pend") || ""; } catch (e) {} fs.doc("pedidos/" + u.uid).set({ nome: u.displayName || "", email: em, foto: fp, em: new Date().toISOString() }).catch(function () {}); }
+      }, function () { if (!liberou) mostraEspera(u, !navigator.onLine); });
+}
   }
 
   /* ---------- confirmação de e-mail (contas com e-mail e senha) ---------- */
@@ -250,14 +276,31 @@
     }
     if (u) {
       if (tela) tela.style.display = "none"; resolveUser(u);
-      if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); });
+      if (DB && DB.fila) DB.fila.roda(); // item 8: envia o que ficou guardado desta conta
+      // Item 11: só lê o banco depois de decidir se a cópia do aparelho pode ser ligada.
+      persist.then(function () { if (document.body) checaAcesso(u); else document.addEventListener("DOMContentLoaded", function () { checaAcesso(u); }); });
     }
     else {
       if (document.body) mostraLogin();
       else document.addEventListener("DOMContentLoaded", function () { mostraLogin(); });
     }
   });
-  window.NC_SAIR = function () { auth.signOut().then(function () { location.reload(); }); };
+  /* Item 11: sair confere se ficou algo sem enviar, desliga o aviso deste aparelho e apaga os dados guardados nele. */
+  window.NC_SAIR = function () {
+    if (!LIMPA) { auth.signOut().then(function () { location.reload(); }); return; }
+    var tempo = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    LIMPA.sair({
+      fs: fs, auth: auth,
+      pergunta: function (t, o) { return window.NC_PERG ? window.NC_PERG(t, o) : Promise.resolve(false); },
+      aguardando: LIMPA.janelaEspera,
+      aviso: function (t) { var e = el("er"); if (e) { e.textContent = t; e.style.display = "block"; e.style.background = "#3b2f0a"; e.style.color = "#f5b400"; } },
+      antesDeSair: function () {
+        var tk = ""; try { tk = localStorage.getItem("nc-push-tk") || ""; } catch (e) {}
+        return tk ? Promise.race([fs.doc("avisos/" + tk).delete(), tempo(3000)]) : null;
+      },
+      recarrega: function () { location.reload(); }
+    });
+  };
 
   /* ---------- banco: mesma interface que o app já usa ---------- */
   function simples(v) { return v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype; }
@@ -270,33 +313,99 @@
     return out;
   }
   function falha(e) {
-    var m = (e && e.code === "permission-denied") ? "Sem permissão para salvar. Confira se você entrou com a conta certa." : ("Não foi possível salvar: " + (e && e.message || e));
-    mostraErro(m);
+    var m = (e && e.code === "permission-denied") ? "Não foi salvo: sem permissão para esta alteração. Confira se você entrou com a conta certa." : ("Não foi salvo: " + (e && e.message || e));
+    // Aviso fixo: só some quando a pessoa toca nele (o app escuta NC_ENVIO e mostra o aviso).
+    if (!ENV) mostraErro(m);
   }
+  // Grava e acompanha até o servidor confirmar. Não trava a tela: a promessa devolvida termina na hora.
+  function grava(cam, p) { if (ENV) ENV.acompanha(cam, p).catch(falha); else p.catch(falha); return Promise.resolve(); }
   function colRef(q) { return { where: function (f, o, v) { return colRef(q.where(f, o, v)); }, onSnapshot: function () { return q.onSnapshot.apply(q, arguments); } }; }
-  var DB = {
+  // Item 8: gravação conferida campo a campo (saida.js). Sem o arquivo, segue o jeito antigo.
+  var DB = window.NC_SAIDA_BANCO ? null : {
     collection: function (p) { return colRef(fs.collection(p)); },
     doc: function (p) {
       var r = fs.doc(p);
+      var conta = function (n) { if (USO) USO.grava(n); };
       return {
-        set: function (o) { r.set(o).catch(falha); return Promise.resolve(); },
+        set: function (o) { return grava(p, r.set(o)); },
         update: function (o) {
           var a = achata(o, [], []); if (!a.length) return Promise.resolve();
-          r.update.apply(r, a).catch(falha); return Promise.resolve();
+          return grava(p, r.update.apply(r, a));
         },
-        delete: function () { r.delete().catch(falha); return Promise.resolve(); },
+        delete: function () { return grava(p, r.delete()); },
         onSnapshot: function () { return r.onSnapshot.apply(r, arguments); }
       };
+    },
+    /* item 20: grava a alteração e o registro do histórico juntos (ou nenhum dos dois) */
+    lote: function (ops) {
+      var b = fs.batch();
+      ops.forEach(function (x) {
+        var r = fs.doc(x.p);
+        if (x.t === "del") b.delete(r);
+        else if (x.t === "set") b.set(r, x.o);
+        else { var a = achata(x.o, [], []); if (a.length) b.update.apply(b, [r].concat(a)); }
+      });
+      b.commit().catch(falha); return Promise.resolve();
     }
+  };
+  if (!DB) DB = window.NC_SAIDA_BANCO(fs, firebase, { falha: falha, chave: "nc-saida-v1", uid: function () { return auth.currentUser ? auth.currentUser.uid : ""; } });
+  // Item 12 (junto com os itens 7 e 8): as escutas e gravações passam pelo contador de consumo (uso.js), quando ele existe,
+  // e o sinal de presença grava direto, sem aviso de erro (responde false se o servidor recusar).
+  var USO = window.NC_USO;
+  (function () {
+    var col0 = DB.collection, doc0 = DB.doc, lote0 = DB.lote;
+    function embCol(c, chave) {
+      return {
+        where: function (f, o, v) { return embCol(c.where(f, o, v), chave + "|" + f + o + JSON.stringify(v)); },
+        onSnapshot: function () {
+          if (!USO) return c.onSnapshot.apply(c, arguments);
+          return USO.escuta(chave, false, function (a) { return c.onSnapshot.apply(c, a); }, arguments);
+        }
+      };
+    }
+    DB.collection = function (p) { return embCol(col0.call(DB, p), "c:" + p); };
+    DB.doc = function (p) {
+      var d = doc0.call(DB, p), r = fs.doc(p);
+      return {
+        set: function (o, opt) { if (USO) USO.grava(); return d.set(o, opt); },
+        update: function (o, opt) { if (USO) USO.grava(); return d.update(o, opt); },
+        delete: function () { if (USO) USO.apaga(); return d.delete(); },
+        sinal: function (o) { if (USO) USO.grava(); return r.set(o).then(function () { return true; }, function () { return false; }); },
+        onSnapshot: function () {
+          if (!USO) return d.onSnapshot.apply(d, arguments);
+          return USO.escuta("d:" + p, true, function (a) { return d.onSnapshot.apply(d, a); }, arguments);
+        }
+      };
+    };
+    if (lote0) DB.lote = function (ops) { if (USO) ops.forEach(function (x) { if (x.t === "del") USO.apaga(); else USO.grava(); }); return lote0.call(DB, ops); };
+  })();
+  // Cópia de segurança (só Administrador): lê uma coleção inteira direto do servidor.
+  DB.ler = function (p) {
+    return fs.collection(p).get({ source: "server" }).then(function (sn) {
+      return sn.docs.map(function (d) { return { id: d.id, data: d.data() }; });
+    });
+  };
+  // Registra quem baixou a cópia. A hora é a do servidor. Devolve o erro de verdade (não só o aviso na tela).
+  DB.registraCopia = function (o) {
+    var u = auth.currentUser; if (!u) return Promise.reject(new Error("Entre de novo na conta."));
+    return fs.collection("copias").add({ uid: u.uid, email: String(u.email || "").toLowerCase(), nome: String(o.nome || "").slice(0, 80),
+      em: firebase.firestore.FieldValue.serverTimestamp(), docs: +o.docs || 0, bytes: +o.bytes || 0, app: String(o.app || "").slice(0, 20), sha: String(o.sha || "") });
   };
   function ehAdmin(u) { return admins.indexOf(String(u.email || "").toLowerCase()) >= 0; }
   var USER = {
     me: function () { return userReady.then(function (u) { return { id: u.uid, name: u.displayName || u.email || "", email: String(u.email || "").toLowerCase() }; }); },
-    isOwner: function () { return userReady.then(ehAdmin); },
-    canEdit: function () { return userReady.then(ehAdmin); },
+    isOwner: function () { return userReady.then(function (u) { return accReady.then(function () { return !!window.NC_EH_ADMIN || ehAdmin(u); }); }); },
+    canEdit: function () { return userReady.then(function (u) { return accReady.then(function () { return !!window.NC_EH_ADMIN || ehAdmin(u); }); }); },
     can: function () { return Promise.resolve(true); },
     nivel: function () { return accReady.then(function () { return window.NC_NIVEL || 1; }); }
   };
+  // Soma o consumo estimado deste aparelho no total do dia (uso/{dia}); se o servidor recusar (regras antigas), tenta depois.
+  if (USO) USO.liga(function (d, m, x) {
+    if (!auth.currentUser) return false;
+    var inc = firebase.firestore.FieldValue.increment;
+    return fs.doc("uso/" + d).set({ m: m, l: inc(x.l), g: inc(x.g), e: inc(x.e), b: inc(x.b) }, { merge: true }).then(function () { return true; }, function () { return false; });
+  });
+
   window.claude = {
     use: function (k) {
       return persist.then(function () { return userReady; }).then(function () { return accReady; }).then(function () {
