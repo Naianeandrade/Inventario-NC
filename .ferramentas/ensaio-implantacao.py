@@ -16,7 +16,7 @@ if MODO not in ("antigo", "novo", "retorno"):
     print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   novo   (ou)   retorno"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
 SHA_NOVO = "f90f599aff3893dc7cc6d58413ff3868a050e05d"   # versão integrada das correções (nc-v121, com a correção A8)
 SHA_ANTIGO = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"  # app de hoje da produção (main, nc-v80)
-SHA_RETORNO = "d09bc7734a296e7a6325d780cf1b98f22909d85d"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
+SHA_RETORNO = "d0bdc53bc00a86878ed591b97c05031332400dba"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
 SHA = {"novo": SHA_NOVO, "antigo": SHA_ANTIGO, "retorno": SHA_RETORNO}[MODO]
 VERSAO = {"novo": "nc-v121", "antigo": "nc-v80", "retorno": "nc-v80-retorno"}[MODO]
 # Regras antigas: as de hoje (main), com a lista de administradores trocada pela administradora FICTÍCIA de teste. Nada mais muda.
@@ -76,7 +76,7 @@ MANIFESTO_RETORNO = {k: v for k, v in MANIFESTO_ANTIGO.items() if k != "firestor
 MANIFESTO_RETORNO.update({
     "index.html": "bb22ef4558e1c8cbf13e7a48af40bf91e3e054f0642b0a5311dd106fef7546c1",
     "sw.js": "0ce665fcea138fd0284a5da5c2e3b0f38249b9befedf505cb3ea5461018bb568",
-    "retorno.js": "e48d00bda51f8b7f5346776b8d8563e2be4e0eac95c6f2e502f2f159ab032844",
+    "retorno.js": "9699eedae6bcd93825aa8a3816d20aa5cba28cddc489cf4c52bad625994a2002",
 })
 MANIFESTO = {"novo": MANIFESTO_NOVO, "antigo": MANIFESTO_ANTIGO, "retorno": MANIFESTO_RETORNO}[MODO]
 # Contas FICTÍCIAS de teste (domínio example.com, reservado: nenhum e-mail real). Só estas são marcadas como verificadas.
