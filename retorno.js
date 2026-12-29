@@ -5,7 +5,7 @@
    2. "Tirar" pessoa vira "retirar" (com motivo); excluir faixa vira "arquivar" (com registro); nada é apagado.
    3. Gravar o registro inteiro de uma faixa vira gravar só os campos que mudaram (não cobre o trabalho de outro aparelho).
    4. O perfil da equipe não grava mais o e-mail (ele fica no lugar só da administração).
-   5. Inventário arquivado não aparece; pessoa retirada aparece como "(retirado)"; foto nova aparece inteira;
+   5. Inventário arquivado não aparece; pessoa retirada sem registros some e com registros aparece como "(retirado)"; foto nova inteira;
       para o Administrador, o e-mail da equipe aparece na aba Equipe. */
 (function () {
   "use strict";
@@ -107,7 +107,11 @@
   }
   function doc1(col, d) { var x = ajusta(col, d.id, d.data()); return { id: d.id, exists: true, ref: d.ref, metadata: d.metadata, data: function () { return x; } }; }
   function embrulha(col, sn) {
-    var docs = sn.docs.filter(function (d) { return !(col === "projects" && (d.data() || {}).arq === true); }).map(function (d) { return doc1(col, d); });
+    var docs = sn.docs.filter(function (d) { var o = d.data() || {};
+      if (col === "projects" && o.arq === true) return false;
+      // como no app novo: retirado sem ponto, hora extra nem pagamento sai da lista; com registros fica, marcado "(retirado)"
+      if (/^projects\/[^/]+\/people$/.test(col) && o.ret === true && !o.ent && !o.sai && !o.pago && !(+o.extra)) return false;
+      return true; }).map(function (d) { return doc1(col, d); });
     return { docs: docs, empty: !docs.length, size: docs.length, metadata: sn.metadata, forEach: function (f) { docs.forEach(f); }, docChanges: function () { return []; } };
   }
   function extras(col, sn, reemite) {
