@@ -1,32 +1,36 @@
 #!/usr/bin/env python3
 # ENSAIO da implantação e da reversão, SÓ no projeto de testes nc-inventario-teste, com a sua conta do Cloud Shell.
 #   python3 ensaio-implantacao.py antigo  -> põe no site de TESTE o app e as regras de HOJE da produção (nc-v80), como ponto de partida
-#                                            (e também é a REVERSÃO: volta app e regras antigos juntos)
-#   python3 ensaio-implantacao.py novo    -> a "janela": troca regras e app pela versão nova (nc-v120) juntos, e mede quanto tempo levou
+#                                            NÃO use como reversão depois que a versão nova recebeu dados: as regras antigas deixam mudanças
+#                                            sem histórico e mostram arquivados/retirados como normais. Para reverter, use "retorno".
+#   python3 ensaio-implantacao.py novo    -> a "janela": troca regras e app pela versão nova (nc-v121) juntos, e mede quanto tempo levou
+#   python3 ensaio-implantacao.py retorno -> REVERSÃO SEGURA: volta o app de hoje (nc-v80) com a "ponte" retorno.js e MANTÉM as regras novas
+#                                            (nada fica sem histórico, arquivado/retirado continuam protegidos, ponto e cadastro não travam)
 # Não cria chave, não mexe na produção (inventario-nc-46116), não apaga nada, não liga cobrança.
 # Só muda alguma coisa depois que você digitar PUBLICAR.
 import gzip, hashlib, io, json, os, re, subprocess, sys, tarfile, time, urllib.error, urllib.request
 
 P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
 MODO = sys.argv[1] if len(sys.argv) > 1 else ""
-if MODO not in ("antigo", "novo"):
-    print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   python3 ensaio-implantacao.py novo"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
-SHA_NOVO = "a4c6097eab5fe1d38e6182b43ac55f999f39dc29"   # versão integrada das correções (nc-v120)
+if MODO not in ("antigo", "novo", "retorno"):
+    print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   novo   (ou)   retorno"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
+SHA_NOVO = "f90f599aff3893dc7cc6d58413ff3868a050e05d"   # versão integrada das correções (nc-v121, com a correção A8)
 SHA_ANTIGO = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"  # app de hoje da produção (main, nc-v80)
-SHA = SHA_NOVO if MODO == "novo" else SHA_ANTIGO
-VERSAO = "nc-v120" if MODO == "novo" else "nc-v80"
+SHA_RETORNO = "d09bc7734a296e7a6325d780cf1b98f22909d85d"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
+SHA = {"novo": SHA_NOVO, "antigo": SHA_ANTIGO, "retorno": SHA_RETORNO}[MODO]
+VERSAO = {"novo": "nc-v121", "antigo": "nc-v80", "retorno": "nc-v80-retorno"}[MODO]
 # Regras antigas: as de hoje (main), com a lista de administradores trocada pela administradora FICTÍCIA de teste. Nada mais muda.
 REGRAS_ANTIGAS_H = "c9dcb8dcae95af93a4449fc94fe65db8c4943323de54f6d30aa37f1f19549604"
 MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "copia.js": "78856cb730b34dd89932a69394405e5f502e1d1b017a431233d8b52f2bbea672",
     "envio.js": "ecd9a08bab6e491452180f8685b3e22a5585654f46bf376e3eea006a69688776",
-    "firestore.rules": "c7a5dea6b1263c27227802d0a6d952530ca2663bb281264da3e76d4e94e6e1f1",
+    "firestore.rules": "fa1a760f77442ed4c76e062c40c816ba2b1a117d1ce316fb72c38d9ef99623c1",
     "fundo-barra.jpg": "f08bb31884a6be9cf4cbc8e0f0d5f3708e88a59058bf9617f97b2a547194249c",
     "fundo-marca.jpg": "439c335709a22b3e6d71c2b75cdb572e5ce5813e76f464b58e9aef5cf48a4e93",
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
     "icon-512.png": "72422db8b6d827e7c05d3635e8f976564129e8e1553a835b66dd78b2b56ea3b5",
     "icon-maskable-512.png": "bc77c0266e0ff9905b3b9cc411797e1f25fc72116603c266ca3fd0670b93454a",
-    "index.html": "2ca322fde42a01a19d6625ced63df7e6af1d22cb3e6258b0cef8d151ac0c605d",
+    "index.html": "ca7e845c6418975536e05948aca8b8f8a03832f247a215b0a8365964db47fd0b",
     "limpa.js": "c4c15439b1bcebb1ed5d6a3eec40524e895f8b78261453bcee19510396a54ac3",
     "logo-app-192.png": "eb7427037c0c590113286b488db69318b8ff196b599d64c0a3fdc7922a26a11f",
     "logo-app.png": "3071f5b0b8ce0022b88f383efa6fc5df62e746fca3d084d218cf86a3b4ac8b57",
@@ -39,9 +43,9 @@ MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "robo-512.png": "7b28703a9d69e75c1f3d400a19a7da742bb9809356a1b083013832a44c103c69",
     "robo-maskable-512.png": "d26f4e7c7c4925a6994122ff5a0478aa0d00f819abbe05340199c7a36d164a05",
     "robo-splash.svg": "f603b47aad36561005541ecbe128f5380e287a4f7328f852206b8c223938de21",
-    "saida.js": "7e3776af062204407608e6f251a5d87ab2f197c323aec0fb63c25fc0402270f0",
+    "saida.js": "7fc43fdeb1a1532cdf0d8076f05d4750375707534266a0d681c20220e277e4a0",
     "shim.js": "b6109f01facd60f97627b04b930d87caaa0af4472fc8563d7da56f9eb283f86b",
-    "sw.js": "0614ef83ade570bcf494033ad716f45a29aa8b2c9d43c7100a87bcc845cfd1e5",
+    "sw.js": "f556b9316da1f3927dc676d7122166886c9a75302f27dc0e07ff9c85c371ef4a",
     "uso.js": "0692397457fcc8c7cb9969278906122baf73fb582fc14f261ce590a0ab822447",
 }
 MANIFESTO_ANTIGO = {  # sha256 dos arquivos do app de hoje (main 3776f0e, nc-v80)
@@ -66,7 +70,15 @@ MANIFESTO_ANTIGO = {  # sha256 dos arquivos do app de hoje (main 3776f0e, nc-v80
     "shim.js": "8bca04b54bcd5f6618fe3ae89b4aba1c4b2324ea00a34f332586f8ff3ba5ab4d",
     "sw.js": "c022cf659a26c5a13d222a16b0f9163f80acfc1ee57b58c08dfaa45c7db95284",
 }
-MANIFESTO = MANIFESTO_NOVO if MODO == "novo" else MANIFESTO_ANTIGO
+# App de retorno = app de hoje com 3 mudanças: index.html carrega retorno.js, sw.js com versão nova (os aparelhos atualizam) e o próprio retorno.js.
+# As regras NÃO vêm desse ramo: no retorno ficam as regras NOVAS (as mesmas da versão nova, conferidas pelo MANIFESTO_NOVO).
+MANIFESTO_RETORNO = {k: v for k, v in MANIFESTO_ANTIGO.items() if k != "firestore.rules"}
+MANIFESTO_RETORNO.update({
+    "index.html": "bb22ef4558e1c8cbf13e7a48af40bf91e3e054f0642b0a5311dd106fef7546c1",
+    "sw.js": "0ce665fcea138fd0284a5da5c2e3b0f38249b9befedf505cb3ea5461018bb568",
+    "retorno.js": "e48d00bda51f8b7f5346776b8d8563e2be4e0eac95c6f2e502f2f159ab032844",
+})
+MANIFESTO = {"novo": MANIFESTO_NOVO, "antigo": MANIFESTO_ANTIGO, "retorno": MANIFESTO_RETORNO}[MODO]
 # Contas FICTÍCIAS de teste (domínio example.com, reservado: nenhum e-mail real). Só estas são marcadas como verificadas.
 CONTAS = {
     "admin": {"email": "nc.teste.admin@example.com", "uid": "iuDbpPMFZVTFP5qK8xXyBQIlMVE2"},
@@ -89,7 +101,7 @@ window.NC_CONFIG = {
   vapidKey: ""
 };
 """
-if MODO == "antigo":  # o app antigo lê os administradores do config.js
+if MODO in ("antigo", "retorno"):  # o app antigo lê os administradores do config.js
     CONFIG_TESTE = CONFIG_TESTE.replace('  vapidKey: ""\n};', '  vapidKey: "",\n  admins: ["nc.teste.admin@example.com"]\n};')
 FASE = "antes"   # antes | durante | depois
 FEITO = []
@@ -106,6 +118,7 @@ def fim(msg):
 # Trava: este comando só fala com o projeto de testes, com o site de teste e com o GitHub (para baixar a versão).
 PERMITIDOS = (
     f"https://codeload.github.com/Naianeandrade/Inventario-NC/tar.gz/{SHA}",
+    f"https://codeload.github.com/Naianeandrade/Inventario-NC/tar.gz/{SHA_NOVO}",  # no retorno, só para as regras novas
     f"https://cloudresourcemanager.googleapis.com/v1/projects/{P}",
     f"https://firestore.googleapis.com/v1/projects/{P}/",
     f"https://identitytoolkit.googleapis.com/admin/v2/projects/{P}/",
@@ -155,19 +168,25 @@ if s != 200 or d.get("projectNumber") != N: fim(f"não consegui confirmar o proj
 print(f"ok   projeto de testes {P} ({N})")
 
 print("== 2. Baixando a versão integrada ==")
-try:
-    with urllib.request.urlopen(url(f"https://codeload.github.com/Naianeandrade/Inventario-NC/tar.gz/{SHA}"), timeout=120) as r: tgz = r.read()
-except Exception as e: fim("não consegui baixar a versão do GitHub: " + str(e))
-arqs = {}
-try:
-    with tarfile.open(fileobj=io.BytesIO(tgz)) as t:
-        for m in t.getmembers():
-            nome = m.name.split("/", 1)[1] if "/" in m.name else ""
-            if nome in MANIFESTO and m.isfile(): arqs[nome] = t.extractfile(m).read()
-except Exception: fim("o arquivo baixado do GitHub está corrompido ou não é o que o Claude testou.")
-for nome, h in MANIFESTO.items():
-    if nome not in arqs or hashlib.sha256(arqs[nome]).hexdigest() != h: fim(f"o arquivo {nome} não é igual ao que o Claude testou.")
-regras = arqs.pop("firestore.rules").decode()
+def baixa(sha, manifesto):
+    try:
+        with urllib.request.urlopen(url(f"https://codeload.github.com/Naianeandrade/Inventario-NC/tar.gz/{sha}"), timeout=120) as r: tgz = r.read()
+    except Exception as e: fim("não consegui baixar a versão do GitHub: " + str(e))
+    a = {}
+    try:
+        with tarfile.open(fileobj=io.BytesIO(tgz)) as t:
+            for m in t.getmembers():
+                nome = m.name.split("/", 1)[1] if "/" in m.name else ""
+                if nome in manifesto and m.isfile(): a[nome] = t.extractfile(m).read()
+    except Exception: fim("o arquivo baixado do GitHub está corrompido ou não é o que o Claude testou.")
+    for nome, h in manifesto.items():
+        if nome not in a or hashlib.sha256(a[nome]).hexdigest() != h: fim(f"o arquivo {nome} não é igual ao que o Claude testou.")
+    return a
+arqs = baixa(SHA, MANIFESTO)
+if MODO == "retorno":  # regras novas, da versão nova conferida
+    regras = baixa(SHA_NOVO, {"firestore.rules": MANIFESTO_NOVO["firestore.rules"]})["firestore.rules"].decode()
+else:
+    regras = arqs.pop("firestore.rules").decode()
 if MODO == "antigo":
     regras, n = re.subn(r"email\(\) in \[[^\]]*\]", "email() in ['nc.teste.admin@example.com']", regras)
     if n != 1 or hashlib.sha256(regras.encode()).hexdigest() != REGRAS_ANTIGAS_H: fim("as regras antigas adaptadas para o teste não ficaram iguais às que o Claude conferiu.")
@@ -220,11 +239,11 @@ print("ok   site do app de teste: " + ("existe" if site_ok else "a criar"))
 
 # ---------------- 2. Confirmação ----------------
 print("\nVai fazer, SÓ no projeto de testes nc-inventario-teste:")
-if not regras_ok: print("  - publicar no banco de TESTES as regras " + ("NOVAS" if MODO == "novo" else "ANTIGAS (as de hoje, com a administradora fictícia)") + " (as da produção não mudam)")
+if not regras_ok: print("  - publicar no banco de TESTES as regras " + ("ANTIGAS (as de hoje, com a administradora fictícia)" if MODO == "antigo" else "NOVAS") + " (as da produção não mudam)")
 if pend_contas: print("  - marcar como verificadas as contas fictícias: " + ", ".join(CONTAS[k]["email"] for k in pend_contas))
 if not admin_ok: print(f"  - criar a administradora fictícia {ADMIN_TESTE} em admins")
 if not site_ok: print(f"  - criar o site {P}.web.app")
-print(f"  - publicar o app (versão {VERSAO}, " + ("NOVO" if MODO == "novo" else "ANTIGO, igual ao da produção de hoje") + f") em https://{P}.web.app")
+print(f"  - publicar o app (versão {VERSAO}, " + {"novo": "NOVO", "antigo": "ANTIGO, igual ao da produção de hoje", "retorno": "de RETORNO: o de hoje com a ponte, telas iguais"}[MODO] + f") em https://{P}.web.app")
 print("Nada é apagado. Nenhum dado real é lido ou alterado: só as 5 contas fictícias e a administradora fictícia.")
 print("A produção (inventario-nc-46116), o GitHub e o main não são tocados: o comando é travado para só acessar o projeto de testes.")
 try: r = input("Para continuar, digite PUBLICAR e aperte Enter: ").strip()
@@ -288,13 +307,13 @@ for i in range(24):
     try:
         c1 = urllib.request.urlopen(url(f"https://{P}.web.app/config.js?c={i}"), timeout=20).read().decode()
         c2 = urllib.request.urlopen(url(f"https://{P}.web.app/sw.js?c={i}"), timeout=20).read().decode()
-        if '"nc-inventario-teste"' in c1 and VERSAO in c2: ok = True; break
+        if '"nc-inventario-teste"' in c1 and f'"{VERSAO}"' in c2: ok = True; break
     except Exception: pass
     time.sleep(5)
 print("\n== RESULTADO ==")
 if not ok:
     print(f"PUBLICADO, MAS NÃO CONFIRMADO: o Firebase aceitou, mas em 2 minutos o site ainda não mostrou a versão {VERSAO}.")
     print("Espere alguns minutos e abra https://" + P + ".web.app . Copie este texto e mande para o Claude."); sys.exit(1)
-print(f"PUBLICADO: https://{P}.web.app (versão {VERSAO}, " + ("app e regras NOVOS" if MODO == "novo" else "app e regras ANTIGOS") + ", só no projeto de testes)")
+print(f"PUBLICADO: https://{P}.web.app (versão {VERSAO}, " + {"novo": "app e regras NOVOS", "antigo": "app e regras ANTIGOS", "retorno": "app de RETORNO com as regras NOVAS"}[MODO] + ", só no projeto de testes)")
 print(f"Tempo entre trocar as regras e o app aparecer no ar: {int(time.time() - INICIO)} segundos.")
 print("Avise o Claude: ele faz os testes reais com as contas fictícias antes do próximo passo.")
