@@ -81,9 +81,17 @@ service cloud.firestore {
         allow write: if nv() >= 3;
       }
       match /ranges/{r} {
+        // Situação do endereço (dez/2026): o banco só aceita as três situações do app. Cancelamento não é situação (fica em canc/sit).
+        // Registro antigo com valor fora das três continua podendo ser alterado: só não entra valor errado NOVO.
+        function sitV() { return ['pendente', 'contagem', 'contado']; }
+        function sitOkC() { return (!('cont' in request.resource.data) || request.resource.data.cont in sitV())
+          && (!('ov' in request.resource.data) || (request.resource.data.ov is map && request.resource.data.ov.values().toSet().hasOnly(sitV()))); }
+        function sitOkU() { return (!('cont' in request.resource.data) || request.resource.data.cont in sitV() || request.resource.data.cont == resource.data.get('cont', null))
+          && (!('ov' in request.resource.data) || (request.resource.data.ov is map
+            && request.resource.data.ov.values().toSet().difference(resource.data.get('ov', {}).values().toSet()).hasOnly(sitV()))); }
         allow read: if nv() >= 1 && projOk(p);
-        allow create: if aberto(p) && nv() >= 2;
-        allow update: if aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
+        allow create: if sitOkC() && aberto(p) && nv() >= 2;
+        allow update: if sitOkU() && aberto(p) && (nv() >= 2 || (nv() >= 1 && !visitante() && so(['ov', 'cont', 'qm'])));
         allow delete: if (aberto(p) && nv() >= 3) || adm();
       }
       match /obs/{o} {
