@@ -30,13 +30,13 @@ for(const [nome,dev] of APAR){
   const st=await p.evaluate(n=>{const x=D.r.find(r=>r.id==selX)||{};return (x.ov||{})[n]},n);
   ok(st=='contagem',`${nome}: situação escolhida foi gravada (endereço ${n} = ${st})`);const t3=await mq(12).evaluate(e=>e.getBoundingClientRect().top);
   ok(Math.abs(t3-t2b)<=2,`${nome}: depois de mudar a situação, a grade continua no lugar (${Math.round(t3-t2b)} px)`)}
- // 4) Seleção ativa: marcar e desmarcar não empurra a grade; o quadro vira aviso (sem "Tirar foto")
+ // 4) Seleção ativa: marcar e desmarcar não empurra a grade; visual igual ao de antes
  await p.locator('#mp [data-m="mt"]').click();await p.waitForTimeout(500);
  const s0=await mq(20).evaluate(e=>e.getBoundingClientRect().top);await toque(mq(20));await p.waitForTimeout(500);const s1=await mq(20).evaluate(e=>e.getBoundingClientRect().top);
  await toque(mq(20));await p.waitForTimeout(500);const s2=await mq(20).evaluate(e=>e.getBoundingClientRect().top);
  ok(Math.abs(s1-s0)<=2&&Math.abs(s2-s0)<=2,`${nome}: Seleção ativa: marcar o 1º e desmarcar não pulam a grade (${Math.round(s1-s0)} / ${Math.round(s2-s0)} px)`);
- const card=await p.evaluate(()=>({aviso:/Seleção ativa: os toques marcam/.test(document.querySelector('#mp .dcw').innerText),foto:!!document.querySelector('#mp [data-m="ft"]')}));
- ok(card.aviso&&!card.foto,`${nome}: com Seleção ativa o quadro mostra o aviso e não tem "Tirar foto"`);
+ const card=await p.evaluate(()=>({aviso:!!document.querySelector('#mp .dcsel')||/Seleção ativa: os toques marcam/.test(document.querySelector('#mp').innerText),etq:!!document.querySelector('#mp [data-m="mlb"]')}));
+ ok(!card.aviso&&!card.etq,`${nome}: Seleção ativa com o visual de antes (sem aviso novo; Etiquetas só aparece com endereço marcado)`);
  await toque(mq(21));await toque(mq(22));await p.waitForTimeout(400);
  await p.locator('#mp [data-m="ma"][data-v="contado"]').click().catch(()=>{});await p.waitForTimeout(600);
  const vi=await p.evaluate(()=>{const L=ML().L.filter(e=>e.s!="cancelado");return [L[21],L[22]].map(e=>e.s)});ok(vi.every(v=>v=='contado'),`${nome}: Seleção ativa continua mudando vários de uma vez (${vi.join(', ')})`);
