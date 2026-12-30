@@ -3,7 +3,7 @@
 #   python3 ensaio-implantacao.py antigo  -> põe no site de TESTE o app e as regras de HOJE da produção (nc-v80), como ponto de partida
 #                                            NÃO use como reversão depois que a versão nova recebeu dados: as regras antigas deixam mudanças
 #                                            sem histórico e mostram arquivados/retirados como normais. Para reverter, use "retorno".
-#   python3 ensaio-implantacao.py novo    -> a "janela": troca regras e app pela versão nova (nc-v121) juntos, e mede quanto tempo levou
+#   python3 ensaio-implantacao.py novo    -> a "janela": troca regras e app pela versão nova (nc-v122) juntos, e mede quanto tempo levou
 #   python3 ensaio-implantacao.py retorno -> REVERSÃO SEGURA: volta o app de hoje (nc-v80) com a "ponte" retorno.js e MANTÉM as regras novas
 #                                            (nada fica sem histórico, arquivado/retirado continuam protegidos, ponto e cadastro não travam)
 # Não cria chave, não mexe na produção (inventario-nc-46116), não apaga nada, não liga cobrança.
@@ -14,11 +14,11 @@ P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
 MODO = sys.argv[1] if len(sys.argv) > 1 else ""
 if MODO not in ("antigo", "novo", "retorno"):
     print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   novo   (ou)   retorno"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
-SHA_NOVO = "f90f599aff3893dc7cc6d58413ff3868a050e05d"   # versão integrada das correções (nc-v121, com a correção A8)
+SHA_NOVO = "268babae31b939050688067f1c0f2b21c3e3dc3c"   # versão integrada das correções (nc-v122: A8 + correção do iPhone, PR 49)
 SHA_ANTIGO = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"  # app de hoje da produção (main, nc-v80)
 SHA_RETORNO = "02efd78600df59590fc16625a6d59ae02aed320e"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
 SHA = {"novo": SHA_NOVO, "antigo": SHA_ANTIGO, "retorno": SHA_RETORNO}[MODO]
-VERSAO = {"novo": "nc-v121", "antigo": "nc-v80", "retorno": "nc-v80-retorno"}[MODO]
+VERSAO = {"novo": "nc-v122", "antigo": "nc-v80", "retorno": "nc-v80-retorno"}[MODO]
 # Regras antigas: as de hoje (main), com a lista de administradores trocada pela administradora FICTÍCIA de teste. Nada mais muda.
 REGRAS_ANTIGAS_H = "c9dcb8dcae95af93a4449fc94fe65db8c4943323de54f6d30aa37f1f19549604"
 MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
@@ -30,7 +30,7 @@ MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
     "icon-512.png": "72422db8b6d827e7c05d3635e8f976564129e8e1553a835b66dd78b2b56ea3b5",
     "icon-maskable-512.png": "bc77c0266e0ff9905b3b9cc411797e1f25fc72116603c266ca3fd0670b93454a",
-    "index.html": "ca7e845c6418975536e05948aca8b8f8a03832f247a215b0a8365964db47fd0b",
+    "index.html": "5d1df7672b627ea1e6e6b692759c53d3b1dd9440cd96461d32249921a0f8e422",
     "limpa.js": "c4c15439b1bcebb1ed5d6a3eec40524e895f8b78261453bcee19510396a54ac3",
     "logo-app-192.png": "eb7427037c0c590113286b488db69318b8ff196b599d64c0a3fdc7922a26a11f",
     "logo-app.png": "3071f5b0b8ce0022b88f383efa6fc5df62e746fca3d084d218cf86a3b4ac8b57",
@@ -45,7 +45,7 @@ MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "robo-splash.svg": "f603b47aad36561005541ecbe128f5380e287a4f7328f852206b8c223938de21",
     "saida.js": "7fc43fdeb1a1532cdf0d8076f05d4750375707534266a0d681c20220e277e4a0",
     "shim.js": "b6109f01facd60f97627b04b930d87caaa0af4472fc8563d7da56f9eb283f86b",
-    "sw.js": "f556b9316da1f3927dc676d7122166886c9a75302f27dc0e07ff9c85c371ef4a",
+    "sw.js": "d947f663ac14e753c4cd31d66940e50bc0440bf9254b46a311def8e971ec897a",
     "uso.js": "0692397457fcc8c7cb9969278906122baf73fb582fc14f261ce590a0ab822447",
 }
 MANIFESTO_ANTIGO = {  # sha256 dos arquivos do app de hoje (main 3776f0e, nc-v80)
