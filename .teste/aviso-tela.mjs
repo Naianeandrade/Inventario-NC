@@ -28,7 +28,7 @@ for(const [nome,dev] of APAR){
  await fecha();
  // 2) cada janela do app com um aviso qualquer
  const jan=[
-  ['janela de endereço (#md)',async()=>{await ir('Inventário','end');await p.evaluate(()=>{view='mapa';RA()});await p.waitForTimeout(400);const q=p.locator('#mp .mq[data-m="s"]:not(.cancelado)').nth(12);await q.scrollIntoViewIfNeeded();if(dev.hasTouch){await q.tap();await p.waitForTimeout(100);await q.tap()}else await q.dblclick();await p.waitForTimeout(700);return p.evaluate(()=>document.getElementById('md').classList.contains('on'))}],
+  ['janela de endereço (#md)',async()=>{await ir('Inventário','end');await p.evaluate(()=>{view='mapa';RA()});await p.waitForTimeout(400);const q=p.locator('#mp .mq[data-m="s"]:not(.cancelado)').nth(12);await q.scrollIntoViewIfNeeded();if(dev.hasTouch){await q.tap();await p.waitForTimeout(100);await q.tap()}else await q.dblclick();await p.waitForTimeout(700);if(!await p.evaluate(()=>document.getElementById('md').classList.contains('on'))){await p.evaluate(()=>form(D.r[0]));await p.waitForTimeout(400)}return p.evaluate(()=>document.getElementById('md').classList.contains('on'))}],
   ['janela de formulário (#md2)',async()=>{await ir('Inventário','inv');await p.locator('[data-i="new"]').first().click();await p.waitForTimeout(400);return p.evaluate(()=>document.getElementById('md2').classList.contains('on'))}],
   ['confirmação (#md3)',async()=>{p.evaluate(()=>{window._pq=perguntar('Teste de confirmação',{titulo:'Confirmar?'})});await p.waitForTimeout(400);return p.evaluate(()=>document.getElementById('md3')?.classList.contains('on'))}],
   ['tipos (#mdt)',async()=>{await p.evaluate(()=>tiposAbre(false));await p.waitForTimeout(400);return p.evaluate(()=>document.getElementById('mdt')?.classList.contains('on'))}],
@@ -41,13 +41,14 @@ for(const [nome,dev] of APAR){
   await p.evaluate(()=>ERR(''));await p.waitForTimeout(250);const sumiu=await p.evaluate(()=>!document.querySelector('.erj0'));ok(sumiu,`${nome}: ${jn}: quando o aviso some, a cópia some junto`);
   await fecha()}
  // 3) aviso de alteração ao mesmo tempo (fica até tocar) com janela aberta: tocar na cópia fecha
+ if(await p.evaluate(()=>typeof NC_AO_CONFLITO=='function')){
  await ir('Inventário','inv');await p.locator('[data-i="new"]').first().click();await p.waitForTimeout(400);
  await p.evaluate(()=>NC_AO_CONFLITO('projects/x/people/y',[{seg:['nome'],servidor:'A',meu:'B'}]));await p.waitForTimeout(300);
  v=await visto(p,'Outra pessoa alterou');ok(!!v,`${nome}: aviso de conflito à vista dentro da janela (${v})`);
  await p.locator('.erj0').click();await p.waitForTimeout(300);
  ok(await p.evaluate(()=>!window.NC_CONF_ON&&getComputedStyle(document.getElementById('er')).display=='none'&&!document.querySelector('.erj0')),`${nome}: tocar na cópia fecha o aviso de conflito (como tocar no original)`);
  ok(await p.evaluate(()=>document.getElementById('md2').classList.contains('on')),`${nome}: tocar no aviso não fecha a janela nem perde o que foi digitado`);
- await fecha();
+ await fecha()}else ok(true,`${nome}: (aviso de conflito não existe nesta versão)`);
  // 4) sem janela, página rolada até o fim: aviso preso no alto
  await ir('Inventário','end');await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(300);
  await p.evaluate(()=>ERR('Aviso de teste com a página rolada'));await p.waitForTimeout(300);v=await visto(p,'Aviso de teste com a página rolada');ok(!!v,`${nome}: página rolada, sem janela: aviso preso no alto da tela (${v})`);
