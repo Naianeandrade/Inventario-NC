@@ -14,7 +14,7 @@ P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
 MODO = sys.argv[1] if len(sys.argv) > 1 else ""
 if MODO not in ("antigo", "novo", "retorno"):
     print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   novo   (ou)   retorno"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
-SHA_NOVO = "6596133d02c3a28f94cec6aa16c43a117e6fb4e2"   # versão integrada das correções (nc-v123: A8 + iPhone PR 49 + avisos à vista PR 50)
+SHA_NOVO = "46fcb5828d710233003f2ae222de191650ffcb40"   # versão integrada das correções (nc-v123: A8 + iPhone PR 49 + avisos PR 50 + gráficos PR 51)
 SHA_ANTIGO = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"  # app de hoje da produção (main, nc-v80)
 SHA_RETORNO = "02efd78600df59590fc16625a6d59ae02aed320e"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
 SHA = {"novo": SHA_NOVO, "antigo": SHA_ANTIGO, "retorno": SHA_RETORNO}[MODO]
@@ -30,7 +30,7 @@ MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
     "icon-512.png": "72422db8b6d827e7c05d3635e8f976564129e8e1553a835b66dd78b2b56ea3b5",
     "icon-maskable-512.png": "bc77c0266e0ff9905b3b9cc411797e1f25fc72116603c266ca3fd0670b93454a",
-    "index.html": "6f7c0bac41ce1ca6f688d905de0539e405baf311e89263db00d07d2a7fcfd4c4",
+    "index.html": "e4cac937cedeec10f77acfb17d20c291b1ea7ac96a94168fc8065d444db904fb",
     "limpa.js": "c4c15439b1bcebb1ed5d6a3eec40524e895f8b78261453bcee19510396a54ac3",
     "logo-app-192.png": "eb7427037c0c590113286b488db69318b8ff196b599d64c0a3fdc7922a26a11f",
     "logo-app.png": "3071f5b0b8ce0022b88f383efa6fc5df62e746fca3d084d218cf86a3b4ac8b57",
