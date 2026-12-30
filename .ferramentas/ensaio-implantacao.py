@@ -14,7 +14,7 @@ P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
 MODO = sys.argv[1] if len(sys.argv) > 1 else ""
 if MODO not in ("antigo", "novo", "retorno"):
     print("PARADO: diga o modo: python3 ensaio-implantacao.py antigo   (ou)   novo   (ou)   retorno"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
-SHA_NOVO = "46fcb5828d710233003f2ae222de191650ffcb40"   # versão integrada das correções (nc-v123: A8 + iPhone PR 49 + avisos PR 50 + gráficos PR 51)
+SHA_NOVO = "3e02d676e38353c58974b3049ca4d4f07500166b"   # versão integrada das correções (nc-v123: A8 + iPhone PR 49 + avisos PR 50 + gráficos PR 51 + trava da situação PR 52)
 SHA_ANTIGO = "3776f0e743d76a88f7fadecd9ca727aabc731fb4"  # app de hoje da produção (main, nc-v80)
 SHA_RETORNO = "02efd78600df59590fc16625a6d59ae02aed320e"  # app de hoje + ponte retorno.js (ramo claude/app-retorno)
 SHA = {"novo": SHA_NOVO, "antigo": SHA_ANTIGO, "retorno": SHA_RETORNO}[MODO]
@@ -24,7 +24,7 @@ REGRAS_ANTIGAS_H = "c9dcb8dcae95af93a4449fc94fe65db8c4943323de54f6d30aa37f1f1954
 MANIFESTO_NOVO = {  # sha256 dos arquivos testados nesta versão
     "copia.js": "78856cb730b34dd89932a69394405e5f502e1d1b017a431233d8b52f2bbea672",
     "envio.js": "ecd9a08bab6e491452180f8685b3e22a5585654f46bf376e3eea006a69688776",
-    "firestore.rules": "fa1a760f77442ed4c76e062c40c816ba2b1a117d1ce316fb72c38d9ef99623c1",
+    "firestore.rules": "d1a2ece7606f4935c55e7d373684f299debb2390c5e47fd0956c62bb22f46d89",
     "fundo-barra.jpg": "f08bb31884a6be9cf4cbc8e0f0d5f3708e88a59058bf9617f97b2a547194249c",
     "fundo-marca.jpg": "439c335709a22b3e6d71c2b75cdb572e5ce5813e76f464b58e9aef5cf48a4e93",
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
