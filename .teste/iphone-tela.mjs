@@ -3,7 +3,7 @@
 import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium,devices}=require('playwright');
 const PORTA=process.argv[2]||'8766',URL=`http://localhost:${PORTA}/index.html`;const R=[];const ok=(c,m)=>{R.push((c?'ok  ':'FALHOU ')+m);console.log((c?'ok  ':'FALHOU ')+m)};
 const b=await chromium.launch();
-const APAR=[['iPhone (simulado)',devices['iPhone 13']],['Android (simulado)',devices['Pixel 7']],['notebook',{viewport:{width:1366,height:800}}]];
+const APAR=[['iPhone (simulado)',devices['iPhone 13']],['Android (simulado)',devices['Pixel 7']],['notebook',{viewport:{width:1366,height:800}}],['tablet Samsung em pé',devices['Galaxy Tab S9']],['tablet Samsung deitado',devices['Galaxy Tab S9 landscape']]];
 for(const [nome,dev] of APAR){
  const ctx=await b.newContext(dev);const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
  await p.goto(URL);await p.waitForTimeout(1500);await p.getByText('Carregar exemplo').first().click();await p.waitForTimeout(600);await p.evaluate(()=>SEED());await p.waitForTimeout(900);
@@ -50,5 +50,5 @@ for(const [nome,dev] of APAR){
  ok(tem.every(n=>n>=1),`${nome}: foto ficou em cada endereço escolhido (${[A,B,C].map((a,i)=>a.n+': '+tem[i]).join(', ')})`);
  const total=await p.evaluate(()=>Object.values(FOTOS).reduce((s,l)=>s+l.length,0));ok(total==3,`${nome}: nenhuma foto foi para endereço errado ou repetida (${total} fotos no total)`);
  ok(err.length==0,`${nome}: sem erros de página${err.length?': '+err.slice(0,2).join(' | '):''}`);
- await p.screenshot({path:`/tmp/ip/${nome.split(' ')[0]}-${PORTA}.png`});await ctx.close()}
+ await p.screenshot({path:`/tmp/ip/${nome.replace(/\W+/g,'-')}-${PORTA}.png`});await ctx.close()}
 const f=R.filter(x=>x.startsWith('FALHOU')).length;console.log(`${R.length-f} ok, ${f} falharam`);await b.close();
