@@ -263,15 +263,23 @@ service cloud.firestore {
         allow delete: if false;
       }
       match /ranges/{r} {
+        // Situação do endereço (dez/2026): o banco só aceita as três situações do app. Cancelamento não é situação (fica em canc/sit).
+        // Registro antigo com valor fora das três continua podendo ser alterado: só não entra valor errado NOVO.
+        function sitV() { return ['pendente', 'contagem', 'contado']; }
+        function sitOkC() { return (!('cont' in request.resource.data) || request.resource.data.cont in sitV())
+          && (!('ov' in request.resource.data) || (request.resource.data.ov is map && request.resource.data.ov.values().toSet().hasOnly(sitV()))); }
+        function sitOkU() { return (!('cont' in request.resource.data) || request.resource.data.cont in sitV() || request.resource.data.cont == resource.data.get('cont', null))
+          && (!('ov' in request.resource.data) || (request.resource.data.ov is map
+            && request.resource.data.ov.values().toSet().difference(resource.data.get('ov', {}).values().toSet()).hasOnly(sitV()))); }
         allow read: if nv() >= 1 && projOk(p) && veArq(p);
         // Correção F1: faixa nova não nasce arquivada, a não ser por Coordenação/Administração, em nome próprio e com motivo.
-        allow create: if aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]))
+        allow create: if sitOkC() && aberto(p) && vivo(p) && nv() >= 2 && faixaOk() && (adm() || request.resource.data.get('qmu', {}).keys().hasOnly([request.auth.uid]))
           && (request.resource.data.get('arq', false) != true
             || (nv() >= 3 && request.resource.data.get('arqPor', '') == eu() && motOk(request.resource.data.get('arqMot', ''))));
         // Item 9: faixa não é excluída, é arquivada (arq). Só Coordenação/Administração arquivam ou restauram,
         // em nome próprio e com motivo; faixa arquivada não é alterada por ninguém abaixo disso.
         // Quem marcou cada endereço: qmu[conta][número]. Cada conta só grava a própria parte (item 5).
-        allow update: if aberto(p) && vivo(p) && faixaOk() && (adm() || qmuOk()) && (
+        allow update: if sitOkU() && aberto(p) && vivo(p) && faixaOk() && (adm() || qmuOk()) && (
           (nv() >= 3 && arqOk(p, r))
           || (nv() >= 2 && !mexe(CAMPOS_ARQ()) && resource.data.get('arq', false) != true)
           || (nv() >= 1 && !visitante() && resource.data.get('arq', false) != true && so(['ov', 'cont', 'qm', 'qmu'])));
