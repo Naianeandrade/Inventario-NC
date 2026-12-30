@@ -1,0 +1,23 @@
+// Escala -> Inventariantes: as regras de hoje (firestore.rules do main) aceitam a gravação? Só no emulador local.
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'fs';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
+let ok = 0, falha = 0; const t = async (n, pr) => { try { await pr; ok++; console.log('ok   ' + n) } catch (e) { falha++; console.log('FALHA ' + n + ' :: ' + (e.message || e).slice(0, 120)) } };
+const env = await initializeTestEnvironment({ projectId: 'demo-nc', firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8089 } });
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore();
+  for (const [e, n] of [['coord@x.com', 3], ['lider@x.com', 2], ['inv@x.com', 1]]) await setDoc(doc(d, 'acesso/' + e), { nivel: n });
+  await setDoc(doc(d, 'projects/A'), { nome: 'Loja A' }); await setDoc(doc(d, 'projects/F'), { nome: 'Loja F' }); await setDoc(doc(d, 'projects/F/meta/estado'), { fechado: true });
+  await setDoc(doc(d, 'pessoas/111'), { nome: 'Kátia', cpf: '111', pix: 'k@pix' });
+});
+const ctx = (uid, em) => env.authenticatedContext(uid, { email: em, email_verified: true }).firestore();
+const C = ctx('c', 'coord@x.com'), L = ctx('l', 'lider@x.com'), I = ctx('i', 'inv@x.com'), ADM = ctx('a', 'naianeandrade1720@gmail.com');
+const P = { nome: 'Kátia', cpf: '111', pix: 'k@pix', nasc: '', alerta: true, ent: '', sai: '', extra: 0, pago: '' };
+await t('Coordenação grava o turno', assertSucceeds(setDoc(doc(C, 'escala/e1'), { nome: 'Kátia', uid: '', data: '2026-12-30', ini: '08:00', fim: '17:00', loja: 'A', obs: '', by: 'c', at: 'x' })));
+await t('Coordenação lê o inventário e o estado (conferência no servidor)', assertSucceeds(Promise.all([getDoc(doc(C, 'projects/A/people/111')), getDoc(doc(C, 'projects/A/meta/estado'))])));
+await t('Coordenação coloca a pessoa em Inventariantes (inventário aberto)', assertSucceeds(setDoc(doc(C, 'projects/A/people/111'), P)));
+await t('Administrador também', assertSucceeds(setDoc(doc(ADM, 'projects/A/people/222'), Object.assign({}, P, { cpf: '222' }))));
+await t('inventário fechado recusa', assertFails(setDoc(doc(C, 'projects/F/people/111'), P)));
+await t('Líder não grava turno (igual a hoje)', assertFails(setDoc(doc(L, 'escala/e2'), { nome: 'x' })));
+await t('Inventariante não grava turno nem Inventariantes', Promise.all([assertFails(setDoc(doc(I, 'escala/e3'), { nome: 'x' })), assertFails(setDoc(doc(I, 'projects/A/people/333'), P))]));
+await t('ninguém entra já como pago', assertFails(setDoc(doc(C, 'projects/A/people/444'), Object.assign({}, P, { pago: 'x' }))));
+await env.cleanup(); console.log(`--- ${ok} ok, ${falha} falha(s)`); process.exit(falha ? 1 : 0);
