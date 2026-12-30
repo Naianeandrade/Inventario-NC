@@ -3,7 +3,7 @@
 import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium,devices}=require('playwright');
 const PORTA=process.argv[2]||'8766',URL=`http://localhost:${PORTA}/index.html`;const R=[];const ok=(c,m)=>{R.push((c?'ok  ':'FALHOU ')+m);console.log((c?'ok  ':'FALHOU ')+m)};
 const b=await chromium.launch();
-const APAR=[['iPhone (simulado)',devices['iPhone 13']],['Android (simulado)',devices['Pixel 7']],['notebook',{viewport:{width:1366,height:800}}]];
+const APAR=[['iPhone (simulado)',devices['iPhone 13']],['Android (simulado)',devices['Pixel 7']],['notebook',{viewport:{width:1366,height:800}}],['tablet Samsung em pé',devices['Galaxy Tab S9']],['tablet Samsung deitado',devices['Galaxy Tab S9 landscape']]];
 for(const [nome,dev] of APAR){
  const ctx=await b.newContext(dev);const p=await ctx.newPage();const err=[];p.on('pageerror',e=>err.push(e.message));
  await p.goto(URL);await p.waitForTimeout(1500);await p.getByText('Carregar exemplo').first().click();await p.waitForTimeout(600);await p.evaluate(()=>SEED());await p.waitForTimeout(900);
@@ -30,13 +30,13 @@ for(const [nome,dev] of APAR){
   const st=await p.evaluate(n=>{const x=D.r.find(r=>r.id==selX)||{};return (x.ov||{})[n]},n);
   ok(st=='contagem',`${nome}: situação escolhida foi gravada (endereço ${n} = ${st})`);const t3=await mq(12).evaluate(e=>e.getBoundingClientRect().top);
   ok(Math.abs(t3-t2b)<=2,`${nome}: depois de mudar a situação, a grade continua no lugar (${Math.round(t3-t2b)} px)`)}
- // 4) Seleção ativa: marcar e desmarcar não empurra a grade; o quadro vira aviso (sem "Tirar foto")
+ // 4) Seleção ativa: marcar e desmarcar não empurra a grade; visual igual ao de antes
  await p.locator('#mp [data-m="mt"]').click();await p.waitForTimeout(500);
  const s0=await mq(20).evaluate(e=>e.getBoundingClientRect().top);await toque(mq(20));await p.waitForTimeout(500);const s1=await mq(20).evaluate(e=>e.getBoundingClientRect().top);
  await toque(mq(20));await p.waitForTimeout(500);const s2=await mq(20).evaluate(e=>e.getBoundingClientRect().top);
  ok(Math.abs(s1-s0)<=2&&Math.abs(s2-s0)<=2,`${nome}: Seleção ativa: marcar o 1º e desmarcar não pulam a grade (${Math.round(s1-s0)} / ${Math.round(s2-s0)} px)`);
- const card=await p.evaluate(()=>({aviso:/Seleção ativa: os toques marcam/.test(document.querySelector('#mp .dcw').innerText),foto:!!document.querySelector('#mp [data-m="ft"]')}));
- ok(card.aviso&&!card.foto,`${nome}: com Seleção ativa o quadro mostra o aviso e não tem "Tirar foto"`);
+ const card=await p.evaluate(()=>({aviso:!!document.querySelector('#mp .dcsel')||/Seleção ativa: os toques marcam/.test(document.querySelector('#mp').innerText),etq:!!document.querySelector('#mp [data-m="mlb"]')}));
+ ok(!card.aviso&&!card.etq,`${nome}: Seleção ativa com o visual de antes (sem aviso novo; Etiquetas só aparece com endereço marcado)`);
  await toque(mq(21));await toque(mq(22));await p.waitForTimeout(400);
  await p.locator('#mp [data-m="ma"][data-v="contado"]').click().catch(()=>{});await p.waitForTimeout(600);
  const vi=await p.evaluate(()=>{const L=ML().L.filter(e=>e.s!="cancelado");return [L[21],L[22]].map(e=>e.s)});ok(vi.every(v=>v=='contado'),`${nome}: Seleção ativa continua mudando vários de uma vez (${vi.join(', ')})`);
@@ -50,5 +50,5 @@ for(const [nome,dev] of APAR){
  ok(tem.every(n=>n>=1),`${nome}: foto ficou em cada endereço escolhido (${[A,B,C].map((a,i)=>a.n+': '+tem[i]).join(', ')})`);
  const total=await p.evaluate(()=>Object.values(FOTOS).reduce((s,l)=>s+l.length,0));ok(total==3,`${nome}: nenhuma foto foi para endereço errado ou repetida (${total} fotos no total)`);
  ok(err.length==0,`${nome}: sem erros de página${err.length?': '+err.slice(0,2).join(' | '):''}`);
- await p.screenshot({path:`/tmp/ip/${nome.split(' ')[0]}-${PORTA}.png`});await ctx.close()}
+ await p.screenshot({path:`/tmp/ip/${nome.replace(/\W+/g,'-')}-${PORTA}.png`});await ctx.close()}
 const f=R.filter(x=>x.startsWith('FALHOU')).length;console.log(`${R.length-f} ok, ${f} falharam`);await b.close();
