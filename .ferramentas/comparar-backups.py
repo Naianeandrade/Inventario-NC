@@ -8,6 +8,26 @@
 # O resumo mostra só nomes de coleções e números (CPFs nos caminhos aparecem mascarados): pode mandar para o Claude.
 import getpass, glob, json, os, re, subprocess, sys
 
+def _val(v):
+    if not isinstance(v, dict): return v
+    if "stringValue" in v: return v["stringValue"]
+    if "integerValue" in v: return int(v["integerValue"])
+    if "doubleValue" in v: return float(v["doubleValue"])
+    if "booleanValue" in v: return v["booleanValue"]
+    if "nullValue" in v: return None
+    if "timestampValue" in v: return v["timestampValue"]
+    if "referenceValue" in v: return v["referenceValue"]
+    if "bytesValue" in v: return v["bytesValue"]
+    if "geoPointValue" in v: return v["geoPointValue"]
+    if "mapValue" in v: return {k: _val(x) for k, x in (v["mapValue"].get("fields") or {}).items()}
+    if "arrayValue" in v: return [_val(x) for x in (v["arrayValue"].get("values") or [])]
+    return v
+def plano(d):
+    """o backup guarda o registro como o Firestore entrega ({"fields": {...}, "updateTime": ...}); aqui vira só os valores"""
+    if isinstance(d, dict) and "fields" in d and ("updateTime" in d or "createTime" in d):
+        return {k: _val(x) for k, x in (d.get("fields") or {}).items()}
+    return d
+
 def fim(msg):
     print("\nPARADO: " + msg + "\nNada foi mudado (esta ferramenta só lê os arquivos)."); sys.exit(1)
 
@@ -56,7 +76,8 @@ def main():
         if D is None: fim("o backup de DEPOIS não abriu: senha errada ou arquivo danificado.")
     if A.get("projeto") != D.get("projeto"): fim("os dois backups são de projetos diferentes.")
     if (A.get("feito_em") or "") >= (D.get("feito_em") or ""): fim("o primeiro arquivo precisa ser o MAIS VELHO (o de antes).")
-    da, dd = A["documentos"], D["documentos"]
+    ra, rd = A["documentos"], D["documentos"]
+    da = {n: plano(d) for n, d in ra.items()}; dd = {n: plano(d) for n, d in rd.items()}  # compara os VALORES (a hora da última gravação fica à parte)
     sumiu = sorted(set(da) - set(dd)); novo = sorted(set(dd) - set(da))
     mudou = sorted(n for n in set(da) & set(dd) if json.dumps(da[n], sort_keys=True) != json.dumps(dd[n], sort_keys=True))
     L = [f"Projeto {A.get('projeto')}: antes {len(da)} registros ({A.get('feito_em')}), depois {len(dd)} ({D.get('feito_em')})"]
@@ -68,12 +89,14 @@ def main():
     L.append("")
     L.append(("OK   nenhum registro sumiu" if not sumiu else f"ATENÇÃO: {len(sumiu)} registro(s) SUMIRAM:"))
     L += ["       " + mascara(n) for n in sumiu]
+    regrav = sorted(n for n in set(da) & set(dd) if n not in mudou and json.dumps(ra[n], sort_keys=True) != json.dumps(rd[n], sort_keys=True))
+    if regrav: L.append(f"Regravados sem mudar nenhum valor (só a hora da gravação mudou): {len(regrav)}: " + ", ".join(sorted({colecao(n) for n in regrav})))
     if mudou:
         L.append(f"Mudaram {len(mudou)} registro(s) (o esperado são só os que você mexeu no roteiro):")
         L += ["       " + mascara(n) for n in mudou]
     ia, idd = invalidos(da), invalidos(dd)
     iguais = [n for n in ia if n in dd and json.dumps(dd[n], sort_keys=True) == json.dumps(ia[n], sort_keys=True)]
-    L.append(f"Endereços com situação fora das 3 válidas (ou sem situação): antes {len(ia)}, depois {len(idd)}; iguais ao de antes: {len(iguais)} de {len(ia)}")
+    L.append(f"Endereços com situação fora das 3 válidas (pendente, contagem, contado) ou sem situação: antes {len(ia)}, depois {len(idd)}; iguais ao de antes: {len(iguais)} de {len(ia)}")
     L.append("OK   os endereços com situação inválida ficaram exatamente como estavam" if len(iguais) == len(ia) else "ATENÇÃO: algum endereço com situação inválida mudou ou sumiu")
     txt = "\n".join(L); print("\n" + txt)
     saida = os.path.expanduser("~/backup-nc/comparacao-" + os.path.basename(a[1]).replace(".json.enc", ".txt"))

@@ -13,6 +13,26 @@ import getpass, glob, json, os, re, subprocess, sys, unicodedata
 # Só um texto IDÊNTICO a um destes (sem diferença de maiúsculas, acentos e espaços) conta como "texto do exemplo"; o resto continua reprovando.
 EXEMPLO = ["50 e 51 cancelados (usados no pulmão)","Avaria","Avaria rua 2 entrada da rua","Avaria sala da perfumaria","Avarias não contadas – 30 e 70","Açougue e padaria","Bebidas frente de loja","Caixa entrada do estoque (variedade)","Caixas na entrada da loja","Caixas soltas rua 1","Carvão entrada do estoque","Chinela","Consumo","Corredor","Corredor 1 – molhes e massas","Corredor 2 – biscoito","Corredor 2 – leite e doces","Corredor 3 – perfumaria lado 1","Corredor 3 – perfumaria lado 2","Corredor 4 – limpeza","Corredor de cima (pulmão) não contado","Câmara Fria","Câmara fria estoque LJ – 137","Câmara fria fora D/LJ","Câmara fria fora d/LJ – Leonardo responsável","Câmara nova – Sandy","Estoque","Estoque dos cereais – Leonardo responsável","Estoque fora da loja","FLV estoque não coletado","Frente de caixa","Geladeiras de hort","Ilhas","Ilhas e meio das ilhas","Leonardo","Módulo 106 – Açougue","Módulo 110 – FLV","Módulo 137 – Câmara fria do estoque","Módulo 139 – Consumo","Módulos 134, 135 e 136 – Estoque de pulmão (frios)","Módulos cancelados – 03","Módulos de hort (FLV coletado junto ao estoque)","Módulos de pulmão estoque – 22, 50, 51 e 68","Ovos – 02 e 20","Padaria","Paletes meio rua 1","Paredão","Paredão dos frios","Paredão entrada de loja","Ponto Extra","Ponto extra biscoito corredor 1 (frente aos caixas)","Ponto extra café corredor 2","Ponto extra corredor 3 – gomas e kapo","Ponto extra corredor 4 – líquida","Ponto extra corredor 4 – perfumaria","Ponto extra líquida corredor 1","Pontos extras ao redor das ilhas","Pulmão","Pulmão entrada do estoque","Pulmão estoque – 22, 50, 51 e 68","Pães – 15 e 16","Rua 1 ao lado da entrada do estoque","Rua 1 módulos faltantes (lado 2)","Rua 2 lateral das salas","Rua 2 líquida","Sala de perfumaria","Sandy","Serrano (teste)","Setor","alerta","cancel","ok"]
 
+def _val(v):
+    if not isinstance(v, dict): return v
+    if "stringValue" in v: return v["stringValue"]
+    if "integerValue" in v: return int(v["integerValue"])
+    if "doubleValue" in v: return float(v["doubleValue"])
+    if "booleanValue" in v: return v["booleanValue"]
+    if "nullValue" in v: return None
+    if "timestampValue" in v: return v["timestampValue"]
+    if "referenceValue" in v: return v["referenceValue"]
+    if "bytesValue" in v: return v["bytesValue"]
+    if "geoPointValue" in v: return v["geoPointValue"]
+    if "mapValue" in v: return {k: _val(x) for k, x in (v["mapValue"].get("fields") or {}).items()}
+    if "arrayValue" in v: return [_val(x) for x in (v["arrayValue"].get("values") or [])]
+    return v
+def plano(d):
+    """o backup guarda o registro como o Firestore entrega ({"fields": {...}, "updateTime": ...}); aqui vira só os valores"""
+    if isinstance(d, dict) and "fields" in d and ("updateTime" in d or "createTime" in d):
+        return {k: _val(x) for k, x in (d.get("fields") or {}).items()}
+    return d
+
 def fim(msg, cod=1):
     print("\nPARADO: " + msg + "\nNada foi mudado (esta ferramenta só lê os arquivos)."); sys.exit(cod)
 
@@ -24,6 +44,7 @@ def abre(arq, rotulo):
     try: b = json.loads(r.stdout)
     except Exception: fim(f"o backup {rotulo} abriu, mas não é um backup válido.")
     if not b.get("documentos"): fim(f"o backup {rotulo} está vazio.")
+    b["documentos"] = {n: plano(d) for n, d in b["documentos"].items()}
     return b
 
 def colecao(nome):
