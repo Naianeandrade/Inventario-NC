@@ -8,6 +8,10 @@
 # Conta de teste com "+" (ex.: nome+teste@...) cujo e-mail sem o "+..." existe na produção é a exceção conhecida
 # (a sua própria conta de teste): ela e os registros ligados a ela são contados À PARTE e não reprovam.
 import getpass, glob, json, os, re, subprocess, sys, unicodedata
+# Textos do inventário de EXEMPLO do app ("Carregar exemplo (Serrano teste)", função seed() e loadExample() do index.html).
+# Copiados do código: iguais em toda a história do app (sha256 da função seed: 4c742b036da6482d1be061d02a79c7a78ef2c45897133483d9e64f2ca0b8d809).
+# Só um texto IDÊNTICO a um destes (sem diferença de maiúsculas, acentos e espaços) conta como "texto do exemplo"; o resto continua reprovando.
+EXEMPLO = ["50 e 51 cancelados (usados no pulmão)","Avaria","Avaria rua 2 entrada da rua","Avaria sala da perfumaria","Avarias não contadas – 30 e 70","Açougue e padaria","Bebidas frente de loja","Caixa entrada do estoque (variedade)","Caixas na entrada da loja","Caixas soltas rua 1","Carvão entrada do estoque","Chinela","Consumo","Corredor","Corredor 1 – molhes e massas","Corredor 2 – biscoito","Corredor 2 – leite e doces","Corredor 3 – perfumaria lado 1","Corredor 3 – perfumaria lado 2","Corredor 4 – limpeza","Corredor de cima (pulmão) não contado","Câmara Fria","Câmara fria estoque LJ – 137","Câmara fria fora D/LJ","Câmara fria fora d/LJ – Leonardo responsável","Câmara nova – Sandy","Estoque","Estoque dos cereais – Leonardo responsável","Estoque fora da loja","FLV estoque não coletado","Frente de caixa","Geladeiras de hort","Ilhas","Ilhas e meio das ilhas","Leonardo","Módulo 106 – Açougue","Módulo 110 – FLV","Módulo 137 – Câmara fria do estoque","Módulo 139 – Consumo","Módulos 134, 135 e 136 – Estoque de pulmão (frios)","Módulos cancelados – 03","Módulos de hort (FLV coletado junto ao estoque)","Módulos de pulmão estoque – 22, 50, 51 e 68","Ovos – 02 e 20","Padaria","Paletes meio rua 1","Paredão","Paredão dos frios","Paredão entrada de loja","Ponto Extra","Ponto extra biscoito corredor 1 (frente aos caixas)","Ponto extra café corredor 2","Ponto extra corredor 3 – gomas e kapo","Ponto extra corredor 4 – líquida","Ponto extra corredor 4 – perfumaria","Ponto extra líquida corredor 1","Pontos extras ao redor das ilhas","Pulmão","Pulmão entrada do estoque","Pulmão estoque – 22, 50, 51 e 68","Pães – 15 e 16","Rua 1 ao lado da entrada do estoque","Rua 1 módulos faltantes (lado 2)","Rua 2 lateral das salas","Rua 2 líquida","Sala de perfumaria","Sandy","Serrano (teste)","Setor","alerta","cancel","ok"]
 
 def fim(msg, cod=1):
     print("\nPARADO: " + msg + "\nNada foi mudado (esta ferramenta só lê os arquivos)."); sys.exit(cod)
@@ -51,19 +55,22 @@ def folhas(v, chave=""):
     elif isinstance(v, (str, int)) and not isinstance(v, bool):
         yield chave, str(v)
 
-def itens(nome, doc):
-    """tipo -> valores normalizados encontrados no registro (caminho + campos)"""
+def itens(nome, doc, campos=None):
+    """tipo -> valores normalizados encontrados no registro (caminho + campos); campos: (tipo, valor) -> nomes dos campos"""
     r = {"CPF": set(), "PIX": set(), "telefone": set(), "e-mail": set(), "nome completo": set()}
+    def poe(tipo, v, k):
+        r[tipo].add(v)
+        if campos is not None: campos.setdefault((tipo, v), set()).add("(id do registro)" if k == "_id" else k)
     pares = [("_id", seg) for seg in nome.split("/")] + list(folhas(doc))
     for k, t in pares:
         d = digitos(t)
-        if re.fullmatch(r"[\d.\-\s/]+", t.strip() or "x") and cpf_ok(d): r["CPF"].add(d)
-        r["e-mail"] |= emails(t)
-        if k.lower() == "pix" and t.strip(): r["PIX"].add(d if re.fullmatch(r"[\d.\-\s()+/]+", t.strip()) else t.strip().lower())
-        if TEL.search(k) and 10 <= len(d) <= 13: r["telefone"].add(d[-11:] if len(d) >= 11 else d)
+        if re.fullmatch(r"[\d.\-\s/]+", t.strip() or "x") and cpf_ok(d): poe("CPF", d, k)
+        for e in emails(t): poe("e-mail", e, k)
+        if k.lower() == "pix" and t.strip(): poe("PIX", d if re.fullmatch(r"[\d.\-\s()+/]+", t.strip()) else t.strip().lower(), k)
+        if TEL.search(k) and 10 <= len(d) <= 13: poe("telefone", d[-11:] if len(d) >= 11 else d, k)
         if k != "_id":
             n = nome_n(t)
-            if n: r["nome completo"].add(n)
+            if n: poe("nome completo", n, k)
     return r
 
 def main():
@@ -87,7 +94,9 @@ def main():
     L = [f"Backup de teste: {len(dt)} registros ({t.get('feito_em')})"]
 
     # índice dos valores do teste
-    it = {n: itens(n, d) for n, d in dt.items()}
+    CAMPOS = {}
+    it = {n: itens(n, d, CAMPOS.setdefault(n, {})) for n, d in dt.items()}
+    EXN = {x for x in (nome_n(e) for e in EXEMPLO) if x}
     # a sua conta de teste: e-mail com "+" cujo e-mail sem "+..." existe na produção (ou, sem produção, qualquer e-mail com "+" fora de example.com)
     todos_t = set().union(*[x["e-mail"] for x in it.values()]) if it else set()
     if prod:
@@ -95,6 +104,12 @@ def main():
         for n, d in prod["documentos"].items():
             for k, vs in itens(n, d).items(): ip.setdefault(k, set()).update(vs)
         prod_em = ip.get("e-mail", set())
+        # nomes de PESSOAS da produção (campo nome de pessoas, inventariantes, equipe e acessos), para achar o nome dentro de um texto maior
+        PESSOAS_P = set()
+        for n, d in prod["documentos"].items():
+            if colecao(n) in ("pessoas", "*/people", "team", "acesso") and isinstance(d, dict):
+                x = nome_n(d.get("nome", ""))
+                if x: PESSOAS_P.add(x)
         propria = {e for e in todos_t if "+" in e.split("@")[0] and sem_tag(e) in prod_em and e not in prod_em}
     else:
         propria = {e for e in todos_t if "+" in e.split("@")[0] and not e.endswith("@example.com")}
@@ -110,25 +125,38 @@ def main():
     if prod:
         L.append(f"Backup da produção: {len(prod['documentos'])} registros ({prod.get('feito_em')})")
         L.append("Procurando no teste valores que também existem na produção (nada é mostrado, só contagens).")
-        achou = {}; apart = {}
+        achou = {}; apart = {}; exemplo = {}
+        def soma(alvo, k, n, vs):
+            for v in vs:
+                for c in sorted(CAMPOS[n].get((k, v), {"?"})):
+                    ch = colecao(n) + "." + c
+                    alvo.setdefault(k, {}).setdefault(ch, [set(), set()]); alvo[k][ch][0].add(n); alvo[k][ch][1].add(v)
         for n in dt:
             for k in tipos:
                 comuns = it[n][k] & ip.get(k, set())
                 if k == "e-mail": comuns -= propria
                 if not comuns: continue
-                if n in lig or (k == "nome completo" and comuns <= nomes_proprios): alvo = apart
-                else:
-                    if k == "nome completo": comuns -= nomes_proprios
-                    alvo = achou
-                if comuns:
-                    alvo.setdefault(k, {}).setdefault(colecao(n), [0, set()]); alvo[k][colecao(n)][0] += 1; alvo[k][colecao(n)][1] |= comuns
+                if n in lig: soma(apart, k, n, comuns); continue
+                if k == "nome completo":
+                    ex = comuns & EXN; soma(exemplo, k, n, ex); comuns -= ex
+                    pr = comuns & nomes_proprios; soma(apart, k, n, pr); comuns -= pr
+                soma(achou, k, n, comuns)
+            # nome de pessoa da produção DENTRO de um texto maior (ex.: observação "falar com Fulano de Tal")
+            if n not in lig:
+                for c, tx in folhas(dt[n]):
+                    tn = " " + re.sub(r"\s+", " ", sem_acento(tx).lower()) + " "
+                    for pn in PESSOAS_P - nomes_proprios:
+                        if tn.strip() != pn and re.search(r"(?<![a-z])" + re.escape(pn) + r"(?![a-z])", tn):
+                            achou.setdefault("nome de pessoa dentro de texto", {}).setdefault(colecao(n) + "." + c, [set(), set()])
+                            achou["nome de pessoa dentro de texto"][colecao(n) + "." + c][0].add(n); achou["nome de pessoa dentro de texto"][colecao(n) + "." + c][1].add(pn)
+        def linha(d): return "; ".join(f"{ch}: {len(v[0])} registro(s), {len(v[1])} valor(es)" for ch, v in sorted(d.items()))
         L.append("")
-        for k in tipos:
-            if k in achou:
-                L.append(f"ATENÇÃO {k}: " + "; ".join(f"{c}: {v[0]} registro(s), {len(v[1])} valor(es)" for c, v in sorted(achou[k].items())))
-            else: L.append(f"OK   {k}: nenhum igual à produção")
+        for k in tipos + ["nome de pessoa dentro de texto"]:
+            L.append((f"ATENÇÃO {k} (coleção.campo): " + linha(achou[k])) if k in achou else f"OK   {k}: nenhum igual à produção")
+        if "nome completo" in exemplo:
+            L.append("Texto do inventário de EXEMPLO do app (Serrano teste), idêntico ao do código; não é dado de pessoa: " + linha(exemplo["nome completo"]))
         if apart:
-            L.append("À parte (sua conta de teste e o seu nome): " + "; ".join(f"{k} em {', '.join(sorted(apart[k]))}" for k in tipos if k in apart))
+            L.append("À parte (sua conta de teste e o seu nome): " + "; ".join(f"{k}: " + linha(apart[k]) for k in tipos if k in apart))
         res = not achou
     else:
         L.append("ATENÇÃO: o backup da PRODUÇÃO não está em ~/backup-nc (pode ter sido apagado ou o Cloud Shell foi limpo).")
@@ -146,7 +174,7 @@ def main():
         L.append("Nomes não dá para julgar sem a produção. Para a conferência completa: refaça o backup da produção (linha P2) e rode de novo.")
         res = None
     L.append("")
-    if res is True: L.append("APROVADO: nenhum CPF, PIX, telefone, e-mail ou nome completo da produção está no ambiente de testes (fora a sua conta de teste, contada à parte).")
+    if res is True: L.append("APROVADO: nenhum CPF, PIX, telefone, e-mail ou nome completo da produção está no ambiente de testes (fora a sua conta de teste e os textos do exemplo do app, contados à parte).")
     elif res is False: L.append("REPROVADO: há valores iguais aos da produção no ambiente de testes. Não publique; mande este texto para o Claude.")
     else: L.append("INCOMPLETO: sem o backup da produção não dá para aprovar. Mande este texto para o Claude.")
     txt = "\n".join(L); print("\n" + txt)
