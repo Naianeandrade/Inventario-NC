@@ -55,6 +55,16 @@ for(const [nome,dev] of APAR){
  await p.evaluate(()=>{ERR('');scrollTo(0,0)});await p.waitForTimeout(300);
  const pos=await p.evaluate(()=>{ERR('Aviso no topo');const e=document.getElementById('er'),t=document.querySelector('.top');return [Math.round(e.getBoundingClientRect().bottom),Math.round(t.getBoundingClientRect().top)]});
  ok(pos[1]>=pos[0],`${nome}: no alto da página o aviso continua no mesmo lugar de antes, acima do cabeçalho (${pos})`);await p.evaluate(()=>ERR(''));
+ // 4b) Escala: janela de Novo turno e pergunta de escalar mesmo assim (teste 4 da Escala)
+ if(await p.locator('[data-tab="esc"]').count()||await p.locator('#tabs .gb:text-is("Equipe")').count()){
+  await ir('Equipe','esc');await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.locator('[data-e=new]').first().click();await p.waitForTimeout(400);
+  await p.locator('[data-m=esave]').first().click();await p.waitForTimeout(400);
+  const e1=await visto(p,'Informe pessoa, data e horário de início');ok(!!e1,`${nome}: Escala, Novo turno sem nome: o aviso aparece por cima da janela (${e1||'escondido'})`);
+  await p.evaluate(()=>{window.__q=perguntar('• Rita Sales:\n   1. Faltou no último\n\nQuer escalar mesmo assim?',{titulo:'Atenção com Rita Sales',ok:'Escalar mesmo assim'})});await p.waitForTimeout(400);
+  await p.evaluate(()=>ERR('Aviso com a pergunta de escalar aberta'));await p.waitForTimeout(300);
+  const e2=await visto(p,'Aviso com a pergunta de escalar aberta');ok(!!e2,`${nome}: Escala, pergunta "escalar mesmo assim" aberta: o aviso aparece por cima (${e2||'escondido'})`);
+  await fecha();await p.evaluate(()=>ERR(''));await ir('Inventário','inv');
+ }
  // 5) sem internet: aviso de internet e aviso do app juntos, nenhum por cima do outro; e dentro da janela
  await ctx.setOffline(true);await p.waitForTimeout(500);await p.evaluate(()=>{const n=document.getElementById('net');if(!n.classList.contains('on')){n.textContent='Sem internet. Pode continuar marcando.';n.classList.add('on')}scrollTo(0,document.body.scrollHeight)});await p.waitForTimeout(300);
  await p.evaluate(()=>ERR('Aviso junto com sem internet'));await p.waitForTimeout(300);

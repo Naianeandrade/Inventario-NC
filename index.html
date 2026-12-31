@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark">
 <style>html{background:#000}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NC Inventário</title>
+<title>Controle de Inventário</title>
   <!-- Cartão de prévia do link (WhatsApp, iMessage, Instagram, etc.) -->
 <meta name="description" content="Controle de inventário da equipe NC">
 <meta property="og:type" content="website">
@@ -274,7 +274,6 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 #splash .rod img{width:68px;margin:0;image-rendering:auto;animation:none}
 #splash .rod span{color:#cfae6b;font:12px system-ui,Segoe UI,Roboto,sans-serif;letter-spacing:.2em;opacity:.9}
 #splash.sai{opacity:0;pointer-events:none}
-#splash img{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 /* abertura (dez/2026): o robô começa no meio da tela, onde o celular mostra o ícone, e desce; depois aparece a logo */
 #splash>img{animation:spIn .8s ease-out .6s both}
 #splash .rod{animation:rdDesce .9s cubic-bezier(.4,0,.2,1) .35s both}
@@ -970,6 +969,9 @@ html,body{overscroll-behavior-x:none;overflow-x:clip}
 .spk.hrit{padding-bottom:30px}.spk .rit{position:absolute;left:0;right:0;bottom:13px;height:14px;font-size:10.5px;color:var(--mu)}.spk .rit span{position:absolute;transform:translateX(-50%);white-space:nowrap;line-height:14px}.spk .rit b{color:var(--tx);font-weight:650}.spk .rit i{font-style:normal}
 .spk.hrtm{padding-bottom:46px}.spk.hrtm .spl,.spk.hrtm .spr{bottom:16px}.spk.hrtm .rit{bottom:29px}.spk .rtm{position:absolute;left:0;bottom:0;font-size:11px;color:var(--mu)}.spk .rtm b{color:var(--tx);font-weight:650}
 .ctq{margin-top:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;font-size:13px;color:var(--mu)}.ctq b{color:var(--tx);font-weight:650}
+/* Escala (dez/2026): no celular, Data e Loja em linhas separadas para caber o nome e a data do inventário */
+@media (max-width:560px){.g2.escdl{grid-template-columns:minmax(0,1fr)}}
+.esl0{cursor:default}.esl0 .x{margin-left:auto}
 /* avisos sempre à vista (dez/2026): o aviso fica preso no alto ao rolar (como o aviso de internet) e aparece também dentro da janela aberta */
 #er{position:sticky;top:0;z-index:8}
 .erj{border-radius:8px;border-left:3px solid var(--rd);padding:8px 12px;margin:10px 0 0;line-height:1.45;text-align:left;font-size:inherit}
@@ -1056,9 +1058,9 @@ return{r:L.concat(E),o:o}}
 function today(){return new Date().toLocaleDateString("sv-SE")}
 function fd(s){return String(s||"").split("-").reverse().join("/")}
 function perguntar(texto,o){o=o||{};return new Promise(res=>{let m=document.getElementById("md3");if(!m){m=document.createElement("div");m.id="md3";document.body.appendChild(m)}
-m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button><button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
+m.innerHTML=`<div class="fm" role="dialog" aria-modal="true">${o.perigo?`<div class="qic dg">${o.ico=="🗑️"?'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'}</div>`:""}<h2>${esc(o.titulo||"Confirmar")}</h2><div style="line-height:1.5;color:#d1d5db;white-space:pre-line">${esc(texto)}</div><div class="fa"><span class="sp"></span><button data-q="0">${esc(o.nao||"Cancelar")}</button>${o.mais?`<button data-q="2">${esc(o.mais)}</button>`:""}<button data-q="1" class="yb"${o.perigo?' style="background:#b91c1c;border-color:#b91c1c;color:#fff"':""}>${esc(o.ok||"Confirmar")}</button></div></div>`;
 m.classList.add("on");const kd=e=>{if(e.key=="Escape"){e.stopPropagation();fim(false)}else if(e.key=="Enter")fim(true)};const fim=v=>{m.classList.remove("on");m.onclick=null;document.removeEventListener("keydown",kd,true);res(v)};document.addEventListener("keydown",kd,true);
-m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
+m.onclick=e=>{if(e.target===m)return fim(false);const b=e.target.closest("[data-q]");if(b)fim(b.dataset.q=="2"?2:b.dataset.q=="1")};setTimeout(()=>{const b=m.querySelector('[data-q="1"]');if(b)b.focus()},30)})}
 try{if(window.NC_VER===undefined)window.NC_VER=localStorage.getItem("nc-ver")=="1"}catch(e){}
 let FECH=false,FECH_EM="";const NVL=()=>window.NC_NIVEL||4,VER=()=>!!window.NC_VER&&NVL()<2,PODE=n=>NVL()>=n&&!FECH&&!VER();
 let db=null,ready=false,kidsReady=false,tmo=false,dirty=false,gateOn=false,SY="carregando";
@@ -1099,7 +1101,7 @@ function onCol(pre,sn){
 const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
 sn.docs.forEach(d=>REM.set(pre+"/"+d.id,JSON.parse(JSON.stringify(d.data()))));
-if(!dirty){build();RAs()}}
+if(!dirty){build();RAs()}if(pre=="projects"&&window.NC_REDRAW)NC_REDRAW()}
 function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
@@ -1343,7 +1345,7 @@ $("md").classList.add("on")}
 function pv(){
 const nome=$("p1").value.trim();if(!nome){$("p1").style.borderColor="#ef4444";return}
 const data=$("p2").value||today();
-if($("fm").dataset.pe){D.nome=nome;D.data=data}
+if($("fm").dataset.pe){const d0=D.data,pid0=D.id;D.nome=nome;D.data=data;if(d0&&data&&d0!=data&&window.NC_ESC_DATA)setTimeout(()=>NC_ESC_DATA(pid0,d0,data,nome),400)}if(window.NC_REDRAW)setTimeout(NC_REDRAW,0);
 else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,ts:Date.now(),r:cp?D.r.map(x=>{const y=Object.assign({},x,{id:uid(),cont:"pendente",ov:null,resp:"",canc:"",sit:"ativo"});delete y.qm;return y}):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl.map(t=>({n:t[0],c:t[1]}))}).catch(()=>{})},1500)}
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
@@ -1585,7 +1587,7 @@ const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
 const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width:${px||34}px;height:${px||34}px;border-radius:50%;object-fit:cover;display:block">`:esc(t&&t.av?t.av:"🧑");
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
-function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
+function toast(m,v){const e=$("er");if(!e)return;const ok=v===true?true:/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
 const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
@@ -2024,6 +2026,13 @@ const addDias=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);r
 const segunda=s=>{const d=new Date(s+"T12:00:00");const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.toLocaleDateString("sv-SE")};
 const lojaNm=id=>{const p=(typeof ROOT!=="undefined"&&ROOT.p||[]).find(x=>x.id==id);return p?p.nome:""};
 const lojasOpt=sel=>(typeof ROOT!=="undefined"?ROOT.p:[]).map(p=>`<option value="${p.id}"${p.id==sel?" selected":""}>${esc(p.nome)}</option>`).join("");
+/* Escala (dez/2026): a loja do turno é o inventário cadastrado (nome + data) e o turno pode passar da meia-noite (fim menor que o início = dia seguinte). */
+const escInvP=id=>(typeof ROOT!=="undefined"&&ROOT.p||[]).find(x=>x.id==id)||null;
+const escOpt=sel=>(typeof ROOT!=="undefined"?ROOT.p:[]).map(p=>`<option value="${p.id}"${p.id==sel?" selected":""}>${esc(p.nome)}${p.data?" · "+esc(dBR(p.data).slice(0,5)):""}</option>`).join("");
+const escMin=h=>{const m=/^(\d\d):(\d\d)/.exec(h||"");return m?+m[1]*60+ +m[2]:null};
+const escNoite=s=>{const i=escMin(s.ini),f=escMin(s.fim);return i!=null&&f!=null&&f<i};
+const escFim=s=>s.fim?" – "+s.fim+(escNoite(s)?" (dia seguinte)":""):"";
+const escIv=s=>{const d=Date.parse((s.data||"")+"T00:00:00Z")/60000,i=escMin(s.ini),f=escMin(s.fim);if(isNaN(d)||i==null)return null;return[d+i,d+(f==null?1440:f<i?f+1440:f)]};
 const teamOpt=(sel,semEu)=>G.team.filter(t=>!semEu||t.id!=me.id).sort((a,b)=>norm(a.nome)<norm(b.nome)?-1:1).map(t=>`<option value="${t.id}"${t.id==sel?" selected":""}>${esc(t.nome||"Pessoa")}</option>`).join("");
 const ativo=x=>x&&x!=="";
 const tarAtraso=t=>t.st!="feito"&&t.prazo&&t.prazo<hoje();
@@ -2047,10 +2056,10 @@ function drawPn(){
 const v=Q("#v-pn");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(!g)return;if(g.dataset.area&&typeof area!=="undefined"){area=g.dataset.area;$("ar").value=area;RA()}go(g.dataset.go)})}
 const h=hoje(),mes=h.slice(0,7);
 const TI=G.tarefas.filter(noInv),minhas=TI.filter(t=>t.resp==me.id&&t.st!="feito"),atr=TI.filter(tarAtraso);
-const esc7=G.escala.filter(s=>s.data==h&&noInv(s)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);
+const ont=addDias(h,-1),agm=new Date().getHours()*60+new Date().getMinutes(),esc7=G.escala.filter(s=>noInv(s)&&(s.data==h||(s.data==ont&&escNoite(s)&&agm<escMin(s.fim)))).sort((a,b)=>(a.data!=b.data?(a.data<b.data?-1:1):(a.ini||"")<(b.ini||"")?-1:1));
 const recM=recInv().filter(r=>(r.at||"").slice(0,7)==mes),zz=n=>n?"":" z";
 const pnFb=P.posts.filter(p=>p.kind=="fb"&&p.st!="resolvido").length,pnCn=comNaoLidos().length,pnIt=[[minhas.length,minhas.length==1?"tarefa sua aberta":"tarefas suas abertas","tar:minhas"],[pnCn,pnCn==1?"comunicado novo":"comunicados novos","com:nlidos"],[pnFb,pnFb==1?"feedback em aberto":"feedbacks em aberto","conv:aberto"]].filter(k=>k[0]);
-const escG=[];esc7.forEach(s=>{const k=(s.ini||"")+"|"+(s.fim||"")+"|"+(lojaNm(s.loja)||""),g=escG.find(x=>x.k==k);if(g)g.n.push(s.nome||"");else escG.push({k,ini:s.ini||"",fim:s.fim||"",lj:lojaNm(s.loja)||"",n:[s.nome||""]})});
+const escG=[];esc7.forEach(s=>{const k=s.data+"|"+(s.ini||"")+"|"+(s.fim||"")+"|"+(lojaNm(s.loja)||""),g=escG.find(x=>x.k==k);if(g)g.n.push(s.nome||"");else escG.push({k,ini:(s.ini||"")+(s.data!=h?" (ontem)":""),fim:s.fim||"",ft:s.data!=h?" – "+(s.fim||"")+" (hoje)":escFim(s),lj:lojaNm(s.loja)||"",n:[s.nome||""]})});
 let inv="";
 if(typeof D!=="undefined"&&D){
 const RA2=relAreas(),ppl=P.people,ent=ppl.filter(p=>p.ent).length,sai=ppl.filter(p=>p.sai).length,sem=ppl.filter(p=>p.ent&&!p.sai).length,falta=ppl.length-ent,apagar=ppl.filter(p=>stPag(p)=="pend").length,prob=ppl.filter(p=>stPag(p)=="prob").length;
@@ -2059,7 +2068,7 @@ inv=`<div class="box" style="padding:12px;margin-bottom:12px"><h2 class="h2 pnh"
 ${NV2()>=2?`<div class="pnq">${[[`${ent}/${ppl.length}`,"Com entrada","inv:",""],[sem,fechado()?"Sem saída":"Em serviço","inv:semsai",fechado()&&sem?"am":""],[sai,"Com saída","inv:sai",""],[falta,"Sem entrada","inv:sement",falta?"am":""]].concat(NV2()>=4?[[apagar,"A pagar","pag:pend",apagar?"y":""],[prob,"Com problema","pag:prob",prob?"rd":""]]:[]).map(k=>`<button class="pq${k[0]===0||k[0]==="0/0"?" z":""} ${k[3]}" data-go="${k[2]}"><b>${k[0]}</b><span>${k[1]}</span></button>`).join("")}</div>`:""}</div>`}
 if(VER2()){v.innerHTML=banner()+inv;return}
 v.innerHTML=banner()+(atr.length?`<button class="pal" data-go="tar:atrasadas"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg><b>${atr.length} ${atr.length==1?"tarefa atrasada":"tarefas atrasadas"}</b><span>precisa${atr.length==1?"":"m"} de atenção</span><span class="go">Ver tarefas →</span></button>`:"")+inv+`${(()=>{const it=pnIt;if(!it.length&&inv)return "";return `<div class="pna">${it.length?`<span class="pnt">Para você</span>${it.map(k=>`<button class="pnb" data-go="${k[2]}"><b>${k[0]}</b> ${k[1]} <span class="ar">→</span></button>`).join("")}`:`<span class="pnt">Para você</span><span class="pnok">Nada pendente</span>`}</div>`})()}
-<div class="g2c"><div class="box" style="padding:12px"><h2 class="h2 hgo">Escala de hoje${esc7.length?`<span class="mu" style="font-weight:400;margin:0 auto 0 6px">· ${esc7.length} ${esc7.length==1?"turno":"turnos"}</span>`:""}<button class="lnk" data-go="esc">Ver escala →</button></h2>${escG.length?escG.map(g=>`<div class="li clk" data-go="esc"><b>${esc(g.ini)}${g.fim?" – "+esc(g.fim):""}</b> <span class="mu">${g.lj?esc(g.lj)+" · ":""}${g.n.length} ${g.n.length==1?"pessoa":"pessoas"}</span><div>${g.n.map(esc).join(", ")}</div></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
+<div class="g2c"><div class="box" style="padding:12px"><h2 class="h2 hgo">Escala de hoje${esc7.length?`<span class="mu" style="font-weight:400;margin:0 auto 0 6px">· ${esc7.length} ${esc7.length==1?"turno":"turnos"}</span>`:""}<button class="lnk" data-go="esc">Ver escala →</button></h2>${escG.length?escG.map(g=>`<div class="li clk" data-go="esc"><b>${esc(g.ini)}${esc(g.ft)}</b> <span class="mu">${g.lj?esc(g.lj)+" · ":""}${g.n.length} ${g.n.length==1?"pessoa":"pessoas"}</span><div>${g.n.map(esc).join(", ")}</div></div>`).join(""):vazio("Ninguém escalado hoje.")}</div>
 <div class="box" style="padding:12px"><h2 class="h2 hgo">Comunicados<button class="lnk" data-go="com">Ver todos →</button></h2>${comInv().sort(ordCom).slice(0,3).map(c=>`<div class="li clk" data-go="com"><b>${c.imp?'<span class="tg imp">Importante</span>':""}${esc(c.titulo)}</b><div class="mu">${esc((c.texto||"").slice(0,90))}</div></div>`).join("")||vazio("Nenhum comunicado.")}</div></div>
 <div class="box" style="padding:12px;margin-top:12px"><h2 class="h2 hgo">Reconhecimentos recentes<button class="lnk" data-go="rec">Ver todos →</button></h2>${recInv().sort((a,b)=>(a.at||"")<(b.at||"")?1:-1).slice(0,3).map(r=>`<div class="li clk" data-go="rec">${selo(r.selo)} <b>${esc(nameOf(r.para)||r.paraNm||"")}</b> <span class="mu">por ${esc(nameOf(r.de)||r.deNm||"")}</span><div>${esc(r.msg||"")}</div></div>`).join("")||vazio("Seja o primeiro a reconhecer alguém.")}</div>`}
 function tarBase(){const r=ui.ftarResp||"",lj=ui.ftarLoja==null?pid:ui.ftarLoja,tk=norm(ui.qtar||"").trim().split(/\s+/).filter(Boolean);
@@ -2107,44 +2116,73 @@ if(id)await updDoc("tarefas/"+id,o);else await setDoc("tarefas/"+uid(),Object.as
 function drawEsc(){
 const v=Q("#v-esc");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",escClick);v.addEventListener("change",e=>{if(e.target.id=="fel"){ui.escLoja=e.target.value;drawEsc()}if(e.target.id=="fep"){ui.escPes=e.target.value;drawEsc()}})}
 ui.wk=ui.wk||segunda(hoje());const dias=[0,1,2,3,4,5,6].map(n=>addDias(ui.wk,n));
-const so=ui.minhaEsc,fL=ui.escLoja==null?pid||"":ui.escLoja,fP=ui.escPes||"",fil=!!((fL&&fL!=pid)||fP),semana=G.escala.filter(s=>dias.includes(s.data));
+const so=ui.minhaEsc,fL=ui.escLoja==null?"":ui.escLoja,fP=ui.escPes||"",fil=!!((fL&&fL!=pid)||fP),semana=G.escala.filter(s=>dias.includes(s.data));
 const pes=[...new Map(G.escala.map(s=>[norm(s.nome||nameOf(s.uid)||""),s.nome||nameOf(s.uid)||""]).filter(x=>x[0])).values()].sort((a,b)=>norm(a)<norm(b)?-1:1);
-const lj=lojasOpt(fL),okS=s=>(!so||s.uid==me.id)&&(!fL||(fL=="_sem"?!s.loja:fL==pid?noInv(s):s.loja==fL))&&(!fP||norm(s.nome||nameOf(s.uid)||"")==norm(fP));
-const vis=dias.filter(d=>!ui.escHide||semana.some(s=>s.data==d&&okS(s)));
+const lj=escOpt(fL),okS=s=>(!so||s.uid==me.id)&&(!fL||(fL=="_sem"?!s.loja:fL==pid?noInv(s):s.loja==fL))&&(!fP||norm(s.nome||nameOf(s.uid)||"")==norm(fP));
+const invDia=d=>so||fP||fL=="_sem"?[]:(ROOT.p||[]).filter(p=>p.data==d&&(!fL||p.id==fL));
+const vis=dias.filter(d=>!ui.escHide||semana.some(s=>s.data==d&&okS(s))||invDia(d).length);
 const escRuns=(ds,fn)=>{const out=[];let run=[];const fl=()=>{if(run.length){out.push(`<div class="dia vz vzr"><div class="dh"><span class="mu vzt">Sem turnos</span>${run.map(d=>`<button class="chp vzc"${canEd?` data-e="new" data-d="${d}" title="Adicionar turno"`:" disabled"}>${DIAS[new Date(d+"T12:00:00").getDay()].slice(0,3)} ${dBR(d).slice(0,5)}${canEd?' <span class="vzp">+</span>':""}</button>`).join("")}</div></div>`);run=[]}};
-ds.forEach(d=>{if(d!=hoje()&&!G.escala.some(s=>s.data==d&&okS(s)))run.push(d);else{fl();out.push(fn(d))}});fl();return out.join("")};
+ds.forEach(d=>{if(d!=hoje()&&!G.escala.some(s=>s.data==d&&okS(s))&&!invDia(d).length)run.push(d);else{fl();out.push(fn(d))}});fl();return out.join("")};
 v.innerHTML=banner()+`<div class="tb2 fl esc1"><button class="ba" data-ew="-7">◀</button><b>${dBR(dias[0]).slice(0,5)} a ${dBR(dias[6]).slice(0,5)}</b><button class="ba" data-ew="7">▶</button><button class="ba" data-ew="0">Hoje</button>${(()=>{const W=semana.filter(okS),np=new Set(W.map(x=>norm(x.nome||nameOf(x.uid)||""))).size,nd=new Set(W.map(x=>x.data)).size;return `<span class="esr">${W.length?`<b>${W.length}</b> ${W.length==1?"turno":"turnos"} · <b>${np}</b> ${np==1?"pessoa":"pessoas"} · <b>${nd}</b> de 7 dias com escala`:"Nenhum turno nesta semana"}</span>`})()}<button class="chp${so?" on":""}" data-em="1">Só a minha</button><button class="chp${ui.escHide?" on":""}" data-eh="1">Esconder dias vazios</button>${lj?`<select id="fel" aria-label="Loja"><option value="">Todas as lojas</option>${lj}<option value="_sem"${fL=="_sem"?" selected":""}>Sem loja</option></select>`:""}${pes.length?`<select id="fep" aria-label="Pessoa"><option value="">Todas as pessoas</option>${pes.map(n=>`<option${norm(n)==norm(fP)?" selected":""}>${esc(n)}</option>`).join("")}</select>`:""}${fil?`<button class="x" data-eclr="1">Limpar filtros</button>`:""}<span class="sp"></span>${canEd?`<button class="yb" data-e="new">+ Turno</button>`:""}</div>
 ${vis.length?"":vazio(fil||so?"Nenhum turno nesta semana com esses filtros.":"Nenhum turno nesta semana.")}${escRuns(vis,d=>{const L=G.escala.filter(s=>s.data==d&&okS(s)).sort((a,b)=>(a.ini||"")<(b.ini||"")?-1:1);const dd=new Date(d+"T12:00:00").getDay();
-const GR={};L.forEach(s=>{const k=s.loja||"";(GR[k]=GR[k]||[]).push(s)});
+const GR={};L.forEach(s=>{const k=s.loja||"";(GR[k]=GR[k]||[]).push(s)});invDia(d).forEach(p=>{GR[p.id]=GR[p.id]||[]});
 const lks=Object.keys(GR).sort((a,b)=>norm(lojaNm(a)||"~")<norm(lojaNm(b)||"~")?-1:1);
 ui.escOpen=ui.escOpen||new Set();
-return `<div class="dia${d==hoje()?" hj":""}${L.length?"":" vz"}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${L.length?`<span class="mu"> · ${L.length} ${L.length==1?"turno":"turnos"}</span>`:`<span class="mu vzt">Sem turnos</span>`}${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${lks.length?lks.map(k=>{const ps=GR[k],key=d+"|"+k,ini=ps.map(s=>s.ini||"").filter(Boolean).sort()[0]||"",fim=ps.map(s=>s.fim||"").filter(Boolean).sort().pop()||"",eu=ps.some(s=>s.uid==me.id);
-return `<div class="esl${fil||ui.escOpen.has(key)?" on":""}"><button class="eslh" data-esl="${esc(key)}" aria-expanded="${fil||ui.escOpen.has(key)}"><span class="esls">▶</span><span class="esln">${esc(lojaNm(k)||"Sem loja")}</span><span class="eslq">${ps.length} ${ps.length==1?"pessoa":"pessoas"}</span><span class="esnm">${(()=>{const nn=ps.map(s=>(s.nome||nameOf(s.uid)||"").split(" - ")[0].trim()).filter(Boolean);return esc(nn.slice(0,3).join(", "))+(nn.length>3?` <span class="mu">+${nn.length-3}</span>`:"")})()}</span>${eu?`<span class="mu" style="font-size:12px">· você</span>`:""}<span class="eslt mu">${esc(ini)}${fim?" – "+esc(fim):""}</span></button><div class="eslb">${ps.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${s.fim?" – "+esc(s.fim):""}</b> ${esc(s.nome||nameOf(s.uid)||"")}${s.obs?`<span class="mu"> · ${esc(s.obs)}</span>`:""}${canEd?`<button class="x" data-ee="${s.id}">Editar</button><button class="nci sm ghost" data-edx="${s.id}" title="Excluir turno" aria-label="Excluir turno"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}</div></div>`}).join(""):""}</div>`})}${canEd?"":`<div class="mu">Só a coordenação e a administração montam a escala.</div>`}`}
+return `<div class="dia${d==hoje()?" hj":""}${L.length||lks.length?"":" vz"}"><div class="dh"><b>${DIAS[dd]}</b> <span class="mu">${dBR(d).slice(0,5)}</span>${L.length?`<span class="mu"> · ${L.length} ${L.length==1?"turno":"turnos"}</span>`:`<span class="mu vzt">Sem turnos</span>`}${canEd?`<button class="x" data-e="new" data-d="${d}">+ turno</button>`:""}</div>${lks.length?lks.map(k=>{const ps=GR[k],key=d+"|"+k,ini=ps.map(s=>s.ini||"").filter(Boolean).sort()[0]||"",fm=ps.filter(s=>s.fim).map(s=>{const i=escMin(s.ini)||0,f=escMin(s.fim);return f==null?-1:f<i?f+1440:f}).reduce((a,b)=>Math.max(a,b),-1),fim=fm<0?"":String(Math.floor(fm%1440/60)).padStart(2,"0")+":"+String(fm%60).padStart(2,"0")+(fm>=1440?" (dia seguinte)":""),eu=ps.some(s=>s.uid==me.id);
+if(!ps.length)return `<div class="esl"><div class="eslh esl0"><span class="esls"></span><span class="esln">${esc(lojaNm(k)||"Sem loja")}</span><span class="eslq">0 pessoas</span><span class="esnm mu">Ninguém escalado</span>${canEd?`<button class="x" data-e="new" data-d="${d}" data-l="${esc(k)}">+ turno</button>`:""}</div></div>`;
+return `<div class="esl${fil||ui.escOpen.has(key)?" on":""}"><button class="eslh" data-esl="${esc(key)}" aria-expanded="${fil||ui.escOpen.has(key)}"><span class="esls">▶</span><span class="esln">${esc(lojaNm(k)||"Sem loja")}</span><span class="eslq">${ps.length} ${ps.length==1?"pessoa":"pessoas"}</span><span class="esnm">${(()=>{const nn=ps.map(s=>(s.nome||nameOf(s.uid)||"").split(" - ")[0].trim()).filter(Boolean);return esc(nn.slice(0,3).join(", "))+(nn.length>3?` <span class="mu">+${nn.length-3}</span>`:"")})()}</span>${eu?`<span class="mu" style="font-size:12px">· você</span>`:""}<span class="eslt mu">${esc(ini)}${fim?" – "+esc(fim):""}</span></button><div class="eslb">${ps.map(s=>`<div class="li${s.uid==me.id?" eu":""}"><b>${esc(s.ini||"")}${esc(escFim(s))}</b> ${esc(s.nome||nameOf(s.uid)||"")}${s.obs?`<span class="mu"> · ${esc(s.obs)}</span>`:""}${canEd?`<button class="x" data-ee="${s.id}">Editar</button><button class="nci sm ghost" data-edx="${s.id}" title="Excluir turno" aria-label="Excluir turno"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>`:""}</div>`).join("")}</div></div>`}).join(""):""}</div>`})}${canEd?"":`<div class="mu">Só a coordenação e a administração montam a escala.</div>`}`}
 async function escClick(e){
 const lj=e.target.closest("[data-esl]");if(lj){ui.escOpen=ui.escOpen||new Set();const k=lj.dataset.esl,box=lj.parentNode;if(ui.escOpen.has(k))ui.escOpen.delete(k);else ui.escOpen.add(k);box.classList.toggle("on",ui.escOpen.has(k));lj.setAttribute("aria-expanded",ui.escOpen.has(k));return}
-const ex=e.target.closest("[data-edx]");if(ex&&canEd){const s=G.escala.find(x=>x.id==ex.dataset.edx);if(s&&await perguntar((s.nome||"")+" · "+dBR(s.data)+" · "+(s.ini||"")+(s.fim?" às "+s.fim:""),{titulo:"Excluir este turno?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("escala/"+s.id);return}
+const ex=e.target.closest("[data-edx]");if(ex&&canEd){const s=G.escala.find(x=>x.id==ex.dataset.edx);if(s&&await perguntar((s.nome||"")+" · "+dBR(s.data)+" · "+(s.ini||"")+(s.fim?" às "+s.fim+(escNoite(s)?" do dia seguinte":""):""),{titulo:"Excluir este turno?",ok:"Excluir",perigo:true,ico:"🗑️"}))await delDoc("escala/"+s.id);return}
 const w=e.target.closest("[data-ew]");if(w){const n=+w.dataset.ew;ui.wk=n?addDias(ui.wk||segunda(hoje()),n):segunda(hoje());drawEsc();return}
 if(e.target.closest("[data-em]")){ui.minhaEsc=!ui.minhaEsc;drawEsc();return}
 if(e.target.closest("[data-eh]")){ui.escHide=!ui.escHide;drawEsc();return}
 if(e.target.closest("[data-eclr]")){ui.escLoja=null;ui.escPes="";drawEsc();return}
-const n=e.target.closest("[data-e=new]");if(n)return escModal("",n.dataset.d||"");
+const n=e.target.closest("[data-e=new]");if(n)return escModal("",n.dataset.d||"",n.dataset.l||"");
 const ed=e.target.closest("[data-ee]");if(ed)escModal(ed.dataset.ee)}
 function escNomes(){const m=new Map(),add=(n,o)=>{n=String(n||"").trim();if(!n)return;const k=norm(n);if(!m.has(k))m.set(k,{n,o})};
 (P.people||[]).forEach(p=>add(p.nome,"Neste inventário"));(G.pessoas||[]).forEach(p=>add(p.nome,"Cadastro Geral - Equipe"));(G.team||[]).forEach(t=>add(t.nome,"Equipe do app"));
 return[...m.values()].sort((a,b)=>norm(a.n)<norm(b.n)?-1:1)}
-function escModal(id,dia){const s=G.escala.find(x=>x.id==id)||{};
+function escModal(id,dia,lj){const s=G.escala.find(x=>x.id==id)||{},lj0=s.id?s.loja||"":lj||(typeof D!=="undefined"&&D?D.id:""),pv=escInvP(lj0);
 modal(`<h2>${id?"Editar":"Novo"} turno</h2><label>Pessoa</label><input id="en" list="el" maxlength="80" value="${esc(s.nome||"")}" placeholder="Nome"><datalist id="el">${escNomes().map(x=>`<option value="${esc(x.n)}" label="${esc(x.o)}">`).join("")}</datalist>
-<div class="g2"><div><label>Data</label><input id="ed" type="date" value="${esc(s.data||dia||hoje())}"></div><div><label>Loja</label><select id="el2"><option value="">—</option>${lojasOpt(s.loja||(typeof D!=="undefined"&&D?D.id:""))}</select></div></div>
+<div class="g2 escdl"><div><label>Data</label><input id="ed" type="date" value="${esc(s.data||dia||(pv&&pv.data)||hoje())}"></div><div><label>Loja</label><select id="el2"><option value="">—</option>${escOpt(lj0)}</select></div></div>
 <div class="g2"><div><label>Início</label><input id="ei" type="time" value="${esc(s.ini||"08:00")}"></div><div><label>Fim</label><input id="ef" type="time" value="${esc(s.fim||"17:00")}"></div></div>
 <label>Observação (opcional)</label><input id="eo" maxlength="120" value="${esc(s.obs||"")}">
-<div class="fa">${id?`<button class="dg" data-m="edel" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="esave" data-pid="${id}">Salvar</button></div>`)}
-async function escSave(id){const nome=Q("#en").value.trim(),data=Q("#ed").value,ini=Q("#ei").value,fim=Q("#ef").value;
-if(!nome||!data||!ini)return toast("Informe pessoa, data e horário de início.");if(fim&&fim<=ini)return toast("O fim precisa ser depois do início.");
+<div class="fa">${id?`<button class="dg" data-m="edel" data-pid="${id}">Excluir</button>`:""}<span class="sp"></span><button data-m="x">Cancelar</button><button class="yb" data-m="esave" data-pid="${id}">Salvar</button></div>`);
+const sl=Q("#el2");if(sl)sl.addEventListener("change",()=>{const p=escInvP(sl.value);if(p&&p.data)Q("#ed").value=p.data})}
+async function escSave(id){const nome=Q("#en").value.trim(),ini=Q("#ei").value,fim=Q("#ef").value;let data=Q("#ed").value;
+if(!nome||!data||!ini)return toast("Informe pessoa, data e horário de início.");if(fim&&fim==ini)return toast("O fim precisa ser diferente do início.");
+const lj=Q("#el2").value,pi=escInvP(lj),sv=G.escala.find(x=>x.id==id);
+if(pi&&pi.data&&pi.data!=data&&!(sv&&sv.data==data&&sv.loja==lj)){const r=await perguntar("O inventário "+pi.nome+" é em "+dBR(pi.data)+". O turno está em "+dBR(data)+".\nSe o inventário dura mais de um dia, mantenha a data do turno.",{titulo:"Data diferente do inventário",ok:"Usar "+dBR(pi.data).slice(0,5)+" (inventário)",mais:"Manter "+dBR(data).slice(0,5),nao:"Voltar",ico:"📅"});if(!r)return;if(r===true){data=pi.data;Q("#ed").value=data}}
 const t=G.team.find(x=>norm(x.nome)==norm(nome)),uidp=t?t.id:"";
-const clash=G.escala.find(s=>s.id!=id&&s.data==data&&norm(s.nome)==norm(nome)&&(s.ini||"")<(fim||"23:59")&&(s.fim||"23:59")>ini);
-if(clash&&!await perguntar(nome+" já tem turno das "+clash.ini+" às "+(clash.fim||"?")+" nesse dia.",{titulo:"Horário repetido",ok:"Salvar mesmo assim",ico:"⏰"}))return;
-const o={nome,uid:uidp,data,ini,fim,loja:Q("#el2").value,obs:Q("#eo").value.trim()};
-if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assign(o,{by:me.id||"",at:now()}));mclose()}
+const nv=escIv({data,ini,fim}),clash=nv&&G.escala.find(s=>{if(s.id==id||norm(s.nome)!=norm(nome))return false;const v=escIv(s);return v&&v[0]<nv[1]&&v[1]>nv[0]});
+if(clash&&!await perguntar(nome+" já tem turno em "+dBR(clash.data).slice(0,5)+", das "+clash.ini+" às "+(clash.fim||"?")+(escNoite(clash)?" do dia seguinte":"")+".",{titulo:"Horário repetido",ok:"Salvar mesmo assim",ico:"⏰"}))return;
+const o={nome,uid:uidp,data,ini,fim,loja:lj,obs:Q("#eo").value.trim()};
+if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assign(o,{by:me.id||"",at:now()}));mclose();await escInv(nome,o.loja)}
+/* Escala -> Inventariantes (dez/2026): ao salvar o turno, a pessoa entra em Inventariantes da loja do turno, igual a "Adicionar de... > Cadastro Geral".
+   Nunca tira ninguém e nunca regrava quem já está (entrada, saída, extra e pagamento ficam como estão). Só grava depois de conferir no servidor. */
+function escSrv(p,ms){return new Promise(res=>{let u=null,fim=false;const acaba=v=>{if(fim)return;fim=true;clearTimeout(t);setTimeout(()=>{try{u&&u()}catch(e){}},0);res(v)};const t=setTimeout(()=>acaba(null),ms||8000);
+try{u=dbm.doc(p).onSnapshot({includeMetadataChanges:true},s=>{if(s&&s.metadata&&s.metadata.fromCache)return;acaba(s)},()=>acaba(null))}catch(e){acaba(null)}})}
+window.NC_REDRAW=()=>{if(tab=="esc"||tab=="pn")draw()};// Escala e Painel mostram os inventários do dia: redesenha quando um inventário muda (nome ou data)
+window.NC_ESC_DATA=async(pid0,d0,d1,nm)=>{const L=(G.escala||[]).filter(s=>s.loja==pid0&&s.data);if(!L.length)return;
+const dd=Math.round((Date.parse(d1+"T12:00:00Z")-Date.parse(d0+"T12:00:00Z"))/864e5);if(!dd)return;
+if(!canEd)return toast("A data do inventário mudou. Os "+L.length+" turno(s) da Escala continuam nas datas antigas: peça à coordenação para ajustar.");
+if(!await perguntar(L.length+(L.length==1?" turno da Escala está ligado":" turnos da Escala estão ligados")+" a "+nm+". Levar "+(L.length==1?"ele":"todos")+" "+Math.abs(dd)+(Math.abs(dd)==1?" dia":" dias")+(dd>0?" para a frente":" para trás")+", de "+dBR(d0)+" para "+dBR(d1)+"?\nTurnos em outros dias do inventário andam o mesmo tanto.",{titulo:"Mudar as datas dos turnos?",ok:"Mudar os turnos",nao:"Deixar como estão",ico:"📅"}))return toast("Os turnos da Escala continuam nas datas antigas.",true);
+let n=0;for(const s of L){if(await updDoc("escala/"+s.id,{data:addDias(s.data,dd)}))n++}toast(n+(n==1?" turno ajustado":" turnos ajustados")+" para a nova data do inventário.",n>0)};
+async function escInv(nome,loja){const pr=loja&&(ROOT.p||[]).find(x=>x.id==loja);if(!pr)return;
+const nm=String(nome||"").trim(),ln=pr.nome||"",L=(G.pessoas||[]).filter(x=>norm(String(x.nome||"").trim())==norm(nm));
+if(!L.length)return toast("Turno salvo. "+nm+" não está no Cadastro Geral - Equipe, por isso não entrou em Inventariantes.");
+if(L.length>1)return toast("Turno salvo. "+nm+" não entrou em Inventariantes: há "+L.length+" pessoas com esse nome no Cadastro Geral. Adicione a certa em Adicionar de…");
+const g=L[0],pp="projects/"+loja+"/people/"+g.id;
+if(loja==pid&&P.people.some(x=>x.id==g.id))return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
+const[se,sp]=await Promise.all([escSrv("projects/"+loja+"/meta/estado"),escSrv(pp)]);
+if(!se||!sp)return toast("Turno salvo, mas sem internet não deu para conferir Inventariantes de "+ln+". Adicione "+g.nome+" por Adicionar de…");
+if(se.exists&&(se.data()||{}).fechado===true)return toast("Turno salvo. O inventário "+ln+" está fechado, então "+g.nome+" não entrou em Inventariantes.");
+if(sp.exists)return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
+if(!await avisaSinal([g]))return toast("Turno salvo. "+g.nome+" não foi colocado(a) em Inventariantes.");
+// confere de novo logo antes de gravar: enquanto a pergunta dos motivos estava aberta, outro aparelho pode ter colocado a pessoa (com entrada etc.)
+const sp2=await escSrv(pp);if(!sp2)return toast("Turno salvo, mas sem internet não deu para conferir Inventariantes de "+ln+". Adicione "+g.nome+" por Adicionar de…");if(sp2.exists)return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
+if(await setDoc(pp,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""}))toast("Turno salvo. "+g.nome+" escalado(a) para "+ln+".")}
 const ordCom=(a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||((a.at||"")<(b.at||"")?1:-1);
 function drawCom(){
 const v=Q("#v-com");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",comClick)}
