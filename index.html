@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark">
 <style>html{background:#000}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NC Inventário</title>
+<title>Controle de Inventário</title>
   <!-- Cartão de prévia do link (WhatsApp, iMessage, Instagram, etc.) -->
 <meta name="description" content="Controle de inventário da equipe NC">
 <meta property="og:type" content="website">
@@ -274,7 +274,6 @@ input[type=checkbox]{accent-color:#cfae6b;width:17px;height:17px}
 #splash .rod img{width:68px;margin:0;image-rendering:auto;animation:none}
 #splash .rod span{color:#cfae6b;font:12px system-ui,Segoe UI,Roboto,sans-serif;letter-spacing:.2em;opacity:.9}
 #splash.sai{opacity:0;pointer-events:none}
-#splash img{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 /* abertura (dez/2026): o robô começa no meio da tela, onde o celular mostra o ícone, e desce; depois aparece a logo */
 #splash>img{animation:spIn .8s ease-out .6s both}
 #splash .rod{animation:rdDesce .9s cubic-bezier(.4,0,.2,1) .35s both}
@@ -2138,7 +2137,23 @@ const t=G.team.find(x=>norm(x.nome)==norm(nome)),uidp=t?t.id:"";
 const clash=G.escala.find(s=>s.id!=id&&s.data==data&&norm(s.nome)==norm(nome)&&(s.ini||"")<(fim||"23:59")&&(s.fim||"23:59")>ini);
 if(clash&&!await perguntar(nome+" já tem turno das "+clash.ini+" às "+(clash.fim||"?")+" nesse dia.",{titulo:"Horário repetido",ok:"Salvar mesmo assim",ico:"⏰"}))return;
 const o={nome,uid:uidp,data,ini,fim,loja:Q("#el2").value,obs:Q("#eo").value.trim()};
-if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assign(o,{by:me.id||"",at:now()}));mclose()}
+if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assign(o,{by:me.id||"",at:now()}));mclose();await escInv(nome,o.loja)}
+/* Escala -> Inventariantes (dez/2026): ao salvar o turno, a pessoa entra em Inventariantes da loja do turno, igual a "Adicionar de... > Cadastro Geral".
+   Nunca tira ninguém e nunca regrava quem já está (entrada, saída, extra e pagamento ficam como estão). Só grava depois de conferir no servidor. */
+function escSrv(p,ms){return new Promise(res=>{let u=null,fim=false;const acaba=v=>{if(fim)return;fim=true;clearTimeout(t);setTimeout(()=>{try{u&&u()}catch(e){}},0);res(v)};const t=setTimeout(()=>acaba(null),ms||8000);
+try{u=dbm.doc(p).onSnapshot({includeMetadataChanges:true},s=>{if(s&&s.metadata&&s.metadata.fromCache)return;acaba(s)},()=>acaba(null))}catch(e){acaba(null)}})}
+async function escInv(nome,loja){const pr=loja&&(ROOT.p||[]).find(x=>x.id==loja);if(!pr)return;
+const nm=String(nome||"").trim(),ln=pr.nome||"",L=(G.pessoas||[]).filter(x=>norm(String(x.nome||"").trim())==norm(nm));
+if(!L.length)return toast("Turno salvo. "+nm+" não está no Cadastro Geral - Equipe, por isso não entrou em Inventariantes.");
+if(L.length>1)return toast("Turno salvo. "+nm+" não entrou em Inventariantes: há "+L.length+" pessoas com esse nome no Cadastro Geral. Adicione a certa em Adicionar de…");
+const g=L[0],pp="projects/"+loja+"/people/"+g.id;
+if(loja==pid&&P.people.some(x=>x.id==g.id))return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
+const[se,sp]=await Promise.all([escSrv("projects/"+loja+"/meta/estado"),escSrv(pp)]);
+if(!se||!sp)return toast("Turno salvo, mas sem internet não deu para conferir Inventariantes de "+ln+". Adicione "+g.nome+" por Adicionar de…");
+if(se.exists&&(se.data()||{}).fechado===true)return toast("Turno salvo. O inventário "+ln+" está fechado, então "+g.nome+" não entrou em Inventariantes.");
+if(sp.exists)return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
+if(!await avisaSinal([g]))return toast("Turno salvo. "+g.nome+" não foi colocado(a) em Inventariantes.");
+if(await setDoc(pp,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""}))toast("Turno salvo. "+g.nome+" escalado(a) para "+ln+".")}
 const ordCom=(a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||((a.at||"")<(b.at||"")?1:-1);
 function drawCom(){
 const v=Q("#v-com");if(!v.dataset.built){v.dataset.built="1";v.addEventListener("click",comClick)}
