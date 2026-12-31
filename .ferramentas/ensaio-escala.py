@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# VALIDAÇÃO DO PR 54 (Escala ligada aos inventários, nc-v87-escala) SÓ no projeto de testes nc-inventario-teste, com a sua conta do Cloud Shell.
+# VALIDAÇÃO DO PR 54 (Escala ligada aos inventários, nc-v88-escala) SÓ no projeto de testes nc-inventario-teste, com a sua conta do Cloud Shell.
 #   python3 ensaio-escala.py escala -> põe no site de TESTE o app do PR 54 com as regras IGUAIS às da produção (só a lista de
 #                                      administradores trocada pela administradora fictícia de teste): é como a produção fica depois do merge.
 #                                      Se você informar o e-mail da sua conta de teste, ela fica com nível Coordenação (3) durante o teste,
@@ -15,8 +15,8 @@ P = "nc-inventario-teste"; N = "956454427386"; PROD = "inventario-nc-46116"
 MODO = sys.argv[1] if len(sys.argv) > 1 else ""
 if MODO not in ("escala", "volta"):
     print("PARADO: diga o modo: python3 ensaio-escala.py escala   (ou)   volta"); print("NADA FOI MUDADO NEM PUBLICADO."); sys.exit(1)
-SHA = "f1f11bc39767e50af2dc17fcd7e88ea7f753c2cd"   # PR 54: produção de hoje (nc-v85-escala) + Escala ligada aos inventários e turno noturno
-VERSAO = "nc-v87-escala"
+SHA = "0261fd80950cc7bf59ffd09861a6966107a94674"   # PR 54: produção de hoje (nc-v85-escala) + Escala ligada aos inventários e turno noturno (+ loja do dia sem trocar de aba, avisos verdes)
+VERSAO = "nc-v88-escala"
 # Regras: as da produção (main, sha 9a0f6057...), com a lista de administradores trocada pela administradora FICTÍCIA de teste. Nada mais muda.
 REGRAS_ANTIGAS_H = "c9dcb8dcae95af93a4449fc94fe65db8c4943323de54f6d30aa37f1f19549604"
 MANIFESTO = {  # sha256 dos arquivos do PR 54, iguais aos testados pelo Claude
@@ -25,7 +25,7 @@ MANIFESTO = {  # sha256 dos arquivos do PR 54, iguais aos testados pelo Claude
     "icon-192.png": "0680b8a11d68a69a09ac15b321263c030cf63d11e42120bf6b751434513c24e6",
     "icon-512.png": "72422db8b6d827e7c05d3635e8f976564129e8e1553a835b66dd78b2b56ea3b5",
     "icon-maskable-512.png": "bc77c0266e0ff9905b3b9cc411797e1f25fc72116603c266ca3fd0670b93454a",
-    "index.html": "d3a86c58b927fafe92f5c4bcbaf50efd6f773e7de36e5a8c1c25e76433375a97",
+    "index.html": "21dae2c73a02b53e0c8e619f7bf7e35dcd87218366e2136942cd0ac82dbbbbc3",
     "logo-app-192.png": "eb7427037c0c590113286b488db69318b8ff196b599d64c0a3fdc7922a26a11f",
     "logo-app.png": "3071f5b0b8ce0022b88f383efa6fc5df62e746fca3d084d218cf86a3b4ac8b57",
     "logo-barra.jpg": "a213c08fc1107f0f0f972076fa33df273c1c7ec36235ced3cfcaac5b82233cc6",
@@ -38,7 +38,7 @@ MANIFESTO = {  # sha256 dos arquivos do PR 54, iguais aos testados pelo Claude
     "robo-maskable-512.png": "d26f4e7c7c4925a6994122ff5a0478aa0d00f819abbe05340199c7a36d164a05",
     "robo-splash.svg": "f603b47aad36561005541ecbe128f5380e287a4f7328f852206b8c223938de21",
     "shim.js": "8bca04b54bcd5f6618fe3ae89b4aba1c4b2324ea00a34f332586f8ff3ba5ab4d",
-    "sw.js": "102ef3f9985fdeedd410a992b417d811471b3042c2d3b2dd17b69c97d34f6311",
+    "sw.js": "8843cd57253578366673f183283de06e70407bcbec9dd97f55589462c318e7c9",
     "firestore.rules": "9a0f60575b2aceafb4ca4f86b2128a165e1c28b9b59999fb4ab49dbf0205c27e",
 }
 ADMIN_TESTE = "nc.teste.admin@example.com"
@@ -212,14 +212,15 @@ except EOFError: em = ""
 mudar_nivel = None
 if em:
     if "@" not in em or " " in em: fim("isso não parece um e-mail.")
-    antes, _ = le_nivel(em)
-    if antes is None: fim("essa conta não tem acesso liberado no projeto de testes (confira o e-mail).")
+    agora, _ = le_nivel(em)
+    if agora is None: fim("essa conta não tem acesso liberado no projeto de testes (confira o e-mail).")
+    antes = agora
     if os.path.isfile(ARQ_NIVEL):
         g = json.load(open(ARQ_NIVEL))
         if g.get("email") != em: fim("já existe um nível guardado de OUTRA conta (" + ARQ_NIVEL + "). Rode a volta antes.")
-        antes = g["nivel"]  # o nível original, de antes da primeira vez
-    print(f"ok   conta encontrada; nível original {antes}" + (" (já é 3 ou mais: não muda)" if antes >= 3 else " (vai ficar 3 durante a validação)"))
-    if antes < 3: mudar_nivel = (em, antes)
+        antes = g["nivel"]  # o nível ORIGINAL, guardado da primeira vez (a volta devolve este)
+    if agora >= 3: print(f"ok   conta encontrada; nível agora {agora}, já serve: não muda" + (f" (o nível original {antes} continua guardado para a volta)" if os.path.isfile(ARQ_NIVEL) else ""))
+    else: print(f"ok   conta encontrada; nível original {antes} (vai ficar 3 durante a validação)"); mudar_nivel = (em, antes)
 
 print("\nVai fazer, SÓ no projeto de testes nc-inventario-teste:")
 if not regras_ok: print("  - publicar no banco de TESTES as regras IGUAIS às da produção (só com a administradora fictícia); as da produção não mudam")
