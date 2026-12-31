@@ -2174,6 +2174,8 @@ if(!se||!sp)return toast("Turno salvo, mas sem internet não deu para conferir I
 if(se.exists&&(se.data()||{}).fechado===true)return toast("Turno salvo. O inventário "+ln+" está fechado, então "+g.nome+" não entrou em Inventariantes.");
 if(sp.exists)return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
 if(!await avisaSinal([g]))return toast("Turno salvo. "+g.nome+" não foi colocado(a) em Inventariantes.");
+// confere de novo logo antes de gravar: enquanto a pergunta dos motivos estava aberta, outro aparelho pode ter colocado a pessoa (com entrada etc.)
+const sp2=await escSrv(pp);if(!sp2)return toast("Turno salvo, mas sem internet não deu para conferir Inventariantes de "+ln+". Adicione "+g.nome+" por Adicionar de…");if(sp2.exists)return toast("Turno salvo. "+g.nome+" já está em Inventariantes.");
 if(await setDoc(pp,{nome:g.nome,cpf:g.cpf,pix:g.pix||"",nasc:g.nasc||"",alerta:g.alerta!==false,ent:"",sai:"",extra:0,pago:""}))toast("Turno salvo. "+g.nome+" escalado(a) para "+ln+".")}
 const ordCom=(a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||((a.at||"")<(b.at||"")?1:-1);
 function drawCom(){
