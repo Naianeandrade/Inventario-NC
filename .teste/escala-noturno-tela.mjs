@@ -52,11 +52,11 @@ const fecha = p => p.evaluate(() => { const b = document.querySelector('#md2.on 
   // data diferente: pergunta
   await novo(p, { nome: 'Fábio Melo', loja: '{P}', data: '2026-12-31', ini: '08:00', fim: '17:00' });
   t('data diferente do inventário: pergunta antes', /Data diferente do inventário/.test(await md3(p)), await md3(p));
-  await btn3(p, /Cancelar|Voltar|Não/); await fecha(p); await p.waitForTimeout(300);
-  t('ao cancelar, o turno não é salvo', (await turnos(p, 'Fábio Melo')).length == 0);
+  await btn3(p, /Voltar/); await fecha(p); await p.waitForTimeout(300);
+  t('ao voltar, o turno não é salvo', (await turnos(p, 'Fábio Melo')).length == 0);
   await novo(p, { nome: 'Fábio Melo', loja: '{P}', data: '2026-12-31', ini: '08:00', fim: '17:00' });
-  await btn3(p, 'Salvar mesmo assim'); await p.waitForTimeout(400);
-  t('ao confirmar, salva com a data escolhida', (await turnos(p, 'Fábio Melo')).some(s => s.data == '2026-12-31'));
+  await btn3(p, /^Manter/); await p.waitForTimeout(400);
+  t('ao manter, salva com a data escolhida (inventário de mais de um dia)', (await turnos(p, 'Fábio Melo')).some(s => s.data == '2026-12-31'));
   // noturno
   await novo(p, { nome: 'Gabi Nunes', loja: '{P}', ini: '20:00', fim: '05:00' });
   let g = await turnos(p, 'Gabi Nunes');
@@ -71,11 +71,11 @@ const fecha = p => p.evaluate(() => { const b = document.querySelector('#md2.on 
   t('início igual ao fim é recusado', (await turnos(p, 'Hugo Alves')).length == 0); await fecha(p); await p.waitForTimeout(300);
   // repetido entre dias vizinhos
   await novo(p, { nome: 'Gabi Nunes', loja: '{P}', data: '2026-12-31', ini: '03:00', fim: '08:00' });
-  if (/Data diferente/.test(await md3(p))) await btn3(p, 'Salvar mesmo assim');
+  if (/Data diferente/.test(await md3(p))) await btn3(p, /^Manter/);
   t('turno na madrugada seguinte que encosta no noturno: avisa horário repetido', /Horário repetido/.test(await md3(p)) && /do dia seguinte/.test(await md3(p)), await md3(p));
   await btn3(p, /Cancelar|Voltar|Não/); await fecha(p); await p.waitForTimeout(300);
   await novo(p, { nome: 'Gabi Nunes', loja: '{P}', data: '2026-12-31', ini: '06:00', fim: '14:00' });
-  let q = await md3(p); if (/Data diferente/.test(q)) { await btn3(p, 'Salvar mesmo assim'); q = await md3(p) }
+  let q = await md3(p); if (/Data diferente/.test(q)) { await btn3(p, /^Manter/); q = await md3(p) }
   t('turno depois do fim do noturno não avisa repetido', !/Horário repetido/.test(q), q);
   await p.waitForTimeout(300);
   t('e é salvo', (await turnos(p, 'Gabi Nunes')).length == 2);
