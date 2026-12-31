@@ -69,7 +69,9 @@ service cloud.firestore {
     }
     // Avisos com o app fechado: cada aparelho guarda aqui o seu endereço de aviso.
     match /avisos/{t} {
-      allow create, update: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
+      // P9: cada aparelho só cria o próprio aviso; o aviso de outra pessoa não pode ser trocado (ela apaga o dela ao sair).
+      allow create: if nv() >= 1 && request.resource.data.uid == eu() && request.resource.data.email == email();
+      allow update: if nv() >= 1 && resource.data.uid == eu() && request.resource.data.uid == eu() && request.resource.data.email == email();
       allow read, delete: if logado() && (resource.data.uid == eu() || adm());
     }
     match /projects/{p} {
