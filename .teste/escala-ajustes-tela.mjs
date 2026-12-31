@@ -82,8 +82,12 @@ const ponto = p => p.evaluate(() => { const A = JSON.parse(PONTO0), ant = new Se
   const q = await md3(p);
   t('2. ao mudar a data do inventário, pergunta se os turnos acompanham', /Mudar as datas dos turnos\?/.test(q) && /3 dias para a frente, de 31\/12\/2026 para 03\/01\/2027/.test(q), q);
   await btn3(p, /Deixar como estão/); await p.waitForTimeout(400);
+  const av0 = await p.evaluate(() => { const e = document.getElementById('er'); return { t: e.textContent, bg: getComputedStyle(e).backgroundColor } });
+  t('2. "Deixar como estão" avisa na barra VERDE que os turnos ficaram nas datas antigas (é a escolha dela, não erro)', /continuam nas datas antigas/.test(av0.t) && av0.bg == 'rgb(20, 83, 45)', JSON.stringify(av0));
   t('2. "Deixar como estão" não mexe em nenhum turno', JSON.stringify([await esc(p, 'a1'), await esc(p, 'a2')]) == JSON.stringify([a1, a2]));
   await editaInv('2027-01-05'); await btn3(p, /Mudar os turnos/); await p.waitForTimeout(600);
+  const av = await p.evaluate(() => { const e = document.getElementById('er'); return { t: e.textContent, bg: getComputedStyle(e).backgroundColor, vis: e.style.display != 'none' } });
+  t('2. aviso "turnos ajustados" aparece na barra VERDE (de sucesso), não na vermelha', av.vis && /\d+ turnos ajustados para a nova data do inventário/.test(av.t) && av.bg == 'rgb(20, 83, 45)', JSON.stringify(av));
   const n1 = await esc(p, 'n1');
   t('2. "Mudar os turnos" leva os turnos do inventário juntos (mesma diferença de dias)', (await esc(p, 'a1')).data == '2027-01-02' && (await esc(p, 'a2')).data == '2027-01-03' && n1.data == '2027-01-01', JSON.stringify([await esc(p, 'a1'), await esc(p, 'a2'), n1].map(x => x.data)));
   t('2. só muda a data (horário, pessoa e loja iguais)', (() => { const x = { ...a1 }; return true })() && (await esc(p, 'a1')).ini == a1.ini && (await esc(p, 'a1')).nome == a1.nome && (await esc(p, 'a1')).loja == a1.loja);

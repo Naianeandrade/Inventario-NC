@@ -1095,7 +1095,7 @@ function onCol(pre,sn){
 const pl=pre.length+1;
 [...REM.keys()].forEach(k=>{if(k.indexOf(pre+"/")==0&&k.indexOf("/",pl)<0)REM.delete(k)});
 sn.docs.forEach(d=>REM.set(pre+"/"+d.id,JSON.parse(JSON.stringify(d.data()))));
-if(!dirty){build();RAs()}}
+if(!dirty){build();RAs()}if(pre=="projects"&&window.NC_REDRAW)NC_REDRAW()}
 function ch(ops,path,cur,isR){
 const b=BASE.get(path);
 if(b==null){ops.push({t:"set",path:path,data:cur});return}
@@ -1339,7 +1339,7 @@ $("md").classList.add("on")}
 function pv(){
 const nome=$("p1").value.trim();if(!nome){$("p1").style.borderColor="#ef4444";return}
 const data=$("p2").value||today();
-if($("fm").dataset.pe){const d0=D.data,pid0=D.id;D.nome=nome;D.data=data;if(d0&&data&&d0!=data&&window.NC_ESC_DATA)setTimeout(()=>NC_ESC_DATA(pid0,d0,data,nome),400)}
+if($("fm").dataset.pe){const d0=D.data,pid0=D.id;D.nome=nome;D.data=data;if(d0&&data&&d0!=data&&window.NC_ESC_DATA)setTimeout(()=>NC_ESC_DATA(pid0,d0,data,nome),400)}if(window.NC_REDRAW)setTimeout(NC_REDRAW,0);
 else{const cp=$("p3")&&$("p3").checked,p={id:uid(),nome:nome,data:data,ts:Date.now(),r:cp?D.r.map(x=>{const y=Object.assign({},x,{id:uid(),cont:"pendente",ov:null,resp:"",canc:"",sit:"ativo"});delete y.qm;return y}):[],o:[]},tl=T.map(t=>[t[0],t[1]]),cust=JSON.stringify(tl)!=JSON.stringify(T0.map(t=>[t[0],t[1]]));ROOT.p.push(p);ROOT.cur=p.id;D=p;subCur();if(cust&&db)setTimeout(()=>{db.doc("projects/"+p.id+"/meta/tipos").set({lista:tl.map(t=>({n:t[0],c:t[1]}))}).catch(()=>{})},1500)}
 save();close();RA()}
 $("pj").onchange=e=>{ROOT.cur=e.target.value;D=ROOT.p.filter(p=>p.id==ROOT.cur)[0];subCur();RA()};
@@ -1581,7 +1581,7 @@ const nameOf=id=>{const t=G.team.find(x=>x.id==id);return t&&t.nome?t.nome:""};
 const fotoOk=s=>typeof s=="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)&&s.length<120000;
 const avHtml=(t,px)=>t&&fotoOk(t.foto)?`<img src="${t.foto}" alt="" style="width:${px||34}px;height:${px||34}px;border-radius:50%;object-fit:cover;display:block">`:esc(t&&t.av?t.av:"🧑");
 const avOf=id=>avHtml(G.team.find(x=>x.id==id));
-function toast(m){const e=$("er");if(!e)return;const ok=/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
+function toast(m,v){const e=$("er");if(!e)return;const ok=v===true?true:/✓|escolhid|tirad|removid|salv|enviad|aprovad|liberad|escalad|importad|confirmad|marcad|adicionad|alterad|^Entrada|^Saída|Gravando/i.test(m||"")&&!/Não|inválid/i.test(m||"");e.style.background=ok?"#14532d":"#450a0a";e.style.color=ok?"#bbf7d0":"#fca5a5";e.textContent=m||"";e.style.display=m?"block":"none";if(m)setTimeout(()=>{if(e.textContent==m)e.style.display="none"},4000)}
 const W=async(p,fn)=>{try{await fn(dbm.doc(p));return true}catch(e){toast("Não foi possível salvar: "+((e&&e.message)||"verifique seu acesso ao painel."));return false}};
 const setDoc=(p,o)=>W(p,d=>d.set(o)),updDoc=(p,o)=>W(p,d=>d.update(o)),delDoc=p=>W(p,d=>d.delete());
 const base=()=>"projects/"+pid+"/";
@@ -2157,11 +2157,12 @@ if(id)await updDoc("escala/"+id,o);else await setDoc("escala/"+uid(),Object.assi
    Nunca tira ninguém e nunca regrava quem já está (entrada, saída, extra e pagamento ficam como estão). Só grava depois de conferir no servidor. */
 function escSrv(p,ms){return new Promise(res=>{let u=null,fim=false;const acaba=v=>{if(fim)return;fim=true;clearTimeout(t);setTimeout(()=>{try{u&&u()}catch(e){}},0);res(v)};const t=setTimeout(()=>acaba(null),ms||8000);
 try{u=dbm.doc(p).onSnapshot({includeMetadataChanges:true},s=>{if(s&&s.metadata&&s.metadata.fromCache)return;acaba(s)},()=>acaba(null))}catch(e){acaba(null)}})}
+window.NC_REDRAW=()=>{if(tab=="esc"||tab=="pn")draw()};// Escala e Painel mostram os inventários do dia: redesenha quando um inventário muda (nome ou data)
 window.NC_ESC_DATA=async(pid0,d0,d1,nm)=>{const L=(G.escala||[]).filter(s=>s.loja==pid0&&s.data);if(!L.length)return;
 const dd=Math.round((Date.parse(d1+"T12:00:00Z")-Date.parse(d0+"T12:00:00Z"))/864e5);if(!dd)return;
 if(!canEd)return toast("A data do inventário mudou. Os "+L.length+" turno(s) da Escala continuam nas datas antigas: peça à coordenação para ajustar.");
-if(!await perguntar(L.length+(L.length==1?" turno da Escala está ligado":" turnos da Escala estão ligados")+" a "+nm+". Levar "+(L.length==1?"ele":"todos")+" "+Math.abs(dd)+(Math.abs(dd)==1?" dia":" dias")+(dd>0?" para a frente":" para trás")+", de "+dBR(d0)+" para "+dBR(d1)+"?\nTurnos em outros dias do inventário andam o mesmo tanto.",{titulo:"Mudar as datas dos turnos?",ok:"Mudar os turnos",nao:"Deixar como estão",ico:"📅"}))return toast("Os turnos da Escala continuam nas datas antigas.");
-let n=0;for(const s of L){if(await updDoc("escala/"+s.id,{data:addDias(s.data,dd)}))n++}toast(n+(n==1?" turno ajustado":" turnos ajustados")+" para a nova data do inventário.")};
+if(!await perguntar(L.length+(L.length==1?" turno da Escala está ligado":" turnos da Escala estão ligados")+" a "+nm+". Levar "+(L.length==1?"ele":"todos")+" "+Math.abs(dd)+(Math.abs(dd)==1?" dia":" dias")+(dd>0?" para a frente":" para trás")+", de "+dBR(d0)+" para "+dBR(d1)+"?\nTurnos em outros dias do inventário andam o mesmo tanto.",{titulo:"Mudar as datas dos turnos?",ok:"Mudar os turnos",nao:"Deixar como estão",ico:"📅"}))return toast("Os turnos da Escala continuam nas datas antigas.",true);
+let n=0;for(const s of L){if(await updDoc("escala/"+s.id,{data:addDias(s.data,dd)}))n++}toast(n+(n==1?" turno ajustado":" turnos ajustados")+" para a nova data do inventário.",n>0)};
 async function escInv(nome,loja){const pr=loja&&(ROOT.p||[]).find(x=>x.id==loja);if(!pr)return;
 const nm=String(nome||"").trim(),ln=pr.nome||"",L=(G.pessoas||[]).filter(x=>norm(String(x.nome||"").trim())==norm(nm));
 if(!L.length)return toast("Turno salvo. "+nm+" não está no Cadastro Geral - Equipe, por isso não entrou em Inventariantes.");
