@@ -110,7 +110,7 @@ def gcloud(*a):
 def sem_espaco(t): return hashlib.sha256(re.sub(r"\s+", "", t).encode()).hexdigest()
 
 DOCS = f"https://firestore.googleapis.com/v1/projects/{P}/databases/(default)/documents"
-def doc_acesso(em): return DOCS + "/acesso/" + urllib.parse.quote(em, safe="@+.-_")
+def doc_acesso(em): return DOCS + "/acesso/" + urllib.parse.quote(em, safe="@")  # "+" vira %2B (cru, o Google lê como espaço)
 def le_nivel(em):
     s, d = chama("GET", doc_acesso(em), aceita=(404,))
     if s == 404: return None, None
