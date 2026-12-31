@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# CONFERE se o backup do PROJETO DE TESTES tem algum dado pessoal que também existe no backup da PRODUÇÃO
+# (CPF, PIX, telefone, e-mail, nome completo). Mostra só contagens por coleção: NENHUM dado é impresso nem salvo.
+#   python3 conferir-dados-reais.py                      -> usa o backup de teste mais novo e o da produção mais novo em ~/backup-nc
+#   python3 conferir-dados-reais.py TESTE.json.enc PRODUCAO.json.enc
+# Pede as duas senhas (uma para cada arquivo). Só lê os arquivos no Cloud Shell: não usa a internet, não acessa o Firebase,
+# não muda nada, não usa cota e não tem custo. Os dados abertos ficam só na memória e somem no fim.
+# Conta de teste com "+" (ex.: nome+teste@...) cujo e-mail sem o "+..." existe na produção é a exceção conhecida
+# (a sua própria conta de teste): ela e os registros ligados a ela são contados À PARTE e não reprovam.
+import getpass, glob, json, os, re, subprocess, sys, unicodedata
+
+def fim(msg, cod=1):
+    print("\nPARADO: " + msg + "\nNada foi mudado (esta ferramenta só lê os arquivos)."); sys.exit(cod)
+
+def abre(arq, rotulo):
+    senha = getpass.getpass(f"Senha do backup {rotulo}: ")
+    r = subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "600000", "-md", "sha256", "-pass", "env:NC_SENHA", "-in", arq],
+                       env=dict(os.environ, NC_SENHA=senha), capture_output=True)
+    if r.returncode != 0: fim(f"o backup {rotulo} não abriu: senha errada ou arquivo danificado.")
+    try: b = json.loads(r.stdout)
+    except Exception: fim(f"o backup {rotulo} abriu, mas não é um backup válido.")
+    if not b.get("documentos"): fim(f"o backup {rotulo} está vazio.")
+    return b
+
+def colecao(nome):
+    p = nome.split("/"); return p[0] if len(p) == 2 else "*/" + p[-2]
+
+def cpf_ok(d):
+    if len(d) != 11 or d == d[0] * 11: return False
+    for n in (9, 10):
+        s = sum(int(d[i]) * (n + 1 - i) for i in range(n)); v = (s * 10) % 11 % 10
+        if v != int(d[n]): return False
+    return True
+
+def sem_acento(t): return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
+def nome_n(t):
+    t = re.sub(r"\s+", " ", sem_acento(str(t)).lower()).strip()
+    return t if len(t.split(" ")) >= 2 and len(t) >= 6 and not re.search(r"[0-9@=]", t) else None
+RE_EMAIL = re.compile(r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}")
+def emails(t): return set(RE_EMAIL.findall(str(t).lower()))
+def sem_tag(e): u, _, d = e.partition("@"); return u.split("+", 1)[0] + "@" + d
+def digitos(t): return re.sub(r"\D", "", str(t))
+TEL = re.compile(r"tel|fone|cel|whats|contato", re.I)
+
+def folhas(v, chave=""):
+    """(chave, texto) de todos os valores de texto/número do documento"""
+    if isinstance(v, dict):
+        for k, x in v.items(): yield from folhas(x, str(k))
+    elif isinstance(v, list):
+        for x in v: yield from folhas(x, chave)
+    elif isinstance(v, (str, int)) and not isinstance(v, bool):
+        yield chave, str(v)
+
+def itens(nome, doc):
+    """tipo -> valores normalizados encontrados no registro (caminho + campos)"""
+    r = {"CPF": set(), "PIX": set(), "telefone": set(), "e-mail": set(), "nome completo": set()}
+    pares = [("_id", seg) for seg in nome.split("/")] + list(folhas(doc))
+    for k, t in pares:
+        d = digitos(t)
+        if re.fullmatch(r"[\d.\-\s/]+", t.strip() or "x") and cpf_ok(d): r["CPF"].add(d)
+        r["e-mail"] |= emails(t)
+        if k.lower() == "pix" and t.strip(): r["PIX"].add(d if re.fullmatch(r"[\d.\-\s()+/]+", t.strip()) else t.strip().lower())
+        if TEL.search(k) and 10 <= len(d) <= 13: r["telefone"].add(d[-11:] if len(d) >= 11 else d)
+        if k != "_id":
+            n = nome_n(t)
+            if n: r["nome completo"].add(n)
+    return r
+
+def main():
+    a = sys.argv[1:]
+    B = os.path.expanduser("~/backup-nc")
+    if not a:
+        T = sorted(glob.glob(B + "/backup-nc-inventario-teste-*.json.enc"), key=os.path.getmtime)
+        Pr = sorted(glob.glob(B + "/backup-inventario-nc-46116-*.json.enc"), key=os.path.getmtime)
+        if not T: fim("não achei backup do projeto de testes em ~/backup-nc. Rode o backup de teste (T1) antes.")
+        a = [T[-1], Pr[-1] if Pr else ""]
+    if len(a) != 2: fim("diga os dois arquivos: o do TESTE e o da PRODUÇÃO.")
+    if not os.path.isfile(a[0]): fim("o arquivo do teste não existe: " + a[0])
+    print("TESTE   : " + a[0]); print("PRODUÇÃO: " + (a[1] or "(não encontrado)"))
+    t = abre(a[0], "de TESTE")
+    if t.get("projeto") != "nc-inventario-teste": fim("o primeiro arquivo não é backup do projeto de testes.")
+    dt = t["documentos"]
+    prod = None
+    if a[1] and os.path.isfile(a[1]):
+        prod = abre(a[1], "da PRODUÇÃO (é outra senha)")
+        if prod.get("projeto") != "inventario-nc-46116": fim("o segundo arquivo não é backup da produção.")
+    L = [f"Backup de teste: {len(dt)} registros ({t.get('feito_em')})"]
+
+    # índice dos valores do teste
+    it = {n: itens(n, d) for n, d in dt.items()}
+    # a sua conta de teste: e-mail com "+" cujo e-mail sem "+..." existe na produção (ou, sem produção, qualquer e-mail com "+" fora de example.com)
+    todos_t = set().union(*[x["e-mail"] for x in it.values()]) if it else set()
+    if prod:
+        ip = {}
+        for n, d in prod["documentos"].items():
+            for k, vs in itens(n, d).items(): ip.setdefault(k, set()).update(vs)
+        prod_em = ip.get("e-mail", set())
+        propria = {e for e in todos_t if "+" in e.split("@")[0] and sem_tag(e) in prod_em and e not in prod_em}
+    else:
+        propria = {e for e in todos_t if "+" in e.split("@")[0] and not e.endswith("@example.com")}
+    uids = {n.split("/")[1] for n, d in dt.items() if colecao(n) == "contas" and isinstance(d, dict) and str(d.get("email", "")).lower() in propria}
+    def ligado(n, d):
+        if any(e in propria for e in it[n]["e-mail"]): return True
+        return bool(uids) and any(seg in uids for seg in n.split("/")) or any(v in uids for _, v in folhas(d))
+    lig = {n for n, d in dt.items() if ligado(n, d)}
+    nomes_proprios = set().union(*[it[n]["nome completo"] for n in lig]) if lig else set()  # o seu nome, que aparece na sua conta de teste
+    L.append(f"Sua conta de teste (e-mail com \"+\"): {len(propria)} conta(s); {len(lig)} registro(s) ligados a ela, contados à parte")
+
+    tipos = ["CPF", "PIX", "telefone", "e-mail", "nome completo"]
+    if prod:
+        L.append(f"Backup da produção: {len(prod['documentos'])} registros ({prod.get('feito_em')})")
+        L.append("Procurando no teste valores que também existem na produção (nada é mostrado, só contagens).")
+        achou = {}; apart = {}
+        for n in dt:
+            for k in tipos:
+                comuns = it[n][k] & ip.get(k, set())
+                if k == "e-mail": comuns -= propria
+                if not comuns: continue
+                if n in lig or (k == "nome completo" and comuns <= nomes_proprios): alvo = apart
+                else:
+                    if k == "nome completo": comuns -= nomes_proprios
+                    alvo = achou
+                if comuns:
+                    alvo.setdefault(k, {}).setdefault(colecao(n), [0, set()]); alvo[k][colecao(n)][0] += 1; alvo[k][colecao(n)][1] |= comuns
+        L.append("")
+        for k in tipos:
+            if k in achou:
+                L.append(f"ATENÇÃO {k}: " + "; ".join(f"{c}: {v[0]} registro(s), {len(v[1])} valor(es)" for c, v in sorted(achou[k].items())))
+            else: L.append(f"OK   {k}: nenhum igual à produção")
+        if apart:
+            L.append("À parte (sua conta de teste e o seu nome): " + "; ".join(f"{k} em {', '.join(sorted(apart[k]))}" for k in tipos if k in apart))
+        res = not achou
+    else:
+        L.append("ATENÇÃO: o backup da PRODUÇÃO não está em ~/backup-nc (pode ter sido apagado ou o Cloud Shell foi limpo).")
+        L.append("Sem ele, a conferência só procura no teste o que PARECE dado real (não compara com a produção):")
+        suspeito = {}
+        for n in dt:
+            if n in lig: continue
+            r = it[n]
+            sus = {"CPF válido": r["CPF"], "e-mail fora de example.com": {e for e in r["e-mail"] if not e.endswith("@example.com")},
+                   "telefone": r["telefone"], "PIX": {x for x in r["PIX"] if not x.endswith("@example.com")}}
+            for k, vs in sus.items():
+                if vs: suspeito.setdefault(k, {}).setdefault(colecao(n), 0); suspeito[k][colecao(n)] += 1
+        for k in ["CPF válido", "e-mail fora de example.com", "telefone", "PIX"]:
+            L.append((f"ver  {k}: " + "; ".join(f"{c}: {v}" for c, v in sorted(suspeito[k].items()))) if k in suspeito else f"OK   {k}: nenhum")
+        L.append("Nomes não dá para julgar sem a produção. Para a conferência completa: refaça o backup da produção (linha P2) e rode de novo.")
+        res = None
+    L.append("")
+    if res is True: L.append("APROVADO: nenhum CPF, PIX, telefone, e-mail ou nome completo da produção está no ambiente de testes (fora a sua conta de teste, contada à parte).")
+    elif res is False: L.append("REPROVADO: há valores iguais aos da produção no ambiente de testes. Não publique; mande este texto para o Claude.")
+    else: L.append("INCOMPLETO: sem o backup da produção não dá para aprovar. Mande este texto para o Claude.")
+    txt = "\n".join(L); print("\n" + txt)
+    print("\n(Nenhum dado foi mostrado nem salvo. Pode mandar este texto para o Claude.)")
+    sys.exit(0 if res else 2)
+
+main()
