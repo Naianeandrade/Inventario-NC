@@ -972,6 +972,12 @@ html,body{overscroll-behavior-x:none;overflow-x:clip}
 /* Escala (dez/2026): no celular, Data e Loja em linhas separadas para caber o nome e a data do inventário */
 @media (max-width:560px){.g2.escdl{grid-template-columns:minmax(0,1fr)}}
 .esl0{cursor:default}.esl0 .x{margin-left:auto}
+/* avisos sempre à vista (dez/2026): o aviso fica preso no alto ao rolar (como o aviso de internet) e aparece também dentro da janela aberta */
+#er{position:sticky;top:0;z-index:8}
+.erj{border-radius:8px;border-left:3px solid var(--rd);padding:8px 12px;margin:10px 0 0;line-height:1.45;text-align:left;font-size:inherit}
+.erj.netj{background:#3a2d06;border:1px solid #cfae6b;color:#fde68a;border-radius:10px;padding:7px 12px;font-size:13px}
+#cam .erj{width:min(560px,calc(100% - 28px));margin:0}
+@media print{.erj{display:none!important}}
 </style>
 </head>
 <body>
@@ -2498,6 +2504,27 @@ if(e.key=="ArrowDown"){e.preventDefault();sel=Math.min(itens.length-1,sel+1);mar
 else if(e.key=="Enter"&&sel>=0){e.preventDefault();escolhe(sel)}else if(e.key=="Escape"){fecha()}},true);
 window.addEventListener("resize",fecha);document.addEventListener("scroll",e=>{if(box&&box.style.display=="block"&&alvo)mostra(alvo)},true);
 }
+</script>
+<script>
+/* avisos sempre à vista (dez/2026): todo aviso do app (#er: erro, salvo, permissão, conflito, envio) e o aviso de internet (#net)
+   ficam no alto da página, atrás das janelas. Enquanto uma janela está aberta, uma cópia do aviso aparece dentro dela, acima dos botões.
+   Só mostra texto (textContent); tocar na cópia faz o mesmo que tocar no aviso original. Não muda nenhuma regra nem gravação. */
+(()=>{const JAN=["md","md2","md3","mdt","shr","cam"];let ag=0;
+const aberta=()=>{let m=null,z=-1;for(const id of JAN){const e=document.getElementById(id);if(!e||!e.isConnected)continue;const cs=getComputedStyle(e);if(cs.display=="none"||cs.visibility=="hidden")continue;const zi=+cs.zIndex||0;if(zi>z){z=zi;m=e}}return m};
+const lugar=(j,c)=>{const L=j.querySelectorAll(".fa"),fa=L.length?L[L.length-1]:null;if(j.id=="cam"){const f=[...j.children].find(x=>x.classList.contains("fa"));if(f){if(c.nextSibling!==f||c.parentNode!==j)j.insertBefore(c,f)}else if(c.parentNode!==j)j.appendChild(c);return}
+if(fa){if(c.parentNode!==fa.parentNode||c.nextElementSibling!==fa&&!(c.nextElementSibling&&c.nextElementSibling.classList.contains("erj")&&c.nextElementSibling.nextElementSibling===fa))fa.parentNode.insertBefore(c,fa)}else{const k=j.firstElementChild&&!j.firstElementChild.classList.contains("erj")?j.firstElementChild:j;if(c.parentNode!==k)k.appendChild(c)}};
+const copia=(org,cls,j)=>{let c=document.querySelector("."+cls);const vis=org&&j&&getComputedStyle(org).display!="none"&&org.textContent.trim();
+if(!vis){if(c)c.remove();return}
+if(!c){c=document.createElement("div");c.className="erj"+(cls=="netj"?" netj":"")+" "+cls;c.setAttribute("role","status");c.setAttribute("aria-live","polite");c.addEventListener("click",e=>{e.stopPropagation();const o=document.getElementById(cls=="netj"?"net":"er");if(o)o.click()})}
+lugar(j,c);const t=org.textContent;let novo=false;if(c.textContent!==t){c.textContent=t;novo=true}
+if(cls=="erj0"){const st=org.style;for(const k of["background","color","borderLeftColor","whiteSpace","cursor"])if(c.style[k]!==st[k])c.style[k]=st[k]}
+if(novo)try{c.scrollIntoView({block:"nearest"})}catch(e){}};
+const sinc=()=>{ag=0;const j=aberta(),er=document.getElementById("er"),net=document.getElementById("net");
+copia(er,"erj0",j);copia(net,"netj",j);
+if(er&&net){const t=net.classList.contains("on")?(net.offsetHeight+6)+"px":"";if(er.style.top!==t)er.style.top=t}};
+const pede=()=>{if(!ag)ag=requestAnimationFrame(sinc)};
+const liga=()=>{new MutationObserver(pede).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class","style"]});pede()};
+if(document.body)liga();else document.addEventListener("DOMContentLoaded",liga)})();
 </script>
 </body>
 </html>
